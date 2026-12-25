@@ -48,9 +48,11 @@ import com.example.focus.ui.BlockProfileActivity;
 import com.example.focus.ui.BlockedInterceptActivity;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.GestureSettingsActivity;
 import com.example.focus.ui.HiddenAppsActivity;
 import com.example.focus.ui.HomeCustomizationActivity;
 import com.example.focus.ui.JournalNotesActivity;
+import com.example.focus.ui.MeetingRemindersActivity;
 import com.example.focus.ui.NotificationBlockActivity;
 import com.example.focus.ui.WeeklyReportActivity;
 import com.example.focus.ui.WhatsAppAutoReplyActivity;
@@ -260,6 +262,10 @@ public class SettingsActivity extends AppCompatActivity {
 
         findViewById(R.id.btn_open_home_customization).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, HomeCustomizationActivity.class)));
+        findViewById(R.id.btn_open_gesture_settings).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, GestureSettingsActivity.class)));
+        findViewById(R.id.btn_open_meetings).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, MeetingRemindersActivity.class)));
         findViewById(R.id.btn_manage_favorites).setOnClickListener(v -> showManageFavoritesDialog());
         findViewById(R.id.btn_manage_hidden).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, HiddenAppsActivity.class)));

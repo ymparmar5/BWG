@@ -11,10 +11,12 @@ import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.BlockProfile;
 import com.example.focus.model.GratitudeWinItem;
 import com.example.focus.model.JournalNoteItem;
+import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.model.NotificationDigestItem;
 import com.example.focus.model.TodoItem;
 import com.example.focus.model.WhatsAppReplyConfig;
 import com.example.focus.model.WhatsAppReplyLogItem;
+import com.example.focus.util.GestureConfig;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -73,6 +75,9 @@ public class FocusPreferences {
     private static final String KEY_AUTO_LAUNCH_SINGLE = "auto_launch_single_result";
     private static final String KEY_SWIPE_LEFT = "swipe_left_pkg";
     private static final String KEY_SWIPE_RIGHT = "swipe_right_pkg";
+    private static final String KEY_GESTURE_ACTION_PREFIX = "gesture_action_";
+    private static final String KEY_GESTURE_PKG_PREFIX = "gesture_pkg_";
+    private static final String KEY_MEETING_REMINDERS = "meeting_reminders_json";
 
     private static final String KEY_DND_ENABLED = "dnd_automation_enabled";
     private static final String KEY_DND_START_H = "dnd_start_hour";
@@ -881,6 +886,63 @@ public class FocusPreferences {
 
     public void setSwipeRightPackage(String pkg) {
         prefs.edit().putString(KEY_SWIPE_RIGHT, pkg).apply();
+    }
+
+    // --- 4-DIRECTION HOME GESTURES ---
+    public String getGestureAction(String direction) {
+        String key = KEY_GESTURE_ACTION_PREFIX + direction;
+        if (prefs.contains(key)) {
+            return GestureConfig.sanitizeAction(prefs.getString(key, GestureConfig.getDefaultAction(direction)));
+        }
+        // Migrate legacy swipe left/right app overrides seamlessly
+        if (GestureConfig.DIR_LEFT.equals(direction)) {
+            String legacy = getSwipeLeftPackage();
+            if (!TextUtils.isEmpty(legacy)) return GestureConfig.ACTION_LAUNCH_APP;
+        } else if (GestureConfig.DIR_RIGHT.equals(direction)) {
+            String legacy = getSwipeRightPackage();
+            if (!TextUtils.isEmpty(legacy)) return GestureConfig.ACTION_LAUNCH_APP;
+        }
+        return GestureConfig.getDefaultAction(direction);
+    }
+
+    public String getGesturePackage(String direction) {
+        String key = KEY_GESTURE_PKG_PREFIX + direction;
+        if (prefs.contains(key)) {
+            return prefs.getString(key, null);
+        }
+        if (GestureConfig.DIR_LEFT.equals(direction)) return getSwipeLeftPackage();
+        if (GestureConfig.DIR_RIGHT.equals(direction)) return getSwipeRightPackage();
+        return null;
+    }
+
+    public void setGestureBinding(String direction, String action, String packageName) {
+        String safeAction = GestureConfig.sanitizeAction(action);
+        String pkg = GestureConfig.ACTION_LAUNCH_APP.equals(safeAction) ? packageName : null;
+        SharedPreferences.Editor ed = prefs.edit()
+                .putString(KEY_GESTURE_ACTION_PREFIX + direction, safeAction)
+                .putString(KEY_GESTURE_PKG_PREFIX + direction, pkg);
+        // Keep legacy keys in sync
+        if (GestureConfig.DIR_LEFT.equals(direction)) {
+            ed.putString(KEY_SWIPE_LEFT, pkg);
+        } else if (GestureConfig.DIR_RIGHT.equals(direction)) {
+            ed.putString(KEY_SWIPE_RIGHT, pkg);
+        }
+        ed.apply();
+    }
+
+    public void resetGesturesToDefault() {
+        prefs.edit()
+                .remove(KEY_SWIPE_LEFT)
+                .remove(KEY_SWIPE_RIGHT)
+                .remove(KEY_GESTURE_ACTION_PREFIX + GestureConfig.DIR_UP)
+                .remove(KEY_GESTURE_ACTION_PREFIX + GestureConfig.DIR_DOWN)
+                .remove(KEY_GESTURE_ACTION_PREFIX + GestureConfig.DIR_LEFT)
+                .remove(KEY_GESTURE_ACTION_PREFIX + GestureConfig.DIR_RIGHT)
+                .remove(KEY_GESTURE_PKG_PREFIX + GestureConfig.DIR_UP)
+                .remove(KEY_GESTURE_PKG_PREFIX + GestureConfig.DIR_DOWN)
+                .remove(KEY_GESTURE_PKG_PREFIX + GestureConfig.DIR_LEFT)
+                .remove(KEY_GESTURE_PKG_PREFIX + GestureConfig.DIR_RIGHT)
+                .apply();
     }
 
     // --- DND AUTOMATION ---
@@ -1918,6 +1980,77 @@ public class FocusPreferences {
             }
         }
         saveGratitudeWins(list);
+    }
+
+    // --- MEETING REMINDERS ---
+    public synchronized List<MeetingReminderItem> getMeetingReminders() {
+        List<MeetingReminderItem> list = new ArrayList<>();
+        String raw = prefs.getString(KEY_MEETING_REMINDERS, "[]");
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj != null) {
+                    list.add(MeetingReminderItem.fromJsonObject(obj));
+                }
+            }
+        } catch (JSONException ignored) {}
+        return list;
+    }
+
+    public synchronized void saveMeetingReminders(List<MeetingReminderItem> list) {
+        JSONArray arr = new JSONArray();
+        if (list != null) {
+            for (MeetingReminderItem item : list) {
+                try {
+                    arr.put(item.toJsonObject());
+                } catch (JSONException ignored) {}
+            }
+        }
+        prefs.edit().putString(KEY_MEETING_REMINDERS, arr.toString()).apply();
+    }
+
+    public synchronized void upsertMeetingReminder(MeetingReminderItem item) {
+        if (item == null) return;
+        List<MeetingReminderItem> list = getMeetingReminders();
+        boolean replaced = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getId().equals(item.getId())) {
+                list.set(i, item);
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            list.add(item);
+        }
+        java.util.Collections.sort(list, (a, b) -> Long.compare(a.getMeetingTimeMs(), b.getMeetingTimeMs()));
+        saveMeetingReminders(list);
+    }
+
+    public synchronized void setMeetingCompleted(String id, boolean completed) {
+        if (TextUtils.isEmpty(id)) return;
+        List<MeetingReminderItem> list = getMeetingReminders();
+        for (MeetingReminderItem item : list) {
+            if (id.equals(item.getId())) {
+                item.setCompleted(completed);
+                break;
+            }
+        }
+        saveMeetingReminders(list);
+    }
+
+    public synchronized void deleteMeetingReminder(String id) {
+        if (TextUtils.isEmpty(id)) return;
+        List<MeetingReminderItem> list = getMeetingReminders();
+        Iterator<MeetingReminderItem> it = list.iterator();
+        while (it.hasNext()) {
+            if (id.equals(it.next().getId())) {
+                it.remove();
+                break;
+            }
+        }
+        saveMeetingReminders(list);
     }
 }
 

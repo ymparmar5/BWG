@@ -61,9 +61,11 @@ import com.example.focus.model.BlockProfile;
 import com.example.focus.model.TodoItem;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.GestureSettingsActivity;
 import com.example.focus.ui.HiddenAppsActivity;
 import com.example.focus.ui.HomeCustomizationActivity;
 import com.example.focus.ui.JournalNotesActivity;
+import com.example.focus.ui.MeetingRemindersActivity;
 import com.example.focus.ui.MenuActivity;
 import com.example.focus.ui.view.Brain3DView;
 import com.example.focus.service.FocusAccessibilityService;
@@ -72,6 +74,7 @@ import com.example.focus.ui.BlockedInterceptActivity;
 import com.example.focus.ui.FavoritesAdapter;
 import com.example.focus.ui.MindfulDelayActivity;
 import com.example.focus.util.AppHelper;
+import com.example.focus.util.GestureConfig;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
 
@@ -682,27 +685,22 @@ public class MainActivity extends AppCompatActivity {
                 if (Math.abs(diffX) > Math.abs(diffY)) {
                     if (Math.abs(diffX) > SWIPE_THRESHOLD && Math.abs(vX) > SWIPE_VELOCITY) {
                         if (diffX > 0) {
-                            onSwipeRight();
+                            executeGesture(GestureConfig.DIR_RIGHT);
                         } else {
-                            String leftPkg = prefs.getSwipeLeftPackage();
-                            if (leftPkg != null && !leftPkg.isEmpty()) {
-                                onSwipeLeft();
-                            } else {
-                                openDrawer();
-                            }
+                            executeGesture(GestureConfig.DIR_LEFT);
                         }
                         return true;
                     }
                 } else {
                     if (Math.abs(diffY) > SWIPE_THRESHOLD && Math.abs(vY) > SWIPE_VELOCITY) {
                         if (diffY < 0) {
-                            openDrawer();
+                            executeGesture(GestureConfig.DIR_UP);
                             return true;
                         } else {
                             if (drawerLayout.getVisibility() == View.VISIBLE) {
                                 closeDrawer();
                             } else {
-                                expandNotificationPanel();
+                                executeGesture(GestureConfig.DIR_DOWN);
                             }
                             return true;
                         }
@@ -786,35 +784,64 @@ public class MainActivity extends AppCompatActivity {
         searchInput.clearFocus();
     }
 
-    private void onSwipeLeft() {
-        String leftPkg = prefs.getSwipeLeftPackage();
-        if (leftPkg != null && !leftPkg.isEmpty()) {
-            AppItem app = appMap.get(leftPkg);
-            if (app != null) {
-                attemptLaunch(app);
-            } else {
-                AppHelper.launchPackage(this, leftPkg);
+    private void executeGesture(String direction) {
+        String action = prefs.getGestureAction(direction);
+        switch (action) {
+            case GestureConfig.ACTION_NONE:
+                break;
+            case GestureConfig.ACTION_OPEN_DRAWER:
+                openDrawer();
+                break;
+            case GestureConfig.ACTION_NOTIFICATIONS:
+                expandNotificationPanel();
+                break;
+            case GestureConfig.ACTION_OPEN_MENU:
+                startActivity(new Intent(this, MenuActivity.class));
+                break;
+            case GestureConfig.ACTION_OPEN_SETTINGS:
+                startActivity(new Intent(this, SettingsActivity.class));
+                break;
+            case GestureConfig.ACTION_OPEN_MEETINGS:
+                startActivity(new Intent(this, MeetingRemindersActivity.class));
+                break;
+            case GestureConfig.ACTION_OPEN_JOURNAL:
+                startActivity(new Intent(this, JournalNotesActivity.class));
+                break;
+            case GestureConfig.ACTION_OPEN_TASKS:
+                startActivity(new Intent(this, FocusTasksActivity.class));
+                break;
+            case GestureConfig.ACTION_LOCK_SCREEN: {
+                FocusAccessibilityService service = FocusAccessibilityService.getInstance();
+                if (service == null || !service.lockScreenDevice()) {
+                    Toast.makeText(this, "Enable Accessibility to lock screen", Toast.LENGTH_SHORT).show();
+                }
+                break;
             }
-        } else {
-            Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try {
-                startActivity(intent);
-            } catch (Exception ignored) {}
-        }
-    }
-
-    private void onSwipeRight() {
-        String rightPkg = prefs.getSwipeRightPackage();
-        if (rightPkg != null && !rightPkg.isEmpty()) {
-            AppItem app = appMap.get(rightPkg);
-            if (app != null) {
-                attemptLaunch(app);
-            } else {
-                AppHelper.launchPackage(this, rightPkg);
+            case GestureConfig.ACTION_OPEN_DIALER:
+                AppHelper.openDialer(this);
+                break;
+            case GestureConfig.ACTION_OPEN_CAMERA: {
+                Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(intent);
+                } catch (Exception ignored) {}
+                break;
             }
-        } else {
-            AppHelper.openDialer(this);
+            case GestureConfig.ACTION_LAUNCH_APP: {
+                String pkg = prefs.getGesturePackage(direction);
+                if (pkg != null && !pkg.isEmpty()) {
+                    AppItem app = appMap.get(pkg);
+                    if (app != null) {
+                        attemptLaunch(app);
+                    } else {
+                        AppHelper.launchPackage(this, pkg);
+                    }
+                }
+                break;
+            }
+            default:
+                break;
         }
     }
 

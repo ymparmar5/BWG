@@ -1,6 +1,7 @@
 package com.example.focus.ui;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -20,6 +21,7 @@ import com.example.focus.data.FocusPreferences;
 import com.example.focus.model.AppItem;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.util.AppHelper;
+import com.example.focus.util.GestureConfig;
 import com.example.focus.util.ThemeHelper;
 
 import java.util.List;
@@ -132,12 +134,18 @@ public class HomeCustomizationActivity extends AppCompatActivity {
         btnGreeting.setOnClickListener(v -> showGreetingDialog());
 
         btnSwipeLeft = findViewById(R.id.btn_hc_swipe_left);
-        btnSwipeLeft.setOnClickListener(v -> showSwipeAppPicker(true));
+        btnSwipeLeft.setOnClickListener(v -> startActivity(new Intent(this, GestureSettingsActivity.class)));
 
         btnSwipeRight = findViewById(R.id.btn_hc_swipe_right);
-        btnSwipeRight.setOnClickListener(v -> showSwipeAppPicker(false));
+        btnSwipeRight.setOnClickListener(v -> startActivity(new Intent(this, GestureSettingsActivity.class)));
 
         bindState();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        renderTextRows();
     }
 
     private void bindState() {
@@ -195,11 +203,11 @@ public class HomeCustomizationActivity extends AppCompatActivity {
                 ? "Home Mantra: None (Tap to set)"
                 : "Home Mantra: \"" + greeting + "\"");
 
-        String leftPkg = prefs.getSwipeLeftPackage();
-        btnSwipeLeft.setText("Swipe Left: " + (TextUtils.isEmpty(leftPkg) ? "Open App Drawer (Default)" : resolveLabel(leftPkg)));
-
-        String rightPkg = prefs.getSwipeRightPackage();
-        btnSwipeRight.setText("Swipe Right: " + (TextUtils.isEmpty(rightPkg) ? "Phone Dialer (Default)" : resolveLabel(rightPkg)));
+        btnSwipeLeft.setText("Configure All Gestures (Up, Down, Left, Right) ›");
+        btnSwipeRight.setText("Current: ↑ "
+                + GestureConfig.getActionLabel(prefs.getGestureAction(GestureConfig.DIR_UP))
+                + " · ↓ "
+                + GestureConfig.getActionLabel(prefs.getGestureAction(GestureConfig.DIR_DOWN)));
     }
 
     private String resolveLabel(String pkg) {

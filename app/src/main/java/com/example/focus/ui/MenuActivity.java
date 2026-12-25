@@ -281,6 +281,19 @@ public class MenuActivity extends AppCompatActivity {
                         () -> startActivity(new Intent(this, DashboardActivity.class)))
         ));
 
+        int upcomingMeetings = 0;
+        for (com.example.focus.model.MeetingReminderItem m : prefs.getMeetingReminders()) {
+            if (!m.isCompleted()) upcomingMeetings++;
+        }
+
+        // Row 4
+        containerGrid.addView(createTileRow(
+                createTile(R.drawable.ic_clock, "Meetings", upcomingMeetings + " upcoming",
+                        () -> startActivity(new Intent(this, MeetingRemindersActivity.class))),
+                createTile(R.drawable.ic_touch, "Gestures", "4 swipes",
+                        () -> startActivity(new Intent(this, GestureSettingsActivity.class)))
+        ));
+
         // Controls & Safety
         containerBlocking.addView(createMenuRow(
                 R.drawable.ic_bw_block,

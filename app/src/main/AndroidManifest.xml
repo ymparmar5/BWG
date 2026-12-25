@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -131,6 +132,19 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.GestureSettingsActivity"
+            android:exported="false"
+            android:label="Gesture Settings"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.MeetingRemindersActivity"
+            android:exported="false"
+            android:label="Meeting Reminders"
+            android:theme="@style/Theme.FocusLauncher"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.WhatsAppAutoReplyActivity"
             android:exported="false"
             android:label="WhatsApp Auto-Replier"
@@ -176,6 +190,15 @@
             <intent-filter>
                 <action android:name="com.example.focus.ACTION_ENABLE_DND" />
                 <action android:name="com.example.focus.ACTION_DISABLE_DND" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receiver.MeetingReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.focus.ACTION_MEETING_ALERT" />
+                <action android:name="com.example.focus.ACTION_MEETING_DONE" />
             </intent-filter>
         </receiver>
 
