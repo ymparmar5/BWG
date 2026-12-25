@@ -147,5 +147,49 @@ public class NotificationFilterEngineTest {
 
         Assert.assertFalse("Ongoing foreground events must NEVER be dismissed", dismiss);
     }
+
+    @Test
+    public void testShouldMirrorSilently() {
+        Assert.assertTrue(NotificationFilterEngine.shouldMirrorSilently(
+                "com.whatsapp",
+                0,
+                "Alice",
+                "Hey, call me later",
+                FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE,
+                OWN_PKG
+        ));
+        Assert.assertFalse(NotificationFilterEngine.shouldMirrorSilently(
+                "com.whatsapp",
+                0,
+                "Alice",
+                "Hey",
+                FocusPreferences.NOTIF_DELIVERY_DISMISS_ONLY,
+                OWN_PKG
+        ));
+        Assert.assertFalse(NotificationFilterEngine.shouldMirrorSilently(
+                OWN_PKG,
+                0,
+                "Focus",
+                "Mirrored",
+                FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE,
+                OWN_PKG
+        ));
+        Assert.assertFalse(NotificationFilterEngine.shouldMirrorSilently(
+                "com.whatsapp",
+                Notification.FLAG_GROUP_SUMMARY,
+                "WhatsApp",
+                "2 messages",
+                FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE,
+                OWN_PKG
+        ));
+        Assert.assertFalse(NotificationFilterEngine.shouldMirrorSilently(
+                "com.whatsapp",
+                0,
+                "",
+                "   ",
+                FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE,
+                OWN_PKG
+        ));
+    }
 }
 

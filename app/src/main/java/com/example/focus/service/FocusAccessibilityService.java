@@ -18,6 +18,7 @@ import android.widget.Toast;
 
 import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.engine.RuleMatcherEngine;
 import com.example.focus.engine.RuleModel;
@@ -25,6 +26,7 @@ import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.engine.WebBlockerEngine;
 import com.example.focus.model.BlockProfile;
 import com.example.focus.ui.BlockedInterceptActivity;
+import com.example.focus.ui.MindfulDelayActivity;
 
 import java.lang.ref.WeakReference;
 import java.util.Locale;
@@ -45,6 +47,9 @@ public class FocusAccessibilityService extends AccessibilityService {
     private volatile boolean isScreenOn = true;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private ScreenStateReceiver screenReceiver;
+    private OverlayTimeController overlayTimeController;
+    private String currentForegroundPkg = "";
+    private Runnable sessionExpiryRunnable;
 
     private class ScreenStateReceiver extends BroadcastReceiver {
         @Override
@@ -54,12 +59,16 @@ public class FocusAccessibilityService extends AccessibilityService {
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 isScreenOn = false;
                 continuousSessionStartTime = 0;
+                cancelSessionExpiryTimer();
+                if (overlayTimeController != null) overlayTimeController.onScreenOff();
             } else if (Intent.ACTION_SCREEN_ON.equals(action) || Intent.ACTION_USER_PRESENT.equals(action)) {
                 isScreenOn = true;
                 continuousSessionStartTime = SystemClock.elapsedRealtime();
                 if (Intent.ACTION_USER_PRESENT.equals(action) && prefs != null) {
                     prefs.incrementTodayUnlockCount();
                 }
+                if (overlayTimeController != null) overlayTimeController.refreshVisibility();
+                checkAndScheduleSessionTimer(currentForegroundPkg);
             }
         }
     }
@@ -73,6 +82,7 @@ public class FocusAccessibilityService extends AccessibilityService {
         super.onCreate();
         instanceRef = new WeakReference<>(this);
         prefs = new FocusPreferences(this);
+        overlayTimeController = new OverlayTimeController(this, prefs);
         continuousSessionStartTime = SystemClock.elapsedRealtime();
 
         screenReceiver = new ScreenStateReceiver();
@@ -93,6 +103,10 @@ public class FocusAccessibilityService extends AccessibilityService {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        cancelSessionExpiryTimer();
+        if (overlayTimeController != null) {
+            overlayTimeController.hide();
+        }
         if (screenReceiver != null) {
             try {
                 unregisterReceiver(screenReceiver);
@@ -121,6 +135,11 @@ public class FocusAccessibilityService extends AccessibilityService {
         String packageName = pkgSeq.toString();
 
         if (packageName.equals(getPackageName())) {
+            currentForegroundPkg = packageName;
+            cancelSessionExpiryTimer();
+            if (overlayTimeController != null) {
+                overlayTimeController.onForegroundPackageChanged(packageName);
+            }
             return;
         }
 
@@ -245,6 +264,37 @@ public class FocusAccessibilityService extends AccessibilityService {
                         false
                 );
                 return;
+            }
+
+            // Track foreground app for floating time display + active session timer / mindful delay
+            currentForegroundPkg = packageName;
+            if (!AppSessionEngine.isExemptFromAccessibilityPrompt(this, packageName)) {
+                long wallNow = System.currentTimeMillis();
+                AppSessionEngine.AppSession activeSession = prefs.getActiveAppSession();
+
+                if (AppSessionEngine.isSessionExpired(activeSession, packageName, wallNow)) {
+                    enforceSessionExpired(packageName, activeSession);
+                    return;
+                } else if (AppSessionEngine.isSessionActive(activeSession, packageName, wallNow)) {
+                    scheduleSessionExpiryTimer(packageName, activeSession);
+                } else {
+                    int delaySec = prefs.getMindfulDelaySeconds(packageName);
+                    boolean askTime = prefs.isAppTimePromptEnabled();
+                    if (delaySec > 0 || askTime) {
+                        cancelSessionExpiryTimer();
+                        if (now - lastActionTime >= ACTION_DEBOUNCE_MS) {
+                            lastActionTime = now;
+                            launchMindfulDelayScreen(packageName, delaySec, askTime);
+                        }
+                        return;
+                    }
+                }
+            } else {
+                cancelSessionExpiryTimer();
+            }
+
+            if (overlayTimeController != null) {
+                overlayTimeController.onForegroundPackageChanged(packageName);
             }
         }
 
@@ -410,6 +460,118 @@ public class FocusAccessibilityService extends AccessibilityService {
         } catch (Exception e) {
             return packageName;
         }
+    }
+
+    public void onSessionUpdated(String packageName) {
+        if (prefs == null) return;
+        currentForegroundPkg = packageName != null ? packageName : "";
+        checkAndScheduleSessionTimer(currentForegroundPkg);
+        if (overlayTimeController != null) {
+            overlayTimeController.onForegroundPackageChanged(currentForegroundPkg);
+        }
+    }
+
+    public void refreshOverlayState() {
+        if (overlayTimeController != null) {
+            overlayTimeController.refreshVisibility();
+        }
+    }
+
+    private void checkAndScheduleSessionTimer(String packageName) {
+        cancelSessionExpiryTimer();
+        if (prefs == null || packageName == null || packageName.isEmpty()) return;
+        if (packageName.equals(getPackageName())) return;
+        if (AppSessionEngine.isExemptFromAccessibilityPrompt(this, packageName)) return;
+
+        long wallNow = System.currentTimeMillis();
+        AppSessionEngine.AppSession session = prefs.getActiveAppSession();
+        if (AppSessionEngine.isSessionExpired(session, packageName, wallNow)) {
+            enforceSessionExpired(packageName, session);
+        } else if (AppSessionEngine.isSessionActive(session, packageName, wallNow)) {
+            scheduleSessionExpiryTimer(packageName, session);
+        }
+    }
+
+    private void scheduleSessionExpiryTimer(String packageName, AppSessionEngine.AppSession session) {
+        cancelSessionExpiryTimer();
+        if (session == null || session.isUnlimited() || !isScreenOn) return;
+        long remainingMs = AppSessionEngine.getRemainingMs(session, System.currentTimeMillis());
+        if (remainingMs <= 0L) {
+            enforceSessionExpired(packageName, session);
+            return;
+        }
+        sessionExpiryRunnable = () -> {
+            if (!isScreenOn || !packageName.equals(currentForegroundPkg)) {
+                return;
+            }
+            AppSessionEngine.AppSession latest = prefs.getActiveAppSession();
+            if (AppSessionEngine.isSessionExpired(latest, packageName, System.currentTimeMillis())) {
+                enforceSessionExpired(packageName, latest);
+            }
+        };
+        mainHandler.postDelayed(sessionExpiryRunnable, remainingMs);
+    }
+
+    private void cancelSessionExpiryTimer() {
+        if (sessionExpiryRunnable != null) {
+            mainHandler.removeCallbacks(sessionExpiryRunnable);
+            sessionExpiryRunnable = null;
+        }
+    }
+
+    private void enforceSessionExpired(String packageName, AppSessionEngine.AppSession session) {
+        cancelSessionExpiryTimer();
+        if (overlayTimeController != null) {
+            overlayTimeController.hide();
+        }
+        String label = (session != null && session.appLabel != null && !session.appLabel.isEmpty())
+                ? session.appLabel : getAppDisplayName(packageName);
+        int plannedMinutes = session != null ? session.allocatedMinutes : 0;
+
+        int action = prefs.getTimeExpiredAction();
+        if (action == FocusPreferences.TIME_EXPIRED_ACTION_AUTO_CLOSE) {
+            AppSessionEngine.clearSession(prefs);
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            mainHandler.post(() -> Toast.makeText(getApplicationContext(),
+                    "Time's up for " + label + " • Closed by Focus", Toast.LENGTH_LONG).show());
+        } else {
+            long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, packageName);
+            Intent intercept = new Intent(this, BlockedInterceptActivity.class);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_APP_LABEL, label);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_TITLE, "Time's Up");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_DETAIL,
+                    plannedMinutes > 0
+                            ? "You planned to spend " + plannedMinutes + " min on " + label + ".\nClose now or extend mindfully."
+                            : "Your session time for " + label + " has ended.");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY,
+                    "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, "Session Expired");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_IS_TIME_EXPIRED, true);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_TARGET_PACKAGE, packageName);
+            intercept.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            );
+            startActivity(intercept);
+        }
+    }
+
+    private void launchMindfulDelayScreen(String packageName, int delaySeconds, boolean askTime) {
+        Intent mindful = new Intent(this, MindfulDelayActivity.class);
+        mindful.putExtra(MindfulDelayActivity.EXTRA_PACKAGE, packageName);
+        mindful.putExtra(MindfulDelayActivity.EXTRA_LABEL, getAppDisplayName(packageName));
+        mindful.putExtra(MindfulDelayActivity.EXTRA_SECONDS, delaySeconds);
+        mindful.putExtra(MindfulDelayActivity.EXTRA_ASK_TIME, askTime);
+        mindful.putExtra(MindfulDelayActivity.EXTRA_RETURN_HOME_ON_CANCEL, true);
+        mindful.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        );
+        startActivity(mindful);
     }
 
     public boolean expandNotificationShade() {

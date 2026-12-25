@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -99,6 +100,13 @@
             android:exported="false"
             android:label="Focus Tasks"
             android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.JournalNotesActivity"
+            android:exported="false"
+            android:label="Journal &amp; Notes"
+            android:theme="@style/Theme.FocusLauncher"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.WhatsAppAutoReplyActivity"

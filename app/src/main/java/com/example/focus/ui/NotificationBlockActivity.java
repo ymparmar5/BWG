@@ -1,8 +1,10 @@
 package com.example.focus.ui;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -39,9 +41,13 @@ public class NotificationBlockActivity extends AppCompatActivity {
     private int colorDivider;
 
     private View bannerAccess;
+    private View bannerPostNotif;
     private SwitchCompat switchEnabled;
     private TextView btnBlocklist;
     private TextView btnAllowlist;
+    private TextView btnDeliverySilent;
+    private TextView btnDeliveryDismiss;
+    private TextView tvDeliveryDesc;
     private TextView tvModeDesc;
     private TextView tvSelectedCount;
     private LinearLayout containerDigest;
@@ -71,6 +77,14 @@ public class NotificationBlockActivity extends AppCompatActivity {
         bannerAccess.setBackground(makeBorderedBox());
         bannerAccess.setOnClickListener(v -> NotificationHelper.openNotificationListenerSettings(this));
 
+        bannerPostNotif = findViewById(R.id.banner_post_notif_perm);
+        bannerPostNotif.setBackground(makeBorderedBox());
+        bannerPostNotif.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4201);
+            }
+        });
+
         findViewById(R.id.card_notif_controls).setBackground(makeBorderedBox());
 
         switchEnabled = findViewById(R.id.switch_notif_enabled);
@@ -79,6 +93,9 @@ public class NotificationBlockActivity extends AppCompatActivity {
 
         btnBlocklist = findViewById(R.id.btn_mode_blocklist);
         btnAllowlist = findViewById(R.id.btn_mode_allowlist);
+        btnDeliverySilent = findViewById(R.id.btn_delivery_silent);
+        btnDeliveryDismiss = findViewById(R.id.btn_delivery_dismiss);
+        tvDeliveryDesc = findViewById(R.id.tv_notif_delivery_desc);
         tvModeDesc = findViewById(R.id.tv_notif_mode_desc);
         tvSelectedCount = findViewById(R.id.tv_notif_selected_count);
 
@@ -89,6 +106,17 @@ public class NotificationBlockActivity extends AppCompatActivity {
         btnAllowlist.setOnClickListener(v -> {
             prefs.setNotificationFilterMode(FocusPreferences.NOTIF_MODE_STRICT_ALLOWLIST);
             renderMode();
+        });
+        btnDeliverySilent.setOnClickListener(v -> {
+            prefs.setNotificationDeliveryMode(FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE);
+            NotificationHelper.ensureSilentChannel(this);
+            renderDeliveryMode();
+            updatePostNotifBanner();
+        });
+        btnDeliveryDismiss.setOnClickListener(v -> {
+            prefs.setNotificationDeliveryMode(FocusPreferences.NOTIF_DELIVERY_DISMISS_ONLY);
+            renderDeliveryMode();
+            updatePostNotifBanner();
         });
 
         TextView btnSelectApps = findViewById(R.id.btn_select_notif_apps);
@@ -112,7 +140,41 @@ public class NotificationBlockActivity extends AppCompatActivity {
         bannerAccess.setVisibility(hasAccess ? View.GONE : View.VISIBLE);
         switchEnabled.setChecked(prefs.isNotificationFilterEnabled());
         renderMode();
+        renderDeliveryMode();
+        updatePostNotifBanner();
         renderDigest();
+    }
+
+    private void updatePostNotifBanner() {
+        boolean needPerm = prefs.getNotificationDeliveryMode() == FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE
+                && !NotificationHelper.hasPostNotificationsPermission(this);
+        bannerPostNotif.setVisibility(needPerm ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderDeliveryMode() {
+        boolean silentInShade = prefs.getNotificationDeliveryMode() == FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE;
+        if (silentInShade) {
+            btnDeliverySilent.setBackground(makeFilledButton());
+            btnDeliverySilent.setTextColor(colorBg);
+            btnDeliveryDismiss.setBackground(makeBorderedBox());
+            btnDeliveryDismiss.setTextColor(colorMuted);
+            tvDeliveryDesc.setText("Hidden from screen pop-ups & status bar icon. Visible when you pull down Notifications.");
+        } else {
+            btnDeliveryDismiss.setBackground(makeFilledButton());
+            btnDeliveryDismiss.setTextColor(colorBg);
+            btnDeliverySilent.setBackground(makeBorderedBox());
+            btnDeliverySilent.setTextColor(colorMuted);
+            tvDeliveryDesc.setText("Dismissed completely from the system shade and saved only in the log below.");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 4201) {
+            NotificationHelper.ensureSilentChannel(this);
+            updatePostNotifBanner();
+        }
     }
 
     private int dp(int value) {

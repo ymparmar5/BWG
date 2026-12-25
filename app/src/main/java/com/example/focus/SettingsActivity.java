@@ -43,6 +43,7 @@ import com.example.focus.ui.BlockProfileActivity;
 import com.example.focus.ui.BlockedInterceptActivity;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.JournalNotesActivity;
 import com.example.focus.ui.NotificationBlockActivity;
 import com.example.focus.ui.WeeklyReportActivity;
 import com.example.focus.ui.WhatsAppAutoReplyActivity;
@@ -95,6 +96,13 @@ public class SettingsActivity extends AppCompatActivity {
     private SwitchCompat switchMindfulness;
     private TextView textMindfulnessDuration;
 
+    // Mindful Delay & App Session Timer
+    private SwitchCompat switchGlobalMindfulDelay;
+    private TextView textDefaultMindfulDelay;
+    private SwitchCompat switchAppTimePrompt;
+    private TextView textTimeExpiredAction;
+    private SwitchCompat switchDisplayClockOverlay;
+
     // Notifications
     private SwitchCompat switchNotifFilter;
     private TextView textNotifMode;
@@ -130,6 +138,7 @@ public class SettingsActivity extends AppCompatActivity {
         updateNotifModeLabel();
         updateBedtimeLabels();
         updateMindfulnessLabel();
+        updateMindfulSessionLabels();
         updateDndTimeLabels();
     }
 
@@ -185,6 +194,20 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btn_manage_renamed).setOnClickListener(v -> showManageRenamedAppsDialog());
         findViewById(R.id.btn_manage_todo).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, FocusTasksActivity.class)));
+        findViewById(R.id.btn_open_journal_notes).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, JournalNotesActivity.class)));
+        switchDisplayClockOverlay = findViewById(R.id.switch_display_clock_overlay);
+        switchDisplayClockOverlay.setChecked(prefs.isDisplayClockOverlayEnabled());
+        switchDisplayClockOverlay.setOnCheckedChangeListener((btn, isChecked) -> {
+            prefs.setDisplayClockOverlayEnabled(isChecked);
+            if (isChecked && !hasOverlayPermission()) {
+                Toast.makeText(this, "Grant Display Over Other Apps permission to show floating clock", Toast.LENGTH_SHORT).show();
+            }
+            FocusAccessibilityService service = FocusAccessibilityService.getInstance();
+            if (service != null) {
+                service.refreshOverlayState();
+            }
+        });
         findViewById(R.id.btn_open_dashboard).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, DashboardActivity.class)));
         findViewById(R.id.btn_view_screentime_report).setOnClickListener(v ->
@@ -255,6 +278,22 @@ public class SettingsActivity extends AppCompatActivity {
         updateMindfulnessLabel();
 
         findViewById(R.id.btn_mindfulness_duration).setOnClickListener(v -> showMindfulnessIntervalDialog());
+
+        // 5B. Mindful Delay & App Session Timer
+        switchGlobalMindfulDelay = findViewById(R.id.switch_global_mindful_delay);
+        switchGlobalMindfulDelay.setChecked(prefs.isGlobalMindfulDelayEnabled());
+        switchGlobalMindfulDelay.setOnCheckedChangeListener((btn, isChecked) -> prefs.setGlobalMindfulDelayEnabled(isChecked));
+
+        textDefaultMindfulDelay = findViewById(R.id.text_default_mindful_delay);
+        findViewById(R.id.btn_default_mindful_delay).setOnClickListener(v -> showDefaultDelayDialog());
+
+        switchAppTimePrompt = findViewById(R.id.switch_app_time_prompt);
+        switchAppTimePrompt.setChecked(prefs.isAppTimePromptEnabled());
+        switchAppTimePrompt.setOnCheckedChangeListener((btn, isChecked) -> prefs.setAppTimePromptEnabled(isChecked));
+
+        textTimeExpiredAction = findViewById(R.id.text_time_expired_action);
+        findViewById(R.id.btn_time_expired_action).setOnClickListener(v -> showTimeExpiredActionDialog());
+        updateMindfulSessionLabels();
 
         // 6. Usage Limits & Schedules
         findViewById(R.id.btn_manage_limits).setOnClickListener(v ->
@@ -328,6 +367,60 @@ public class SettingsActivity extends AppCompatActivity {
         if (textMindfulnessDuration != null) {
             textMindfulnessDuration.setText("Every " + prefs.getMindfulnessReminderMinutes() + " Minutes");
         }
+    }
+
+    private void updateMindfulSessionLabels() {
+        if (textDefaultMindfulDelay != null) {
+            textDefaultMindfulDelay.setText(prefs.getDefaultMindfulDelaySeconds() + " Seconds");
+        }
+        if (textTimeExpiredAction != null) {
+            textTimeExpiredAction.setText(
+                    prefs.getTimeExpiredAction() == FocusPreferences.TIME_EXPIRED_ACTION_AUTO_CLOSE
+                            ? "Auto-Close App"
+                            : "Ask to Extend"
+            );
+        }
+    }
+
+    private void showDefaultDelayDialog() {
+        String[] labels = {"3 Seconds", "5 Seconds (Default)", "10 Seconds", "15 Seconds"};
+        int[] values = {3, 5, 10, 15};
+        int cur = prefs.getDefaultMindfulDelaySeconds();
+        int idx = 1;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == cur) {
+                idx = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("Default Mindful Delay")
+                .setSingleChoiceItems(labels, idx, (dialog, which) -> {
+                    prefs.setDefaultMindfulDelaySeconds(values[which]);
+                    updateMindfulSessionLabels();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showTimeExpiredActionDialog() {
+        String[] options = {
+                "Ask to Extend Time (show quote & +2/+5/+10m)",
+                "Automatically Close App (return Home)"
+        };
+        int checked = prefs.getTimeExpiredAction() == FocusPreferences.TIME_EXPIRED_ACTION_AUTO_CLOSE ? 1 : 0;
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("When App Time Ends")
+                .setSingleChoiceItems(options, checked, (dialog, which) -> {
+                    prefs.setTimeExpiredAction(which == 1
+                            ? FocusPreferences.TIME_EXPIRED_ACTION_AUTO_CLOSE
+                            : FocusPreferences.TIME_EXPIRED_ACTION_ASK_EXTEND);
+                    updateMindfulSessionLabels();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void updateNotifModeLabel() {

@@ -1,22 +1,32 @@
 package com.example.focus.ui;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.focus.MainActivity;
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.engine.FocusQuoteProvider;
+import com.example.focus.model.FocusQuote;
 import com.example.focus.service.FocusAccessibilityService;
+import com.example.focus.util.AppHelper;
 import com.example.focus.util.ThemeHelper;
 
 public class BlockedInterceptActivity extends AppCompatActivity {
@@ -27,13 +37,25 @@ public class BlockedInterceptActivity extends AppCompatActivity {
     public static final String EXTRA_USAGE_TODAY = "extra_blocked_usage_today";
     public static final String EXTRA_UNLOCK_TIME = "extra_blocked_unlock_time";
     public static final String EXTRA_IS_MINDFUL_ALERT = "extra_is_mindful_alert";
+    public static final String EXTRA_IS_TIME_EXPIRED = "extra_is_time_expired";
+    public static final String EXTRA_TARGET_PACKAGE = "extra_blocked_target_package";
+
+    private FocusPreferences prefs;
+    private boolean isDarkMode;
+    private String targetPackage;
+    private String appLabel;
+    private boolean isTimeExpired;
+
+    private TextView tvQuoteCategory;
+    private TextView tvQuoteText;
+    private TextView tvQuoteAuthor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FocusPreferences prefs = new FocusPreferences(this);
-        boolean isDarkMode = prefs.isDarkMode();
+        prefs = new FocusPreferences(this);
+        isDarkMode = prefs.isDarkMode();
         ThemeHelper.applyTheme(this, isDarkMode);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -47,19 +69,50 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_blocked_intercept);
+        bindIntent(getIntent());
+    }
 
-        String appLabel = getIntent().getStringExtra(EXTRA_APP_LABEL);
-        String title = getIntent().getStringExtra(EXTRA_TITLE);
-        String detail = getIntent().getStringExtra(EXTRA_DETAIL);
-        String usageToday = getIntent().getStringExtra(EXTRA_USAGE_TODAY);
-        String unlockTime = getIntent().getStringExtra(EXTRA_UNLOCK_TIME);
-        boolean isMindfulAlert = getIntent().getBooleanExtra(EXTRA_IS_MINDFUL_ALERT, false);
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        bindIntent(intent);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable makeBorderedBox(int bgColor, int strokeColor) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(bgColor);
+        gd.setCornerRadius(dp(8));
+        gd.setStroke(dp(1), strokeColor);
+        return gd;
+    }
+
+    private void bindIntent(Intent intent) {
+        if (intent == null) return;
+
+        appLabel = intent.getStringExtra(EXTRA_APP_LABEL);
+        String title = intent.getStringExtra(EXTRA_TITLE);
+        String detail = intent.getStringExtra(EXTRA_DETAIL);
+        String usageToday = intent.getStringExtra(EXTRA_USAGE_TODAY);
+        String unlockTime = intent.getStringExtra(EXTRA_UNLOCK_TIME);
+        boolean isMindfulAlert = intent.getBooleanExtra(EXTRA_IS_MINDFUL_ALERT, false);
+        isTimeExpired = intent.getBooleanExtra(EXTRA_IS_TIME_EXPIRED, false);
+        targetPackage = intent.getStringExtra(EXTRA_TARGET_PACKAGE);
 
         TextView labelView = findViewById(R.id.blocked_app_label);
         TextView titleView = findViewById(R.id.blocked_title);
         TextView detailView = findViewById(R.id.blocked_detail);
         TextView usageView = findViewById(R.id.blocked_usage_today);
         TextView unlockView = findViewById(R.id.blocked_unlock_time);
+        View quoteCard = findViewById(R.id.card_blocked_quote);
+        tvQuoteCategory = findViewById(R.id.tv_quote_category);
+        tvQuoteText = findViewById(R.id.tv_quote_text);
+        tvQuoteAuthor = findViewById(R.id.tv_quote_author);
+        View extendContainer = findViewById(R.id.extend_container);
         Button btnSecondary = findViewById(R.id.btn_secondary_action);
         Button btnHome = findViewById(R.id.btn_return_home);
 
@@ -81,6 +134,19 @@ public class BlockedInterceptActivity extends AppCompatActivity {
             unlockView.setVisibility(View.GONE);
         }
 
+        // Monochrome Quote Card
+        int quoteBg = isDarkMode ? 0xFF0E0E0E : 0xFFF7F7F7;
+        int borderCol = isDarkMode ? 0xFF2E2E2E : 0xFFD9D9D9;
+        int textPrimary = isDarkMode ? Color.WHITE : 0xFF111111;
+        int textSecondary = isDarkMode ? 0xFFAAAAAA : 0xFF555555;
+        quoteCard.setBackground(makeBorderedBox(quoteBg, borderCol));
+        tvQuoteCategory.setTextColor(textSecondary);
+        tvQuoteText.setTextColor(textPrimary);
+        tvQuoteAuthor.setTextColor(textSecondary);
+
+        renderQuote(FocusQuoteProvider.getNextQuote(prefs));
+        quoteCard.setOnClickListener(v -> renderQuote(FocusQuoteProvider.getNextSequentialQuote(prefs)));
+
         // Button colors based on dark/light mode
         int primaryBg = isDarkMode ? Color.WHITE : Color.BLACK;
         int primaryText = isDarkMode ? Color.BLACK : Color.WHITE;
@@ -93,7 +159,36 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         btnSecondary.setBackgroundTintList(ColorStateList.valueOf(secondaryBg));
         btnSecondary.setTextColor(secondaryText);
 
-        if (isMindfulAlert) {
+        if (isTimeExpired && !TextUtils.isEmpty(targetPackage)) {
+            extendContainer.setVisibility(View.VISIBLE);
+            int[] btnIds = {R.id.btn_extend_2m, R.id.btn_extend_5m, R.id.btn_extend_10m, R.id.btn_extend_custom};
+            for (int id : btnIds) {
+                TextView tv = findViewById(id);
+                tv.setBackground(makeBorderedBox(secondaryBg, borderCol));
+                tv.setTextColor(textPrimary);
+            }
+            findViewById(R.id.btn_extend_2m).setOnClickListener(v -> extendAndReopen(2));
+            findViewById(R.id.btn_extend_5m).setOnClickListener(v -> extendAndReopen(5));
+            findViewById(R.id.btn_extend_10m).setOnClickListener(v -> extendAndReopen(10));
+            findViewById(R.id.btn_extend_custom).setOnClickListener(v -> showCustomExtendDialog());
+
+            btnHome.setText("Close App (Return Home)");
+            btnSecondary.setVisibility(View.VISIBLE);
+            btnSecondary.setText("Lock Screen");
+            btnSecondary.setOnClickListener(v -> {
+                AppSessionEngine.clearSession(prefs);
+                FocusAccessibilityService service = FocusAccessibilityService.getInstance();
+                if (service != null) {
+                    service.lockScreenDevice();
+                }
+                returnHome();
+            });
+            btnHome.setOnClickListener(v -> {
+                AppSessionEngine.clearSession(prefs);
+                returnHome();
+            });
+        } else if (isMindfulAlert) {
+            extendContainer.setVisibility(View.GONE);
             btnHome.setText("Take a Break (Return Home)");
             btnSecondary.setVisibility(View.VISIBLE);
             btnSecondary.setText("Lock Screen");
@@ -104,7 +199,9 @@ public class BlockedInterceptActivity extends AppCompatActivity {
                 }
                 finish();
             });
+            btnHome.setOnClickListener(v -> returnHome());
         } else {
+            extendContainer.setVisibility(View.GONE);
             btnHome.setText("Return Home");
             btnSecondary.setVisibility(View.VISIBLE);
             btnSecondary.setText("Lock Screen");
@@ -115,9 +212,63 @@ public class BlockedInterceptActivity extends AppCompatActivity {
                 }
                 returnHome();
             });
+            btnHome.setOnClickListener(v -> returnHome());
         }
+    }
 
-        btnHome.setOnClickListener(v -> returnHome());
+    private void renderQuote(FocusQuote quote) {
+        if (quote == null) return;
+        tvQuoteCategory.setText(quote.getCategory() + "  ·  TAP FOR NEXT");
+        tvQuoteText.setText("\u201C" + quote.getText() + "\u201D");
+        tvQuoteAuthor.setText(quote.getAttribution());
+    }
+
+    private void extendAndReopen(int addMinutes) {
+        long now = System.currentTimeMillis();
+        AppSessionEngine.extendActiveSession(prefs, targetPackage, appLabel, addMinutes, now);
+        FocusAccessibilityService service = FocusAccessibilityService.getInstance();
+        if (service != null) {
+            service.onSessionUpdated(targetPackage);
+        }
+        Toast.makeText(this, "Extended by " + addMinutes + " min", Toast.LENGTH_SHORT).show();
+        AppHelper.launchPackage(this, targetPackage);
+        finish();
+    }
+
+    private void showCustomExtendDialog() {
+        int dialogTheme = isDarkMode
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("Minutes (e.g. 15)");
+        input.setTextColor(isDarkMode ? Color.WHITE : 0xFF111111);
+        input.setHintTextColor(0xFF888888);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setPadding(dp(20), dp(12), dp(20), dp(4));
+        container.addView(input);
+
+        new AlertDialog.Builder(this, dialogTheme)
+                .setTitle("Extend Time")
+                .setMessage("How many extra minutes for " + (appLabel != null ? appLabel : targetPackage) + "?")
+                .setView(container)
+                .setPositiveButton("Extend", (d, w) -> {
+                    String raw = input.getText().toString().trim();
+                    try {
+                        int mins = Integer.parseInt(raw);
+                        if (mins <= 0 || mins > 240) {
+                            Toast.makeText(this, "Enter 1 to 240 minutes", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        extendAndReopen(mins);
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Enter a valid number", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void returnHome() {
@@ -129,6 +280,9 @@ public class BlockedInterceptActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        if (isTimeExpired) {
+            AppSessionEngine.clearSession(prefs);
+        }
         returnHome();
     }
 }

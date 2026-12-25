@@ -1,16 +1,28 @@
 package com.example.focus.ui;
 
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.text.InputType;
+import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.focus.MainActivity;
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.service.FocusAccessibilityService;
+import com.example.focus.ui.view.CircularCountdownView;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.ThemeHelper;
 
@@ -19,66 +31,259 @@ public class MindfulDelayActivity extends AppCompatActivity {
     public static final String EXTRA_PACKAGE = "extra_target_package";
     public static final String EXTRA_LABEL = "extra_target_label";
     public static final String EXTRA_SECONDS = "extra_delay_seconds";
+    public static final String EXTRA_ASK_TIME = "extra_ask_time";
+    public static final String EXTRA_RETURN_HOME_ON_CANCEL = "extra_return_home_on_cancel";
 
+    private FocusPreferences prefs;
+    private boolean isDarkMode;
     private String targetPackage;
+    private String targetLabel;
+    private boolean askTime;
+    private boolean returnHomeOnCancel;
+    private int selectedMinutes = 5;
+    private boolean countdownDone = false;
+
     private CountDownTimer countDownTimer;
+    private CircularCountdownView progressRing;
+    private Button btnProceed;
+    private TextView chip2m, chip5m, chip10m, chip15m, chip30m, chip60m, chipCustom;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FocusPreferences prefs = new FocusPreferences(this);
-        boolean isDarkMode = prefs.isDarkMode();
+        prefs = new FocusPreferences(this);
+        isDarkMode = prefs.isDarkMode();
         ThemeHelper.applyTheme(this, isDarkMode);
 
         setContentView(R.layout.activity_mindful_delay);
 
         targetPackage = getIntent().getStringExtra(EXTRA_PACKAGE);
-        String targetLabel = getIntent().getStringExtra(EXTRA_LABEL);
-        int delaySeconds = getIntent().getIntExtra(EXTRA_SECONDS, 10);
+        targetLabel = getIntent().getStringExtra(EXTRA_LABEL);
+        int delaySeconds = getIntent().getIntExtra(EXTRA_SECONDS, 5);
+        askTime = getIntent().getBooleanExtra(EXTRA_ASK_TIME, prefs.isAppTimePromptEnabled());
+        returnHomeOnCancel = getIntent().getBooleanExtra(EXTRA_RETURN_HOME_ON_CANCEL, false);
 
         TextView labelView = findViewById(R.id.mindful_target_app);
-        TextView countdownView = findViewById(R.id.mindful_countdown);
+        progressRing = findViewById(R.id.mindful_progress_ring);
+        View timePromptSection = findViewById(R.id.time_prompt_section);
+        TextView timeoutHint = findViewById(R.id.tv_timeout_behavior_hint);
         Button btnCancel = findViewById(R.id.btn_cancel_focus);
-        Button btnProceed = findViewById(R.id.btn_proceed);
+        btnProceed = findViewById(R.id.btn_proceed);
 
         labelView.setText(targetLabel != null ? targetLabel : targetPackage);
-        countdownView.setText(String.valueOf(delaySeconds));
+        progressRing.setDarkMode(isDarkMode);
 
         int cancelBg = isDarkMode ? Color.WHITE : Color.BLACK;
         int cancelText = isDarkMode ? Color.BLACK : Color.WHITE;
         btnCancel.setBackgroundTintList(ColorStateList.valueOf(cancelBg));
         btnCancel.setTextColor(cancelText);
+        btnCancel.setOnClickListener(v -> cancelAndExit());
 
-        int proceedDisabledBg = isDarkMode ? 0xFF1A1A1A : 0xFFE0E0E0;
-        int proceedDisabledText = isDarkMode ? 0xFF777777 : 0xFF999999;
-        btnProceed.setBackgroundTintList(ColorStateList.valueOf(proceedDisabledBg));
-        btnProceed.setTextColor(proceedDisabledText);
+        // Time Selection Chips
+        if (askTime) {
+            timePromptSection.setVisibility(View.VISIBLE);
+            chip2m = findViewById(R.id.chip_time_2m);
+            chip5m = findViewById(R.id.chip_time_5m);
+            chip10m = findViewById(R.id.chip_time_10m);
+            chip15m = findViewById(R.id.chip_time_15m);
+            chip30m = findViewById(R.id.chip_time_30m);
+            chip60m = findViewById(R.id.chip_time_60m);
+            chipCustom = findViewById(R.id.chip_time_custom);
 
-        btnCancel.setOnClickListener(v -> finish());
+            chip2m.setOnClickListener(v -> selectMinutes(2));
+            chip5m.setOnClickListener(v -> selectMinutes(5));
+            chip10m.setOnClickListener(v -> selectMinutes(10));
+            chip15m.setOnClickListener(v -> selectMinutes(15));
+            chip30m.setOnClickListener(v -> selectMinutes(30));
+            chip60m.setOnClickListener(v -> selectMinutes(60));
+            chipCustom.setOnClickListener(v -> showCustomMinutesDialog());
 
-        countDownTimer = new CountDownTimer(delaySeconds * 1000L, 1000L) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-                int secs = (int) Math.ceil(millisUntilFinished / 1000.0);
-                countdownView.setText(String.valueOf(secs));
-            }
+            String actionDesc = prefs.getTimeExpiredAction() == FocusPreferences.TIME_EXPIRED_ACTION_AUTO_CLOSE
+                    ? "When time ends: Automatically close app"
+                    : "When time ends: Ask to extend time";
+            timeoutHint.setText(actionDesc);
+            renderChips();
+        } else {
+            timePromptSection.setVisibility(View.GONE);
+            selectedMinutes = 0;
+        }
 
-            @Override
-            public void onFinish() {
-                countdownView.setText("0");
-                btnProceed.setEnabled(true);
-                int proceedEnabledBg = isDarkMode ? 0xFF333333 : 0xFFCCCCCC;
-                int proceedEnabledText = isDarkMode ? Color.WHITE : Color.BLACK;
-                btnProceed.setBackgroundTintList(ColorStateList.valueOf(proceedEnabledBg));
-                btnProceed.setTextColor(proceedEnabledText);
-            }
-        }.start();
+        // Countdown Ring
+        if (delaySeconds <= 0) {
+            progressRing.setProgress(0f);
+            progressRing.setCenterText("✓");
+            progressRing.setSubText("READY");
+            enableProceedButton();
+        } else {
+            disableProceedButton(delaySeconds);
+            final long totalMs = delaySeconds * 1000L;
+            progressRing.setProgress(1f);
+            progressRing.setCenterText(String.valueOf(delaySeconds));
+            progressRing.setSubText("SEC");
+
+            countDownTimer = new CountDownTimer(totalMs, 30L) {
+                @Override
+                public void onTick(long millisUntilFinished) {
+                    float fraction = (float) millisUntilFinished / (float) totalMs;
+                    int secs = Math.max(1, (int) Math.ceil(millisUntilFinished / 1000.0));
+                    progressRing.setProgress(fraction);
+                    progressRing.setCenterText(String.valueOf(secs));
+                }
+
+                @Override
+                public void onFinish() {
+                    progressRing.setProgress(0f);
+                    progressRing.setCenterText("0");
+                    progressRing.setSubText("READY");
+                    enableProceedButton();
+                }
+            }.start();
+        }
 
         btnProceed.setOnClickListener(v -> {
+            if (!countdownDone) return;
+            long now = System.currentTimeMillis();
+            int sessionMinutes = askTime ? selectedMinutes : 0;
+            AppSessionEngine.startSession(prefs, targetPackage, targetLabel, sessionMinutes, now);
+
+            FocusAccessibilityService service = FocusAccessibilityService.getInstance();
+            if (service != null) {
+                service.onSessionUpdated(targetPackage);
+            }
+
             AppHelper.launchPackage(MindfulDelayActivity.this, targetPackage);
             finish();
         });
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable makeChipBg(boolean selected) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setCornerRadius(dp(6));
+        if (selected) {
+            gd.setColor(isDarkMode ? Color.WHITE : 0xFF111111);
+        } else {
+            gd.setColor(isDarkMode ? 0xFF141414 : 0xFFF3F3F3);
+            gd.setStroke(dp(1), isDarkMode ? 0xFF333333 : 0xFFD5D5D5);
+        }
+        return gd;
+    }
+
+    private void selectMinutes(int minutes) {
+        selectedMinutes = Math.max(1, minutes);
+        renderChips();
+        if (countdownDone) {
+            updateProceedLabel();
+        }
+    }
+
+    private void renderChips() {
+        if (!askTime) return;
+        styleChip(chip2m, selectedMinutes == 2);
+        styleChip(chip5m, selectedMinutes == 5);
+        styleChip(chip10m, selectedMinutes == 10);
+        styleChip(chip15m, selectedMinutes == 15);
+        styleChip(chip30m, selectedMinutes == 30);
+        styleChip(chip60m, selectedMinutes == 60);
+
+        boolean isPreset = selectedMinutes == 2 || selectedMinutes == 5 || selectedMinutes == 10
+                || selectedMinutes == 15 || selectedMinutes == 30 || selectedMinutes == 60;
+        chipCustom.setText(isPreset ? "Custom Minutes" : "Custom: " + selectedMinutes + "m");
+        styleChip(chipCustom, !isPreset);
+    }
+
+    private void styleChip(TextView chip, boolean selected) {
+        if (chip == null) return;
+        chip.setBackground(makeChipBg(selected));
+        if (selected) {
+            chip.setTextColor(isDarkMode ? Color.BLACK : Color.WHITE);
+        } else {
+            chip.setTextColor(isDarkMode ? Color.WHITE : 0xFF111111);
+        }
+    }
+
+    private void showCustomMinutesDialog() {
+        int dialogTheme = isDarkMode
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("Minutes (1 – 240)");
+        input.setText(String.valueOf(selectedMinutes));
+        input.setSelectAllOnFocus(true);
+        input.setTextColor(isDarkMode ? Color.WHITE : 0xFF111111);
+        input.setHintTextColor(0xFF888888);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setPadding(dp(20), dp(12), dp(20), dp(4));
+        container.addView(input);
+
+        new AlertDialog.Builder(this, dialogTheme)
+                .setTitle("Custom App Time")
+                .setMessage("How many minutes do you want to spend?")
+                .setView(container)
+                .setPositiveButton("Set", (d, w) -> {
+                    String raw = input.getText().toString().trim();
+                    try {
+                        int mins = Integer.parseInt(raw);
+                        if (mins <= 0 || mins > 240) {
+                            Toast.makeText(this, "Enter 1 to 240 minutes", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        selectMinutes(mins);
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Enter a valid number", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void disableProceedButton(int delaySeconds) {
+        countdownDone = false;
+        btnProceed.setEnabled(false);
+        int bg = isDarkMode ? 0xFF1A1A1A : 0xFFE0E0E0;
+        int txt = isDarkMode ? 0xFF777777 : 0xFF999999;
+        btnProceed.setBackgroundTintList(ColorStateList.valueOf(bg));
+        btnProceed.setTextColor(txt);
+        btnProceed.setText("Pause (" + delaySeconds + "s)...");
+    }
+
+    private void enableProceedButton() {
+        countdownDone = true;
+        btnProceed.setEnabled(true);
+        int bg = isDarkMode ? 0xFF2D2D2D : 0xFFD0D0D0;
+        int txt = isDarkMode ? Color.WHITE : Color.BLACK;
+        btnProceed.setBackgroundTintList(ColorStateList.valueOf(bg));
+        btnProceed.setTextColor(txt);
+        updateProceedLabel();
+    }
+
+    private void updateProceedLabel() {
+        if (askTime && selectedMinutes > 0) {
+            btnProceed.setText("Open App (" + selectedMinutes + "m)");
+        } else {
+            btnProceed.setText("Open App");
+        }
+    }
+
+    private void cancelAndExit() {
+        if (returnHomeOnCancel) {
+            Intent home = new Intent(this, MainActivity.class);
+            home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivity(home);
+        }
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        cancelAndExit();
     }
 
     @Override

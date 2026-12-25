@@ -4,9 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.RuleModel;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.BlockProfile;
+import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.NotificationDigestItem;
 import com.example.focus.model.TodoItem;
 import com.example.focus.model.WhatsAppReplyConfig;
@@ -33,6 +35,12 @@ public class FocusPreferences {
     public static final int NOTIF_MODE_BLOCKLIST = 0;
     public static final int NOTIF_MODE_STRICT_ALLOWLIST = 1;
 
+    public static final int NOTIF_DELIVERY_SILENT_SHADE = 0;
+    public static final int NOTIF_DELIVERY_DISMISS_ONLY = 1;
+
+    public static final int TIME_EXPIRED_ACTION_AUTO_CLOSE = 0;
+    public static final int TIME_EXPIRED_ACTION_ASK_EXTEND = 1;
+
     // Keys
     private static final String KEY_FAVORITES = "fav_apps_list";
     private static final String KEY_HIDDEN = "hidden_apps_set";
@@ -44,6 +52,7 @@ public class FocusPreferences {
 
     private static final String KEY_NOTIF_FILTER_ENABLED = "notif_filter_enabled";
     private static final String KEY_NOTIF_MODE = "notif_filter_mode";
+    private static final String KEY_NOTIF_DELIVERY_MODE = "notif_delivery_mode";
     private static final String KEY_NOTIF_BLOCKED_PKGS = "notif_blocked_pkgs";
     private static final String KEY_NOTIF_ALLOWED_PKGS = "notif_allowed_pkgs";
     private static final String KEY_NOTIF_DIGEST = "notif_digest_ring_buffer";
@@ -108,6 +117,15 @@ public class FocusPreferences {
     private static final String KEY_PRODUCTIVE_APPS = "productive_apps_set";
     private static final String KEY_UNMARKED_PRODUCTIVE_APPS = "unmarked_productive_apps_set";
 
+    private static final String KEY_GLOBAL_MINDFUL_DELAY_ENABLED = "global_mindful_delay_enabled";
+    private static final String KEY_DEFAULT_MINDFUL_DELAY_SEC = "default_mindful_delay_sec";
+    private static final String KEY_APP_TIME_PROMPT_ENABLED = "app_time_prompt_enabled";
+    private static final String KEY_TIME_EXPIRED_ACTION = "time_expired_action";
+    private static final String KEY_ACTIVE_APP_SESSION = "active_app_session_json";
+    private static final String KEY_LAST_QUOTE_INDEX = "last_quote_index";
+    private static final String KEY_JOURNAL_NOTES = "journal_notes_json";
+    private static final String KEY_DISPLAY_CLOCK_OVERLAY = "display_clock_overlay_enabled";
+
     // In-memory performance caches to eliminate GC allocations & JSON parsing in hot paths
     private Map<String, RuleModel> cachedRulesMap = null;
     private List<BlockProfile> cachedProfiles = null;
@@ -117,9 +135,14 @@ public class FocusPreferences {
     private static volatile WhatsAppReplyConfig cachedWaReplyConfig = null;
 
     private final SharedPreferences prefs;
+    private final String ownPackageName;
+    private static volatile AppSessionEngine.AppSession cachedActiveSession = null;
+    private static volatile boolean activeSessionLoaded = false;
 
     public FocusPreferences(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        Context appCtx = context.getApplicationContext();
+        this.prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.ownPackageName = appCtx.getPackageName();
         ensureDefaultRules();
     }
 
@@ -224,26 +247,134 @@ public class FocusPreferences {
         return getHiddenApps().contains(packageName);
     }
 
-    // --- MINDFUL DELAYS (5, 10, 15 seconds) ---
-    public int getMindfulDelaySeconds(String packageName) {
+    // --- MINDFUL DELAYS (Default 5 seconds for all unblocked apps, with per-app overrides) ---
+    public boolean isGlobalMindfulDelayEnabled() {
+        return prefs.getBoolean(KEY_GLOBAL_MINDFUL_DELAY_ENABLED, true);
+    }
+
+    public void setGlobalMindfulDelayEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_GLOBAL_MINDFUL_DELAY_ENABLED, enabled).apply();
+    }
+
+    public int getDefaultMindfulDelaySeconds() {
+        return Math.max(0, prefs.getInt(KEY_DEFAULT_MINDFUL_DELAY_SEC, 5));
+    }
+
+    public void setDefaultMindfulDelaySeconds(int seconds) {
+        prefs.edit().putInt(KEY_DEFAULT_MINDFUL_DELAY_SEC, Math.max(0, seconds)).apply();
+    }
+
+    public boolean hasCustomMindfulDelay(String packageName) {
+        if (packageName == null) return false;
         try {
             JSONObject obj = new JSONObject(prefs.getString(KEY_MINDFUL_DELAYS, "{}"));
-            return obj.optInt(packageName, 0);
+            return obj.has(packageName);
         } catch (JSONException e) {
-            return 0;
+            return false;
         }
     }
 
-    public void setMindfulDelaySeconds(String packageName, int seconds) {
+    public int getMindfulDelaySeconds(String packageName) {
+        if (packageName == null) return 0;
         try {
             JSONObject obj = new JSONObject(prefs.getString(KEY_MINDFUL_DELAYS, "{}"));
-            if (seconds <= 0) {
-                obj.remove(packageName);
-            } else {
-                obj.put(packageName, seconds);
+            if (obj.has(packageName)) {
+                return Math.max(0, obj.optInt(packageName, 0));
             }
+        } catch (JSONException ignored) {}
+
+        if (isGlobalMindfulDelayEnabled()
+                && !AppSessionEngine.isExemptFromDefaultMindfulDelay(packageName, ownPackageName)) {
+            return getDefaultMindfulDelaySeconds();
+        }
+        return 0;
+    }
+
+    public void setMindfulDelaySeconds(String packageName, int seconds) {
+        if (packageName == null) return;
+        try {
+            JSONObject obj = new JSONObject(prefs.getString(KEY_MINDFUL_DELAYS, "{}"));
+            // Store 0 explicitly so disabling a specific app overrides the global default
+            obj.put(packageName, Math.max(0, seconds));
             prefs.edit().putString(KEY_MINDFUL_DELAYS, obj.toString()).apply();
         } catch (JSONException ignored) {}
+    }
+
+    public void resetMindfulDelayToDefault(String packageName) {
+        if (packageName == null) return;
+        try {
+            JSONObject obj = new JSONObject(prefs.getString(KEY_MINDFUL_DELAYS, "{}"));
+            obj.remove(packageName);
+            prefs.edit().putString(KEY_MINDFUL_DELAYS, obj.toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
+    // --- APP INTENDED TIME PROMPT & SESSION TIMEOUT ---
+    public boolean isAppTimePromptEnabled() {
+        return prefs.getBoolean(KEY_APP_TIME_PROMPT_ENABLED, true);
+    }
+
+    public void setAppTimePromptEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_APP_TIME_PROMPT_ENABLED, enabled).apply();
+    }
+
+    public int getTimeExpiredAction() {
+        return prefs.getInt(KEY_TIME_EXPIRED_ACTION, TIME_EXPIRED_ACTION_ASK_EXTEND);
+    }
+
+    public void setTimeExpiredAction(int action) {
+        int safe = action == TIME_EXPIRED_ACTION_AUTO_CLOSE
+                ? TIME_EXPIRED_ACTION_AUTO_CLOSE
+                : TIME_EXPIRED_ACTION_ASK_EXTEND;
+        prefs.edit().putInt(KEY_TIME_EXPIRED_ACTION, safe).apply();
+    }
+
+    public synchronized AppSessionEngine.AppSession getActiveAppSession() {
+        if (activeSessionLoaded) {
+            return cachedActiveSession;
+        }
+        activeSessionLoaded = true;
+        String raw = prefs.getString(KEY_ACTIVE_APP_SESSION, "");
+        if (TextUtils.isEmpty(raw)) {
+            cachedActiveSession = null;
+            return null;
+        }
+        try {
+            cachedActiveSession = AppSessionEngine.AppSession.fromJsonObject(new JSONObject(raw));
+        } catch (JSONException e) {
+            cachedActiveSession = null;
+        }
+        return cachedActiveSession;
+    }
+
+    public synchronized void setActiveAppSession(AppSessionEngine.AppSession session) {
+        activeSessionLoaded = true;
+        cachedActiveSession = session;
+        if (session == null) {
+            prefs.edit().remove(KEY_ACTIVE_APP_SESSION).apply();
+            return;
+        }
+        try {
+            prefs.edit().putString(KEY_ACTIVE_APP_SESSION, session.toJsonObject().toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
+    // --- DISPLAY CLOCK OVERLAY ---
+    public boolean isDisplayClockOverlayEnabled() {
+        return prefs.getBoolean(KEY_DISPLAY_CLOCK_OVERLAY, true);
+    }
+
+    public void setDisplayClockOverlayEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_DISPLAY_CLOCK_OVERLAY, enabled).apply();
+    }
+
+    // --- QUOTES ---
+    public int getLastQuoteIndex() {
+        return prefs.getInt(KEY_LAST_QUOTE_INDEX, -1);
+    }
+
+    public void setLastQuoteIndex(int index) {
+        prefs.edit().putInt(KEY_LAST_QUOTE_INDEX, index).apply();
     }
 
     // --- HOURLY LIMITS (Minutes) ---
@@ -358,6 +489,17 @@ public class FocusPreferences {
 
     public void setNotificationFilterMode(int mode) {
         prefs.edit().putInt(KEY_NOTIF_MODE, mode).apply();
+    }
+
+    public int getNotificationDeliveryMode() {
+        return prefs.getInt(KEY_NOTIF_DELIVERY_MODE, NOTIF_DELIVERY_SILENT_SHADE);
+    }
+
+    public void setNotificationDeliveryMode(int mode) {
+        int safe = mode == NOTIF_DELIVERY_DISMISS_ONLY
+                ? NOTIF_DELIVERY_DISMISS_ONLY
+                : NOTIF_DELIVERY_SILENT_SHADE;
+        prefs.edit().putInt(KEY_NOTIF_DELIVERY_MODE, safe).apply();
     }
 
     public synchronized Set<String> getBlockedNotificationPackages() {
@@ -1233,6 +1375,64 @@ public class FocusPreferences {
                 .putStringSet(KEY_PRODUCTIVE_APPS, prod)
                 .putStringSet(KEY_UNMARKED_PRODUCTIVE_APPS, unmarked)
                 .apply();
+    }
+
+    // --- JOURNAL & NOTES ---
+    public synchronized List<JournalNoteItem> getJournalNotes() {
+        List<JournalNoteItem> list = new ArrayList<>();
+        String raw = prefs.getString(KEY_JOURNAL_NOTES, "[]");
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj != null) {
+                    list.add(JournalNoteItem.fromJsonObject(obj));
+                }
+            }
+        } catch (JSONException ignored) {}
+        return list;
+    }
+
+    public synchronized void saveJournalNotes(List<JournalNoteItem> list) {
+        JSONArray arr = new JSONArray();
+        if (list != null) {
+            for (JournalNoteItem item : list) {
+                try {
+                    arr.put(item.toJsonObject());
+                } catch (JSONException ignored) {}
+            }
+        }
+        prefs.edit().putString(KEY_JOURNAL_NOTES, arr.toString()).apply();
+    }
+
+    public synchronized void upsertJournalNote(JournalNoteItem item) {
+        if (item == null) return;
+        List<JournalNoteItem> list = getJournalNotes();
+        boolean replaced = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getId().equals(item.getId())) {
+                list.set(i, item);
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            list.add(0, item);
+        }
+        saveJournalNotes(list);
+    }
+
+    public synchronized void deleteJournalNote(String id) {
+        if (TextUtils.isEmpty(id)) return;
+        List<JournalNoteItem> list = getJournalNotes();
+        Iterator<JournalNoteItem> it = list.iterator();
+        while (it.hasNext()) {
+            if (it.next().getId().equals(id)) {
+                it.remove();
+                break;
+            }
+        }
+        saveJournalNotes(list);
     }
 }
 

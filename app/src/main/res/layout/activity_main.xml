@@ -23,15 +23,34 @@
             android:orientation="vertical"
             android:background="?android:attr/selectableItemBackground">
 
-            <TextClock
-                android:id="@+id/text_clock"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:format12Hour="h:mm"
-                android:format24Hour="HH:mm"
-                android:textColor="@color/white"
-                android:textSize="58sp"
-                android:fontFamily="sans-serif-light" />
+                android:orientation="horizontal"
+                android:gravity="bottom">
+
+                <TextClock
+                    android:id="@+id/text_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="HH:mm"
+                    android:textColor="@color/white"
+                    android:textSize="58sp"
+                    android:fontFamily="sans-serif-light" />
+
+                <TextClock
+                    android:id="@+id/text_clock_meta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginBottom="10dp"
+                    android:format12Hour="ss a"
+                    android:format24Hour="ss"
+                    android:textColor="@color/white_translucent"
+                    android:textSize="16sp"
+                    android:fontFamily="sans-serif-light" />
+            </LinearLayout>
 
             <TextClock
                 android:id="@+id/text_date"
@@ -43,6 +62,31 @@
                 android:textColor="@color/white_translucent"
                 android:textSize="16sp"
                 android:fontFamily="sans-serif" />
+
+            <TextView
+                android:id="@+id/text_screen_time_home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text=""
+                android:textColor="@color/gray_muted"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/text_active_session_home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text=""
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-medium"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- Favorites List (Up to 7 items) -->
@@ -84,6 +128,20 @@
                 android:padding="12dp"
                 android:src="@drawable/ic_bw_tasks"
                 android:contentDescription="Focus Tasks"
+                android:background="?android:attr/selectableItemBackgroundBorderless" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageView
+                android:id="@+id/btn_journal"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_bw_journal"
+                android:contentDescription="Journal &amp; Notes"
                 android:background="?android:attr/selectableItemBackgroundBorderless" />
 
             <View

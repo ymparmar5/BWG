@@ -110,5 +110,25 @@ public class NotificationFilterEngine {
 
         return dismiss;
     }
+
+    public static boolean shouldMirrorSilently(String packageName,
+                                               int flags,
+                                               String title,
+                                               String text,
+                                               int deliveryMode,
+                                               String ownPackageName) {
+        if (deliveryMode != FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE) {
+            return false;
+        }
+        if (packageName == null || packageName.equals(ownPackageName)) {
+            return false;
+        }
+        if ((flags & Notification.FLAG_GROUP_SUMMARY) != 0) {
+            return false;
+        }
+        boolean hasTitle = title != null && !title.trim().isEmpty();
+        boolean hasText = text != null && !text.trim().isEmpty();
+        return hasTitle || hasText;
+    }
 }
 

@@ -10,8 +10,11 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.AlarmClock;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -46,11 +49,15 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.focus.automation.AutomationManager;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.AppItem;
+import com.example.focus.model.BlockProfile;
 import com.example.focus.model.TodoItem;
+import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.JournalNotesActivity;
 import com.example.focus.ui.MenuActivity;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.AppDrawerAdapter;
@@ -78,10 +85,17 @@ public class MainActivity extends AppCompatActivity {
     private View drawerLayout;
     private EditText searchInput;
     private TextClock textClock;
+    private TextClock textClockMeta;
     private TextClock textDate;
+    private TextView textScreenTimeHome;
+    private TextView textActiveSessionHome;
     private ImageView btnSettings;
     private ImageView btnTodo;
+    private ImageView btnJournal;
     private ImageView btnPhone;
+    private final Handler homeRefreshHandler = new Handler(Looper.getMainLooper());
+    private Runnable homeRefreshRunnable;
+    private long lastUsageSummaryRefreshMs = 0L;
     private AppDrawerAdapter drawerAdapter;
     private FavoritesAdapter favoritesAdapter;
     private GestureDetector gestureDetector;
@@ -133,11 +147,70 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Clear any unlimited pass-through approval once back on Home
+        AppSessionEngine.AppSession cur = prefs.getActiveAppSession();
+        if (cur != null && cur.isUnlimited()) {
+            AppSessionEngine.clearSession(prefs);
+        }
         applyCurrentTheme();
         loadApps();
+        startHomeTimeTicker();
         if (!hasPromptedDefaultLauncher) {
             hasPromptedDefaultLauncher = true;
             checkDefaultLauncherPrompt();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (homeRefreshRunnable != null) {
+            homeRefreshHandler.removeCallbacks(homeRefreshRunnable);
+        }
+    }
+
+    private void startHomeTimeTicker() {
+        if (homeRefreshRunnable != null) {
+            homeRefreshHandler.removeCallbacks(homeRefreshRunnable);
+        }
+        homeRefreshRunnable = new Runnable() {
+            @Override
+            public void run() {
+                updateHomeTimeSummary();
+                homeRefreshHandler.postDelayed(this, 1000L);
+            }
+        };
+        updateHomeTimeSummary(true);
+        homeRefreshHandler.postDelayed(homeRefreshRunnable, 1000L);
+    }
+
+    private void updateHomeTimeSummary() {
+        updateHomeTimeSummary(false);
+    }
+
+    private void updateHomeTimeSummary(boolean forceUsageRefresh) {
+        long now = System.currentTimeMillis();
+        if (textScreenTimeHome != null && (forceUsageRefresh || (now - lastUsageSummaryRefreshMs) >= 30_000L)) {
+            lastUsageSummaryRefreshMs = now;
+            if (UsageTrackerEngine.hasUsageAccessPermission(this)) {
+                long sec = UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this);
+                int unlocks = UsageTrackerEngine.getTodayUnlockCount(this);
+                textScreenTimeHome.setText("Today: " + UsageTrackerEngine.formatDuration(sec) + "  ·  " + unlocks + " unlocks");
+                textScreenTimeHome.setVisibility(View.VISIBLE);
+            } else {
+                textScreenTimeHome.setVisibility(View.GONE);
+            }
+        }
+
+        if (textActiveSessionHome != null) {
+            AppSessionEngine.AppSession session = prefs.getActiveAppSession();
+            if (session != null && !session.isUnlimited() && now < session.expiresAtWallMs) {
+                String rem = AppSessionEngine.formatRemaining(AppSessionEngine.getRemainingMs(session, now));
+                textActiveSessionHome.setText(session.appLabel + "  ·  " + rem + " left");
+                textActiveSessionHome.setVisibility(View.VISIBLE);
+            } else {
+                textActiveSessionHome.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -154,10 +227,21 @@ public class MainActivity extends AppCompatActivity {
         drawerLayout.setBackgroundColor(bgColor);
 
         if (textClock != null) textClock.setTextColor(textPrimary);
+        if (textClockMeta != null) textClockMeta.setTextColor(textSecondary);
         if (textDate != null) textDate.setTextColor(textSecondary);
+        if (textScreenTimeHome != null) textScreenTimeHome.setTextColor(textSecondary);
+        if (textActiveSessionHome != null) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(isDark ? 0xFF1A1A1A : 0xFFEFEFEF);
+            pill.setCornerRadius(12 * getResources().getDisplayMetrics().density);
+            pill.setStroke(Math.round(getResources().getDisplayMetrics().density), isDark ? 0xFF3A3A3A : 0xFFD0D0D0);
+            textActiveSessionHome.setBackground(pill);
+            textActiveSessionHome.setTextColor(textPrimary);
+        }
 
         if (btnSettings != null) btnSettings.setColorFilter(textPrimary);
         if (btnTodo != null) btnTodo.setColorFilter(textPrimary);
+        if (btnJournal != null) btnJournal.setColorFilter(textPrimary);
         if (btnPhone != null) btnPhone.setColorFilter(textPrimary);
 
         if (searchInput != null) {
@@ -239,24 +323,33 @@ public class MainActivity extends AppCompatActivity {
         drawerLayout = findViewById(R.id.drawer_layout);
         searchInput = findViewById(R.id.search_input);
         textClock = findViewById(R.id.text_clock);
+        textClockMeta = findViewById(R.id.text_clock_meta);
         textDate = findViewById(R.id.text_date);
+        textScreenTimeHome = findViewById(R.id.text_screen_time_home);
+        textActiveSessionHome = findViewById(R.id.text_active_session_home);
         btnSettings = findViewById(R.id.btn_settings);
         btnTodo = findViewById(R.id.btn_todo);
+        btnJournal = findViewById(R.id.btn_journal);
         btnPhone = findViewById(R.id.btn_phone);
 
         // Clock & Date click handlers
         textClock.setOnClickListener(v -> openClock());
+        textClockMeta.setOnClickListener(v -> openClock());
         textDate.setOnClickListener(v -> openCalendar());
+        textScreenTimeHome.setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, DashboardActivity.class)));
         findViewById(R.id.clock_container).setOnLongClickListener(v -> {
             startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             return true;
         });
 
-        // Menu hub on left, Tasks in center, Phone on right
+        // Menu hub on left, Tasks, Journal & Notes, Phone on right
         btnSettings.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, MenuActivity.class)));
         btnTodo.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, FocusTasksActivity.class)));
+        btnJournal.setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, JournalNotesActivity.class)));
         btnPhone.setOnClickListener(v -> AppHelper.openDialer(this));
 
         // Tapping search input explicitly opens keyboard
@@ -549,7 +642,56 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 1. Check Usage Limits & Schedule Block
+        // 1. Check Active Block Profile, Strict Blocklist & Bedtime
+        BlockProfile activeProfile = prefs.getActiveBlockProfileForPackage(this, app.getPackageName());
+        if (activeProfile != null && activeProfile.isBlockAppLaunch()) {
+            prefs.incrementBlockedAppLaunchesCount();
+            long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, app.getPackageName());
+            Intent intercept = new Intent(this, BlockedInterceptActivity.class);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_APP_LABEL, app.getDisplayLabel());
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_TITLE, activeProfile.getName() + " Active");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_DETAIL, "App is blocked by your '" + activeProfile.getName() + "' block rule.");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY,
+                    "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, activeProfile.getActiveStatusBanner(this, app.getPackageName()));
+            startActivity(intercept);
+            return;
+        }
+
+        if (prefs.isAppBlocked(app.getPackageName())) {
+            prefs.incrementBlockedAppLaunchesCount();
+            long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, app.getPackageName());
+            Intent intercept = new Intent(this, BlockedInterceptActivity.class);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_APP_LABEL, app.getDisplayLabel());
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_TITLE, "App Blocked");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_DETAIL, "This app is blocked by your Focus Mode configuration.");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY,
+                    "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, "Blocked by Focus Mode");
+            startActivity(intercept);
+            return;
+        }
+
+        if (prefs.isBedtimeModeEnabled() && prefs.isBedtimeActiveNow()
+                && !AppSessionEngine.isExemptFromDefaultMindfulDelay(app.getPackageName(), getPackageName())) {
+            prefs.incrementBlockedAppLaunchesCount();
+            long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, app.getPackageName());
+            Intent intercept = new Intent(this, BlockedInterceptActivity.class);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_APP_LABEL, app.getDisplayLabel());
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_TITLE, "Bedtime Mode Active");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_DETAIL,
+                    String.format(java.util.Locale.US, "It is bedtime (%02d:%02d - %02d:%02d). Time to sleep and recharge.",
+                            prefs.getBedtimeStartHour(), prefs.getBedtimeStartMinute(),
+                            prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute()));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY,
+                    "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME,
+                    String.format(java.util.Locale.US, "Unlocks at %02d:%02d", prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute()));
+            startActivity(intercept);
+            return;
+        }
+
+        // 2. Check Usage Limits & Schedule Block
         UsageTrackerEngine.ViolationResult violation =
                 UsageTrackerEngine.checkLimitOrScheduleViolation(this, prefs, app.getPackageName());
         if (violation != null) {
@@ -562,18 +704,32 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 2. Check Mindful Launch Delay
+        // 3. Check if an active timed session already exists for this app
+        AppSessionEngine.AppSession activeSession = prefs.getActiveAppSession();
+        long nowWall = System.currentTimeMillis();
+        if (activeSession != null && !activeSession.isUnlimited()
+                && AppSessionEngine.isSessionActive(activeSession, app.getPackageName(), nowWall)) {
+            AppHelper.launchApp(this, app);
+            return;
+        }
+
+        // 4. Mindful Launch Delay (5s circular decreasing countdown by default on all unblocked apps)
+        //    + Intended Time Prompt ("How much time do you want to spend?")
         int delaySeconds = prefs.getMindfulDelaySeconds(app.getPackageName());
-        if (delaySeconds > 0) {
+        boolean askTime = prefs.isAppTimePromptEnabled()
+                && !AppSessionEngine.isExemptFromDefaultMindfulDelay(app.getPackageName(), getPackageName());
+        if (delaySeconds > 0 || askTime) {
             Intent mindfulIntent = new Intent(this, MindfulDelayActivity.class);
             mindfulIntent.putExtra(MindfulDelayActivity.EXTRA_PACKAGE, app.getPackageName());
             mindfulIntent.putExtra(MindfulDelayActivity.EXTRA_LABEL, app.getDisplayLabel());
             mindfulIntent.putExtra(MindfulDelayActivity.EXTRA_SECONDS, delaySeconds);
+            mindfulIntent.putExtra(MindfulDelayActivity.EXTRA_ASK_TIME, askTime);
+            mindfulIntent.putExtra(MindfulDelayActivity.EXTRA_RETURN_HOME_ON_CANCEL, false);
             startActivity(mindfulIntent);
             return;
         }
 
-        // 3. Normal Launch
+        // 5. Normal Launch (if delay disabled and time prompt disabled)
         AppHelper.launchApp(this, app);
     }
 
@@ -718,15 +874,29 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showMindfulDelayDialog(AppItem app) {
-        CharSequence[] durations = new CharSequence[]{"Disabled", "5 Seconds", "10 Seconds", "15 Seconds"};
-        int currentDelay = prefs.getMindfulDelaySeconds(app.getPackageName());
-        int checked = currentDelay == 5 ? 1 : (currentDelay == 10 ? 2 : (currentDelay == 15 ? 3 : 0));
+        int globalDefault = prefs.getDefaultMindfulDelaySeconds();
+        CharSequence[] durations = new CharSequence[]{
+                "Use Default (" + (prefs.isGlobalMindfulDelayEnabled() ? globalDefault + "s" : "Off") + ")",
+                "Disabled (0s)",
+                "5 Seconds",
+                "10 Seconds",
+                "15 Seconds"
+        };
+        int checked = 0;
+        if (prefs.hasCustomMindfulDelay(app.getPackageName())) {
+            int custom = prefs.getMindfulDelaySeconds(app.getPackageName());
+            checked = custom == 0 ? 1 : (custom == 5 ? 2 : (custom == 10 ? 3 : (custom == 15 ? 4 : 0)));
+        }
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Mindful Launch Delay")
                 .setSingleChoiceItems(durations, checked, (dialog, which) -> {
-                    int sec = which == 1 ? 5 : (which == 2 ? 10 : (which == 3 ? 15 : 0));
-                    prefs.setMindfulDelaySeconds(app.getPackageName(), sec);
+                    if (which == 0) {
+                        prefs.resetMindfulDelayToDefault(app.getPackageName());
+                    } else {
+                        int sec = which == 1 ? 0 : (which == 2 ? 5 : (which == 3 ? 10 : 15));
+                        prefs.setMindfulDelaySeconds(app.getPackageName(), sec);
+                    }
                     dialog.dismiss();
                     Toast.makeText(this, "Mindful delay updated", Toast.LENGTH_SHORT).show();
                 })

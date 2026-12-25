@@ -1,5 +1,6 @@
 package com.example.focus.service;
 
+import android.app.Notification;
 import android.content.ComponentName;
 import android.os.Build;
 import android.service.notification.NotificationListenerService;
@@ -9,6 +10,7 @@ import android.util.Log;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.NotificationFilterEngine;
 import com.example.focus.engine.WhatsAppReplyEngine;
+import com.example.focus.util.NotificationHelper;
 
 public class FocusNotificationListenerService extends NotificationListenerService {
 
@@ -35,8 +37,27 @@ public class FocusNotificationListenerService extends NotificationListenerServic
 
         boolean shouldDismiss = NotificationFilterEngine.evaluateStatusBarNotification(sbn, prefs, getPackageName());
         if (shouldDismiss) {
-            Log.d(TAG, "Dismissing filtered notification from: " + sbn.getPackageName());
+            Notification n = sbn.getNotification();
+            CharSequence titleSeq = (n != null && n.extras != null) ? n.extras.getCharSequence(Notification.EXTRA_TITLE) : null;
+            CharSequence textSeq = (n != null && n.extras != null) ? n.extras.getCharSequence(Notification.EXTRA_TEXT) : null;
+            String title = titleSeq != null ? titleSeq.toString() : "";
+            String text = textSeq != null ? textSeq.toString() : "";
+            int flags = n != null ? n.flags : 0;
+
+            boolean mirrorSilent = NotificationFilterEngine.shouldMirrorSilently(
+                    sbn.getPackageName(),
+                    flags,
+                    title,
+                    text,
+                    prefs.getNotificationDeliveryMode(),
+                    getPackageName()
+            );
+
+            Log.d(TAG, (mirrorSilent ? "Silencing to shade: " : "Dismissing: ") + sbn.getPackageName());
             cancelNotification(sbn.getKey());
+            if (mirrorSilent) {
+                NotificationHelper.postSilentMirroredNotification(this, sbn, title, text);
+            }
         }
     }
 

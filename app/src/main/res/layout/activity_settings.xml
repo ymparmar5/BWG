@@ -278,6 +278,27 @@
             android:background="?android:attr/selectableItemBackground" />
 
         <TextView
+            android:id="@+id/btn_open_journal_notes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Journal &amp; Notes"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switch_display_clock_overlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Show Live Clock Overlay on Display"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" />
+
+        <TextView
             android:id="@+id/btn_open_dashboard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -559,6 +580,92 @@
                 android:text="Every 30 Minutes"
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="16sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/focusDividerColor"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="20dp" />
+
+        <!-- 5B. MINDFUL DELAY & APP SESSION TIMER -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MINDFUL DELAY &amp; APP SESSION TIMER"
+            android:textColor="?attr/focusSectionHeaderColor"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.1"
+            android:layout_marginBottom="12dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switch_global_mindful_delay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mindful Delay on All Unblocked Apps"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" />
+
+        <LinearLayout
+            android:id="@+id/btn_default_mindful_delay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Default Countdown Duration"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/text_default_mindful_delay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="5 Seconds"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switch_app_time_prompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ask Intended Time When Opening App"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" />
+
+        <LinearLayout
+            android:id="@+id/btn_time_expired_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="When App Time Ends"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/text_time_expired_action"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ask to Extend"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="15sp" />
         </LinearLayout>
 
         <View

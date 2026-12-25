@@ -111,6 +111,13 @@ public class MenuActivity extends AppCompatActivity {
                 "Open",
                 () -> openTasksTab(2)
         ));
+        containerPlanner.addView(createMenuRow(
+                R.drawable.ic_bw_journal,
+                "Journal & Notes",
+                "Daily reflections, moods & quick pinned notes",
+                prefs.getJournalNotes().size() + " saved",
+                () -> startActivity(new Intent(this, JournalNotesActivity.class))
+        ));
 
         // Blocking & Automation
         containerBlocking.addView(createMenuRow(
