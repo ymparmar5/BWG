@@ -954,8 +954,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 4. Mindful Launch Delay (5s circular decreasing countdown by default on all unblocked apps)
-        //    + Intended Time Prompt ("How much time do you want to spend?")
+        // 4. Mindful Launch Delay (opt-in: only on apps selected by user, or if global toggle enabled)
+        //    + Intended Time Prompt (off by default unless user enables it)
         int delaySeconds = prefs.getMindfulDelaySeconds(app.getPackageName());
         boolean askTime = prefs.isAppTimePromptEnabled()
                 && !AppSessionEngine.isExemptFromDefaultMindfulDelay(app.getPackageName(), getPackageName());

@@ -37,9 +37,9 @@ public class FocusPresetEngine {
     public static String getPresetShortSubtitle(int preset) {
         switch (preset) {
             case PRESET_STUDY:
-                return "Block feeds · Silent · 10s pause";
+                return "Block feeds · Silent notifications";
             case PRESET_DEEP_WORK:
-                return "Strict allowlist · DND · 10s pause";
+                return "Strict allowlist · DND on";
             case PRESET_SLEEP:
                 return "Bedtime · DND · Silent shade";
             default:
@@ -103,8 +103,6 @@ public class FocusPresetEngine {
             prefs.setNotificationFilterEnabled(true);
             prefs.setNotificationFilterMode(FocusPreferences.NOTIF_MODE_BLOCKLIST);
             prefs.setNotificationDeliveryMode(FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE);
-            prefs.setGlobalMindfulDelayEnabled(true);
-            prefs.setDefaultMindfulDelaySeconds(10);
             applyDndIfAllowed(context, false);
         } else if (safeTarget == PRESET_DEEP_WORK) {
             prefs.setBlockerEnabled(true);
@@ -114,8 +112,6 @@ public class FocusPresetEngine {
             prefs.setNotificationFilterEnabled(true);
             prefs.setNotificationFilterMode(FocusPreferences.NOTIF_MODE_STRICT_ALLOWLIST);
             prefs.setNotificationDeliveryMode(FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE);
-            prefs.setGlobalMindfulDelayEnabled(true);
-            prefs.setDefaultMindfulDelaySeconds(10);
             applyDndIfAllowed(context, true);
         } else if (safeTarget == PRESET_SLEEP) {
             prefs.setBlockerEnabled(true);
@@ -126,8 +122,6 @@ public class FocusPresetEngine {
             prefs.setNotificationFilterEnabled(true);
             prefs.setNotificationFilterMode(FocusPreferences.NOTIF_MODE_STRICT_ALLOWLIST);
             prefs.setNotificationDeliveryMode(FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE);
-            prefs.setGlobalMindfulDelayEnabled(true);
-            prefs.setDefaultMindfulDelaySeconds(15);
             applyDndIfAllowed(context, true);
         }
 

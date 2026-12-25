@@ -195,6 +195,15 @@ public class FocusPreferences {
                     .putBoolean("wa_status_default_off_v1", true)
                     .apply();
         }
+        // One-time migration: Mindful delay, time prompt, and bedtime blocking are opt-in only
+        if (!prefs.getBoolean("opt_in_apps_default_v1", false)) {
+            prefs.edit()
+                    .putBoolean(KEY_GLOBAL_MINDFUL_DELAY_ENABLED, false)
+                    .putBoolean(KEY_APP_TIME_PROMPT_ENABLED, false)
+                    .putBoolean(KEY_BEDTIME_ENABLED, false)
+                    .putBoolean("opt_in_apps_default_v1", true)
+                    .apply();
+        }
     }
 
     // --- FAVORITES (Max 7) ---
@@ -299,9 +308,9 @@ public class FocusPreferences {
         return getHiddenApps().contains(packageName);
     }
 
-    // --- MINDFUL DELAYS (Default 5 seconds for all unblocked apps, with per-app overrides) ---
+    // --- MINDFUL DELAYS (Opt-in per selected app; global toggle off by default) ---
     public boolean isGlobalMindfulDelayEnabled() {
-        return prefs.getBoolean(KEY_GLOBAL_MINDFUL_DELAY_ENABLED, true);
+        return prefs.getBoolean(KEY_GLOBAL_MINDFUL_DELAY_ENABLED, false);
     }
 
     public void setGlobalMindfulDelayEnabled(boolean enabled) {
@@ -361,9 +370,40 @@ public class FocusPreferences {
         } catch (JSONException ignored) {}
     }
 
-    // --- APP INTENDED TIME PROMPT & SESSION TIMEOUT ---
+    public Set<String> getSelectedMindfulDelayApps() {
+        Set<String> selected = new HashSet<>();
+        try {
+            JSONObject obj = new JSONObject(prefs.getString(KEY_MINDFUL_DELAYS, "{}"));
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String pkg = keys.next();
+                if (obj.optInt(pkg, 0) > 0) {
+                    selected.add(pkg);
+                }
+            }
+        } catch (JSONException ignored) {}
+        return selected;
+    }
+
+    public void setSelectedMindfulDelayApps(Set<String> selectedPackages, int defaultSeconds) {
+        int sec = Math.max(1, defaultSeconds);
+        try {
+            JSONObject oldObj = new JSONObject(prefs.getString(KEY_MINDFUL_DELAYS, "{}"));
+            JSONObject nextObj = new JSONObject();
+            if (selectedPackages != null) {
+                for (String pkg : selectedPackages) {
+                    if (pkg == null) continue;
+                    int existing = oldObj.optInt(pkg, 0);
+                    nextObj.put(pkg, existing > 0 ? existing : sec);
+                }
+            }
+            prefs.edit().putString(KEY_MINDFUL_DELAYS, nextObj.toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
+    // --- APP INTENDED TIME PROMPT & SESSION TIMEOUT (Opt-in; off by default) ---
     public boolean isAppTimePromptEnabled() {
-        return prefs.getBoolean(KEY_APP_TIME_PROMPT_ENABLED, true);
+        return prefs.getBoolean(KEY_APP_TIME_PROMPT_ENABLED, false);
     }
 
     public void setAppTimePromptEnabled(boolean enabled) {
@@ -876,9 +916,9 @@ public class FocusPreferences {
         prefs.edit().putInt(KEY_DND_END_H, h).putInt(KEY_DND_END_M, m).apply();
     }
 
-    // --- BEDTIME ("BAD TIME" DOWNTIME) ---
+    // --- BEDTIME ("BAD TIME" DOWNTIME - Opt-in; off by default) ---
     public boolean isBedtimeModeEnabled() {
-        return prefs.getBoolean(KEY_BEDTIME_ENABLED, true);
+        return prefs.getBoolean(KEY_BEDTIME_ENABLED, false);
     }
 
     public void setBedtimeModeEnabled(boolean enabled) {

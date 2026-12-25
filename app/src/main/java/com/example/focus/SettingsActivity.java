@@ -94,6 +94,7 @@ public class SettingsActivity extends AppCompatActivity {
     // Header & Counts
     private TextView tvPermPill;
     private TextView tvHiddenCount;
+    private TextView tvMindfulAppsCount;
 
     // Permissions
     private TextView statusLauncher;
@@ -212,6 +213,7 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btn_settings_back).setOnClickListener(v -> finish());
         tvPermPill = findViewById(R.id.tv_settings_perm_pill);
         tvHiddenCount = findViewById(R.id.tv_settings_hidden_count);
+        tvMindfulAppsCount = findViewById(R.id.tv_settings_mindful_apps_count);
 
         // 1. Permissions
         statusLauncher = findViewById(R.id.status_perm_launcher);
@@ -361,6 +363,8 @@ public class SettingsActivity extends AppCompatActivity {
         switchGlobalMindfulDelay.setChecked(prefs.isGlobalMindfulDelayEnabled());
         switchGlobalMindfulDelay.setOnCheckedChangeListener((btn, isChecked) -> prefs.setGlobalMindfulDelayEnabled(isChecked));
 
+        findViewById(R.id.btn_manage_mindful_apps).setOnClickListener(v -> showManageMindfulDelayAppsDialog());
+
         textDefaultMindfulDelay = findViewById(R.id.text_default_mindful_delay);
         findViewById(R.id.btn_default_mindful_delay).setOnClickListener(v -> showDefaultDelayDialog());
 
@@ -446,6 +450,9 @@ public class SettingsActivity extends AppCompatActivity {
     private void updateHiddenCountLabel() {
         if (tvHiddenCount != null) {
             tvHiddenCount.setText(prefs.getHiddenApps().size() + " hidden");
+        }
+        if (tvMindfulAppsCount != null) {
+            tvMindfulAppsCount.setText(prefs.getSelectedMindfulDelayApps().size() + " selected");
         }
     }
 
@@ -1119,6 +1126,39 @@ public class SettingsActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton("Close", null)
+                .show();
+    }
+
+    // --- MANAGE MINDFUL DELAY APPS (OPT-IN) ---
+    private void showManageMindfulDelayAppsDialog() {
+        loadAppList();
+        Set<String> selectedSet = prefs.getSelectedMindfulDelayApps();
+
+        String[] labels = new String[installedApps.size()];
+        boolean[] checked = new boolean[installedApps.size()];
+
+        for (int i = 0; i < installedApps.size(); i++) {
+            AppItem app = installedApps.get(i);
+            labels[i] = app.getDisplayLabel();
+            checked[i] = selectedSet.contains(app.getPackageName());
+        }
+
+        int defaultSec = Math.max(1, prefs.getDefaultMindfulDelaySeconds());
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("Mindful Delay Apps (" + defaultSec + "s default)")
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    Set<String> next = new HashSet<>();
+                    for (int i = 0; i < installedApps.size(); i++) {
+                        if (checked[i]) {
+                            next.add(installedApps.get(i).getPackageName());
+                        }
+                    }
+                    prefs.setSelectedMindfulDelayApps(next, defaultSec);
+                    updateHiddenCountLabel();
+                    Toast.makeText(this, next.size() + " app(s) will show a mindful delay", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
