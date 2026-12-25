@@ -160,6 +160,31 @@ public class WebBlockerEngine {
             Pattern.CASE_INSENSITIVE
     );
 
+    // Canonical alias groups so blocking a main domain blocks mobile/short/mirror domains too
+    private static final String[][] DOMAIN_ALIAS_GROUPS = {
+            {"instagram.com", "instagr.am", "ig.me"},
+            {"facebook.com", "fb.com", "fb.me", "fb.watch", "fb.gg", "messenger.com"},
+            {"whatsapp.com", "wa.me", "whatsapp.net"},
+            {"youtube.com", "youtu.be"},
+            {"x.com", "twitter.com"},
+            {"reddit.com", "redd.it"},
+            {"tiktok.com", "vm.tiktok.com", "vt.tiktok.com"}
+    };
+
+    // Popular distracting websites shown in the quick-select checklist
+    public static final String[][] POPULAR_SITES = {
+            {"Instagram", "instagram.com"},
+            {"Facebook", "facebook.com"},
+            {"WhatsApp Web", "whatsapp.com"},
+            {"YouTube", "youtube.com"},
+            {"X / Twitter", "x.com"},
+            {"Reddit", "reddit.com"},
+            {"TikTok", "tiktok.com"},
+            {"Snapchat", "snapchat.com"},
+            {"Netflix", "netflix.com"},
+            {"Twitch", "twitch.tv"}
+    };
+
     private static final Pattern DOMAIN_EXTRACT_PATTERN = Pattern.compile(
             "(?:https?://)?(?:www\\.)?([a-z0-9.-]+\\.[a-z]{2,})(?:[:/?#]|$)",
             Pattern.CASE_INSENSITIVE
@@ -263,7 +288,12 @@ public class WebBlockerEngine {
 
     public static String extractHost(String rawUrl) {
         if (rawUrl == null || rawUrl.trim().isEmpty()) return null;
-        String clean = rawUrl.trim().toLowerCase(Locale.US);
+        String clean = rawUrl.trim()
+                .replace("\u200E", "")
+                .replace("\u200F", "")
+                .replace("\u202A", "")
+                .replace("\u202C", "")
+                .toLowerCase(Locale.US);
         Matcher m = DOMAIN_EXTRACT_PATTERN.matcher(clean);
         if (m.find()) {
             String host = m.group(1);
@@ -275,6 +305,114 @@ public class WebBlockerEngine {
         return null;
     }
 
+    /**
+     * Normalizes a user-pasted URL or subdomain into its clean main/canonical domain.
+     * Example: "https://m.facebook.com/watch/" -> "facebook.com",
+     * "web.whatsapp.com" -> "whatsapp.com", "ig.me" -> "instagram.com".
+     */
+    public static String normalizeDomainInput(String raw) {
+        if (raw == null) return "";
+        String clean = raw.trim().toLowerCase(Locale.US);
+        if (clean.isEmpty()) return "";
+
+        String host = extractHost(clean);
+        String candidate = host != null ? host : clean;
+        if (candidate.startsWith("www.")) candidate = candidate.substring(4);
+
+        // Strip common mobile/web prefixes for known alias groups
+        for (String[] group : DOMAIN_ALIAS_GROUPS) {
+            for (String alias : group) {
+                if (candidate.equals(alias) || candidate.endsWith("." + alias)) {
+                    return group[0];
+                }
+            }
+        }
+
+        // Strip common standalone prefixes (m., mobile., web.) when user pastes e.g. m.example.com
+        if (candidate.startsWith("m.") && candidate.indexOf('.', 2) > 0) {
+            candidate = candidate.substring(2);
+        } else if (candidate.startsWith("mobile.") && candidate.indexOf('.', 7) > 0) {
+            candidate = candidate.substring(7);
+        } else if (candidate.startsWith("web.") && candidate.indexOf('.', 4) > 0) {
+            candidate = candidate.substring(4);
+        }
+        return candidate;
+    }
+
+    public static Set<String> expandDomainAliases(String domain) {
+        Set<String> expanded = new HashSet<>();
+        if (domain == null) return expanded;
+        String norm = normalizeDomainInput(domain);
+        if (norm.isEmpty()) return expanded;
+        expanded.add(norm);
+        for (String[] group : DOMAIN_ALIAS_GROUPS) {
+            for (String alias : group) {
+                if (norm.equals(alias) || norm.endsWith("." + alias)) {
+                    expanded.addAll(Arrays.asList(group));
+                    return expanded;
+                }
+            }
+        }
+        return expanded;
+    }
+
+    private static boolean hostMatchesDomain(String host, String domain) {
+        if (host == null || host.isEmpty() || domain == null || domain.isEmpty()) return false;
+        return host.equals(domain) || host.endsWith("." + domain);
+    }
+
+    /**
+     * Checks whether a browser URL/address bar string matches any user-selected blocked site.
+     * Blocking a main domain (e.g. instagram.com, facebook.com, whatsapp.com) blocks all
+     * subdomains (www, m, mbasic, web, l, api, chat) and short/mirror domains (ig.me, fb.watch, wa.me).
+     */
+    public static String getMatchedUserBlockedSite(String rawUrl, Set<String> userBlockedSites) {
+        if (rawUrl == null || rawUrl.trim().isEmpty() || userBlockedSites == null || userBlockedSites.isEmpty()) {
+            return null;
+        }
+        String clean = rawUrl.trim().toLowerCase(Locale.US);
+        String host = extractHost(clean);
+        String normalized = normalizeForMatching(clean);
+
+        for (String entry : userBlockedSites) {
+            if (entry == null) continue;
+            String trimmed = entry.trim().toLowerCase(Locale.US);
+            if (trimmed.isEmpty()) continue;
+
+            if (trimmed.contains(".")) {
+                String canonical = normalizeDomainInput(trimmed);
+                Set<String> aliases = expandDomainAliases(canonical);
+                for (String alias : aliases) {
+                    if (hostMatchesDomain(host, alias)) {
+                        return canonical;
+                    }
+                    // Fallback when URL bar shows a bare/partial domain or redirect path without clean host extraction
+                    Pattern boundaryDomain = Pattern.compile(
+                            "(?:^|[^a-z0-9-])" + Pattern.quote(alias) + "(?:[^a-z0-9-]|$)",
+                            Pattern.CASE_INSENSITIVE
+                    );
+                    if (boundaryDomain.matcher(clean).find()) {
+                        return canonical;
+                    }
+                }
+            } else {
+                Pattern customWord = Pattern.compile("\\b" + Pattern.quote(trimmed) + "\\b", Pattern.CASE_INSENSITIVE);
+                if (customWord.matcher(normalized).find()) {
+                    return trimmed;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static boolean isUserBlockedSite(String rawUrl, Set<String> userBlockedSites) {
+        return getMatchedUserBlockedSite(rawUrl, userBlockedSites) != null;
+    }
+
+    public static boolean shouldInspectForUserBlockedSites(String packageName) {
+        return isBrowserPackage(packageName) || "com.google.android.googlequicksearchbox".equals(packageName);
+    }
+
     private static boolean matchesBlockedDomain(String host, Set<String> domainSet) {
         if (host == null || host.isEmpty() || domainSet == null || domainSet.isEmpty()) {
             return false;
@@ -284,7 +422,7 @@ public class WebBlockerEngine {
             String d = domain.trim().toLowerCase(Locale.US);
             if (d.startsWith("www.")) d = d.substring(4);
             if (d.isEmpty()) continue;
-            if (host.equals(d) || host.endsWith("." + d)) {
+            if (hostMatchesDomain(host, d)) {
                 return true;
             }
         }
@@ -340,26 +478,10 @@ public class WebBlockerEngine {
             return true;
         }
 
-        // 5. Additive custom user-blocked domains/keywords
+        // 5. Additive custom user-blocked domains/keywords (with canonical alias matching)
         if (customEntries != null && !customEntries.isEmpty()) {
-            for (String entry : customEntries) {
-                if (entry == null) continue;
-                String e = entry.trim().toLowerCase(Locale.US);
-                if (e.isEmpty()) continue;
-                if (e.contains(".")) {
-                    if (e.startsWith("www.")) e = e.substring(4);
-                    if (host != null && (host.equals(e) || host.endsWith("." + e))) {
-                        return true;
-                    }
-                    if (cleanUrl.contains(e)) {
-                        return true;
-                    }
-                } else {
-                    Pattern customWord = Pattern.compile("\\b" + Pattern.quote(e) + "\\b", Pattern.CASE_INSENSITIVE);
-                    if (customWord.matcher(normalized).find()) {
-                        return true;
-                    }
-                }
+            if (getMatchedUserBlockedSite(cleanUrl, customEntries) != null) {
+                return true;
             }
         }
 

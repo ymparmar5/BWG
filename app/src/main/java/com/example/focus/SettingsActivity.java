@@ -46,6 +46,7 @@ import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.AchievementsActivity;
 import com.example.focus.ui.BlockProfileActivity;
 import com.example.focus.ui.BlockedInterceptActivity;
+import com.example.focus.ui.BlockedSitesActivity;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
 import com.example.focus.ui.GestureSettingsActivity;
@@ -78,6 +79,15 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 
 public class SettingsActivity extends AppCompatActivity {
+
+    public static final String EXTRA_SECTION = "extra_settings_section";
+    public static final String SECTION_PERMS = "perms";
+    public static final String SECTION_HOME = "home";
+    public static final String SECTION_BLOCKING = "blocking";
+    public static final String SECTION_SESSION = "session";
+    public static final String SECTION_BEDTIME = "bedtime";
+    public static final String SECTION_NOTIFS = "notifs";
+    public static final String SECTION_BACKUP = "backup";
 
     private static final int REQ_EXPORT_BACKUP = 6201;
     private static final int REQ_IMPORT_BACKUP = 6202;
@@ -317,7 +327,8 @@ public class SettingsActivity extends AppCompatActivity {
 
         statusPrivateDns = findViewById(R.id.status_private_dns);
         findViewById(R.id.btn_private_dns_check).setOnClickListener(v -> showPrivateDnsSetupDialog());
-        findViewById(R.id.btn_custom_blocked_domains).setOnClickListener(v -> showAddCustomBlockedDomainDialog());
+        findViewById(R.id.btn_custom_blocked_domains).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, BlockedSitesActivity.class)));
         statusBlocklistPack = findViewById(R.id.status_blocklist_pack);
         findViewById(R.id.btn_update_blocklist_https).setOnClickListener(v -> showRulePackHttpsDialog());
         findViewById(R.id.btn_import_rule_pack).setOnClickListener(v -> openJsonDocument(REQ_IMPORT_RULE_PACK));
@@ -450,7 +461,57 @@ public class SettingsActivity extends AppCompatActivity {
         });
 
         applySettingsChrome(getWindow().getDecorView());
+        applySectionFilter();
         updateHiddenCountLabel();
+    }
+
+    private void applySectionFilter() {
+        String section = getIntent() != null ? getIntent().getStringExtra(EXTRA_SECTION) : null;
+        TextView titleTv = findViewById(R.id.tv_settings_title);
+        if (TextUtils.isEmpty(section)) {
+            if (titleTv != null) titleTv.setText("All Settings");
+            return;
+        }
+
+        Set<Integer> keepCards = new HashSet<>();
+        String title = "Focus Settings";
+        if (SECTION_PERMS.equals(section)) {
+            title = "Permissions & Access";
+            keepCards.add(R.id.card_settings_perms);
+        } else if (SECTION_HOME.equals(section)) {
+            title = "Home & Appearance";
+            keepCards.add(R.id.card_settings_home);
+        } else if (SECTION_BLOCKING.equals(section)) {
+            title = "18+ Safety & Blocking";
+            keepCards.add(R.id.card_settings_blocking);
+        } else if (SECTION_SESSION.equals(section)) {
+            title = "Mindful Delay & Timers";
+            keepCards.add(R.id.card_settings_session);
+            keepCards.add(R.id.card_settings_mindfulness);
+        } else if (SECTION_BEDTIME.equals(section)) {
+            title = "Bedtime & Night DND";
+            keepCards.add(R.id.card_settings_bedtime);
+            keepCards.add(R.id.card_settings_dnd);
+        } else if (SECTION_NOTIFS.equals(section)) {
+            title = "Notifications & Auto-Reply";
+            keepCards.add(R.id.card_settings_notifs);
+        } else if (SECTION_BACKUP.equals(section)) {
+            title = "Backup & Restore";
+            keepCards.add(R.id.card_settings_backup);
+        } else {
+            return;
+        }
+
+        if (titleTv != null) titleTv.setText(title);
+        LinearLayout root = findViewById(R.id.container_settings_root);
+        if (root == null) return;
+        for (int i = 0; i + 1 < root.getChildCount(); i += 2) {
+            View header = root.getChildAt(i);
+            View card = root.getChildAt(i + 1);
+            int vis = keepCards.contains(card.getId()) ? View.VISIBLE : View.GONE;
+            header.setVisibility(vis);
+            card.setVisibility(vis);
+        }
     }
 
     private void updateHiddenCountLabel() {

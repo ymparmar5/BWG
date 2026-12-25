@@ -553,7 +553,7 @@ public class MainActivity extends AppCompatActivity {
         textScreenTimeHome.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, DashboardActivity.class)));
         findViewById(R.id.clock_container).setOnLongClickListener(v -> {
-            startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            startActivity(new Intent(MainActivity.this, MenuActivity.class));
             return true;
         });
 
@@ -799,7 +799,7 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MenuActivity.class));
                 break;
             case GestureConfig.ACTION_OPEN_SETTINGS:
-                startActivity(new Intent(this, SettingsActivity.class));
+                startActivity(new Intent(this, MenuActivity.class));
                 break;
             case GestureConfig.ACTION_OPEN_MEETINGS:
                 startActivity(new Intent(this, MeetingRemindersActivity.class));
@@ -1004,7 +1004,6 @@ public class MainActivity extends AppCompatActivity {
     private void loadApps() {
         if (!isAppsLoaded || allInstalledApps.isEmpty()) {
             allInstalledApps = AppHelper.getInstalledApps(this, prefs);
-            allInstalledApps.add(new AppItem("com.example.focus.settings", "SettingsActivity", "Focus Settings"));
             Collections.sort(allInstalledApps);
 
             appMap.clear();

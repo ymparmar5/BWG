@@ -54,6 +54,22 @@ public class WhatsAppReplyEngineTest {
         cfg.setTargetMode(WhatsAppReplyConfig.TARGET_EXCLUDE_SELECTED);
         assertFalse(WhatsAppReplyEngine.shouldReplyToSender("9876543210", cfg));
         assertTrue(WhatsAppReplyEngine.shouldReplyToSender("Random Friend", cfg));
+
+        cfg.setTargetMode(WhatsAppReplyConfig.TARGET_UNKNOWN_ONLY);
+        assertTrue(WhatsAppReplyEngine.shouldReplyToSender("+91 98765 43210", cfg));
+        assertTrue(WhatsAppReplyEngine.shouldReplyToSender("~Alex", cfg));
+        assertFalse(WhatsAppReplyEngine.shouldReplyToSender("Mom", cfg));
+        assertTrue(WhatsAppReplyEngine.shouldReplyToSender("Client A", cfg, false));
+        assertFalse(WhatsAppReplyEngine.shouldReplyToSender("+91 98765 43210", cfg, true));
+    }
+
+    @Test
+    public void testUnknownNumberHeuristic() {
+        assertTrue(WhatsAppReplyEngine.looksLikeUnsavedNumber("+91 98765 43210"));
+        assertTrue(WhatsAppReplyEngine.looksLikeUnsavedNumber("(555) 123-4567"));
+        assertTrue(WhatsAppReplyEngine.looksLikeUnsavedNumber("~Unknown Shop"));
+        assertFalse(WhatsAppReplyEngine.looksLikeUnsavedNumber("Rahul Office"));
+        assertFalse(WhatsAppReplyEngine.looksLikeUnsavedNumber("12345"));
     }
 
     @Test

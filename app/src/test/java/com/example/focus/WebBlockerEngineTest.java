@@ -83,6 +83,32 @@ public class WebBlockerEngineTest {
     }
 
     @Test
+    public void testMainDomainAliasesForSocialSites() {
+        assertEquals("instagram.com", WebBlockerEngine.normalizeDomainInput("https://www.instagram.com/reels/123/"));
+        assertEquals("instagram.com", WebBlockerEngine.normalizeDomainInput("ig.me"));
+        assertEquals("facebook.com", WebBlockerEngine.normalizeDomainInput("https://mbasic.facebook.com/home.php"));
+        assertEquals("facebook.com", WebBlockerEngine.normalizeDomainInput("fb.watch"));
+        assertEquals("whatsapp.com", WebBlockerEngine.normalizeDomainInput("https://web.whatsapp.com/"));
+        assertEquals("whatsapp.com", WebBlockerEngine.normalizeDomainInput("wa.me"));
+
+        Set<String> blocked = new HashSet<>(Arrays.asList("instagram.com", "facebook.com", "whatsapp.com"));
+        assertEquals("instagram.com", WebBlockerEngine.getMatchedUserBlockedSite("https://m.instagram.com/reels/", blocked));
+        assertEquals("instagram.com", WebBlockerEngine.getMatchedUserBlockedSite("instagr.am/p/abc", blocked));
+        assertEquals("instagram.com", WebBlockerEngine.getMatchedUserBlockedSite("https://ig.me/u/test", blocked));
+        assertEquals("facebook.com", WebBlockerEngine.getMatchedUserBlockedSite("https://m.facebook.com/watch", blocked));
+        assertEquals("facebook.com", WebBlockerEngine.getMatchedUserBlockedSite("https://fb.watch/xyz", blocked));
+        assertEquals("facebook.com", WebBlockerEngine.getMatchedUserBlockedSite("https://www.messenger.com/t/1", blocked));
+        assertEquals("whatsapp.com", WebBlockerEngine.getMatchedUserBlockedSite("https://web.whatsapp.com/", blocked));
+        assertEquals("whatsapp.com", WebBlockerEngine.getMatchedUserBlockedSite("https://wa.me/919999999999", blocked));
+        assertEquals("whatsapp.com", WebBlockerEngine.getMatchedUserBlockedSite("chat.whatsapp.com/invite", blocked));
+
+        // Must NOT false-positive on unrelated domains containing the word
+        assertFalse(WebBlockerEngine.isUserBlockedSite("https://notinstagram.com/about", blocked));
+        assertFalse(WebBlockerEngine.isUserBlockedSite("https://myfacebooknotes.org", blocked));
+        assertFalse(WebBlockerEngine.isUserBlockedSite("https://developer.android.com", blocked));
+    }
+
+    @Test
     public void testCategorization() {
         assertEquals("Gambling & Misleading Ads", WebBlockerEngine.getMatchedCategory("https://bet365.com"));
         assertEquals("Adult Dating & Hookups", WebBlockerEngine.getMatchedCategory("https://hookup-club.com"));

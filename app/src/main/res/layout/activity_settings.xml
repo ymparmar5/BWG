@@ -29,6 +29,7 @@
             android:tag="settings_icon" />
 
         <TextView
+            android:id="@+id/tv_settings_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -965,7 +966,7 @@
                     android:paddingTop="12dp"
                     android:paddingBottom="12dp">
                     <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_web" android:tag="settings_icon" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Add Custom Blocked Sites / Keywords" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Manage Blocked Sites (Instagram, Facebook, WhatsApp &amp; Custom)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
                 </LinearLayout>
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />

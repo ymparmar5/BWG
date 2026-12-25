@@ -1182,11 +1182,31 @@ public class FocusPreferences {
 
     public synchronized void addCustomBlockedDomain(String entry) {
         if (entry == null) return;
-        String clean = entry.trim().toLowerCase(java.util.Locale.US);
+        String clean = com.example.focus.engine.WebBlockerEngine.normalizeDomainInput(entry);
         if (clean.isEmpty()) return;
         Set<String> set = getCustomBlockedDomains();
         set.add(clean);
         prefs.edit().putStringSet(KEY_CUSTOM_BLOCKED_DOMAINS, set).apply();
+    }
+
+    public synchronized void removeCustomBlockedDomain(String entry) {
+        if (entry == null) return;
+        String clean = com.example.focus.engine.WebBlockerEngine.normalizeDomainInput(entry);
+        Set<String> set = getCustomBlockedDomains();
+        set.remove(entry.trim().toLowerCase(java.util.Locale.US));
+        set.remove(clean);
+        prefs.edit().putStringSet(KEY_CUSTOM_BLOCKED_DOMAINS, set).apply();
+    }
+
+    public synchronized void setCustomBlockedDomains(Set<String> entries) {
+        Set<String> cleanSet = new HashSet<>();
+        if (entries != null) {
+            for (String e : entries) {
+                String clean = com.example.focus.engine.WebBlockerEngine.normalizeDomainInput(e);
+                if (!clean.isEmpty()) cleanSet.add(clean);
+            }
+        }
+        prefs.edit().putStringSet(KEY_CUSTOM_BLOCKED_DOMAINS, cleanSet).apply();
     }
 
     // --- DYNAMIC ADDITIVE BLOCKLIST RULE PACK ---

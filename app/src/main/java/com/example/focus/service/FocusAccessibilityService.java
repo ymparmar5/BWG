@@ -201,10 +201,10 @@ public class FocusAccessibilityService extends AccessibilityService {
                 if (adultRoot != null) {
                     try {
                         String detectedUrl = WebBlockerEngine.extractBrowserUrl(adultRoot);
-                        java.util.Set<String> extraDomains = prefs.getAllExtraBlockedEntries();
-                        if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl, extraDomains)) {
+                        java.util.Set<String> safetyDomains = prefs.getDynamicBlocklistDomains();
+                        if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl, safetyDomains)) {
                             prefs.incrementBlockedAppLaunchesCount();
-                            String category = WebBlockerEngine.getMatchedCategory(detectedUrl, extraDomains);
+                            String category = WebBlockerEngine.getMatchedCategory(detectedUrl, safetyDomains);
                             performGlobalAction(GLOBAL_ACTION_BACK);
                             launchTakeoverScreen(
                                     "Safe Browsing Protection",
@@ -386,27 +386,48 @@ public class FocusAccessibilityService extends AccessibilityService {
         // Record content scan timestamp to enforce rate-limiting
         lastContentScanTime = now;
 
-        // 6. Always-On 18+ Adult, Image/GIF Search, Dating & Gambling Blocker (Browsers + In-App WebViews)
+        // 6. Always-On 18+ Adult, Image/GIF Search, Dating & Gambling Blocker + User-Selected Blocked Websites
         if (WebBlockerEngine.shouldInspectForAdultContent(packageName)) {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root != null) {
                 try {
                     String detectedUrl = WebBlockerEngine.extractBrowserUrl(root);
-                    java.util.Set<String> extraDomains = prefs.getAllExtraBlockedEntries();
-                    if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl, extraDomains)) {
-                        prefs.incrementBlockedAppLaunchesCount();
-                        String category = WebBlockerEngine.getMatchedCategory(detectedUrl, extraDomains);
-                        performGlobalAction(GLOBAL_ACTION_BACK);
-                        launchTakeoverScreen(
-                                "Safe Browsing Protection",
-                                "Blocked: " + category,
-                                "18+ sites, explicit images/GIFs, adult dating, and gambling content are always blocked.",
-                                "Stay Focused & Safe",
-                                "Always-On 18+ Protection",
-                                false,
-                                0L
-                        );
-                        return;
+                    if (detectedUrl != null) {
+                        java.util.Set<String> safetyDomains = prefs.getDynamicBlocklistDomains();
+                        if (WebBlockerEngine.isBlockedUrl(detectedUrl, safetyDomains)) {
+                            prefs.incrementBlockedAppLaunchesCount();
+                            String category = WebBlockerEngine.getMatchedCategory(detectedUrl, safetyDomains);
+                            performGlobalAction(GLOBAL_ACTION_BACK);
+                            launchTakeoverScreen(
+                                    "Safe Browsing Protection",
+                                    "Blocked: " + category,
+                                    "18+ sites, explicit images/GIFs, adult dating, and gambling content are always blocked.",
+                                    "Stay Focused & Safe",
+                                    "Always-On 18+ Protection",
+                                    false,
+                                    0L
+                            );
+                            return;
+                        }
+
+                        if (WebBlockerEngine.shouldInspectForUserBlockedSites(packageName)) {
+                            java.util.Set<String> userSites = prefs.getCustomBlockedDomains();
+                            String matchedSite = WebBlockerEngine.getMatchedUserBlockedSite(detectedUrl, userSites);
+                            if (matchedSite != null) {
+                                prefs.incrementBlockedAppLaunchesCount();
+                                performGlobalAction(GLOBAL_ACTION_BACK);
+                                launchTakeoverScreen(
+                                        matchedSite,
+                                        "Website Blocked",
+                                        "This website and its subdomains/short links are blocked by your Focus site list.",
+                                        "Stay Focused",
+                                        "Blocked Website List",
+                                        false,
+                                        0L
+                                );
+                                return;
+                            }
+                        }
                     }
                 } finally {
                     root.recycle();

@@ -1,9 +1,11 @@
 package com.example.focus.ui;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -23,6 +25,7 @@ import androidx.appcompat.widget.SwitchCompat;
 
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.WhatsAppReplyEngine;
 import com.example.focus.model.WhatsAppReplyConfig;
 import com.example.focus.model.WhatsAppReplyLogItem;
 import com.example.focus.model.WhatsAppReplyOption;
@@ -54,7 +57,9 @@ public class WhatsAppAutoReplyActivity extends AppCompatActivity {
     private TextView chipTargetAll;
     private TextView chipTargetSelected;
     private TextView chipTargetExclude;
+    private TextView chipTargetUnknown;
     private TextView tvTargetModeHint;
+    private static final int REQ_READ_CONTACTS = 7201;
     private View sectionSelectedContacts;
     private LinearLayout containerSelectedContacts;
     private TextView tvEmptyContacts;
@@ -101,7 +106,14 @@ public class WhatsAppAutoReplyActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         updatePermissionBanner();
+        renderTargetSection();
         renderLogs();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        renderTargetSection();
     }
 
     private WhatsAppReplyConfig loadWorkingCopy() {
@@ -178,6 +190,7 @@ public class WhatsAppAutoReplyActivity extends AppCompatActivity {
         chipTargetAll = findViewById(R.id.chip_target_all);
         chipTargetSelected = findViewById(R.id.chip_target_selected);
         chipTargetExclude = findViewById(R.id.chip_target_exclude);
+        chipTargetUnknown = findViewById(R.id.chip_target_unknown);
         tvTargetModeHint = findViewById(R.id.tv_target_mode_hint);
         sectionSelectedContacts = findViewById(R.id.section_selected_contacts);
         containerSelectedContacts = findViewById(R.id.container_selected_contacts);
@@ -235,6 +248,20 @@ public class WhatsAppAutoReplyActivity extends AppCompatActivity {
         chipTargetExclude.setOnClickListener(v -> {
             config.setTargetMode(WhatsAppReplyConfig.TARGET_EXCLUDE_SELECTED);
             renderTargetSection();
+        });
+        chipTargetUnknown.setOnClickListener(v -> {
+            config.setTargetMode(WhatsAppReplyConfig.TARGET_UNKNOWN_ONLY);
+            if (!WhatsAppReplyEngine.hasReadContactsPermission(this) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_READ_CONTACTS);
+            }
+            renderTargetSection();
+        });
+        tvTargetModeHint.setOnClickListener(v -> {
+            if (config.getTargetMode() == WhatsAppReplyConfig.TARGET_UNKNOWN_ONLY
+                    && !WhatsAppReplyEngine.hasReadContactsPermission(this)
+                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_READ_CONTACTS);
+            }
         });
 
         findViewById(R.id.btn_add_contact_manual).setOnClickListener(v -> showAddContactDialog());
@@ -318,20 +345,27 @@ public class WhatsAppAutoReplyActivity extends AppCompatActivity {
     private void renderTargetSection() {
         int mode = config.getTargetMode();
         stylePill(chipTargetAll, mode == WhatsAppReplyConfig.TARGET_ALL);
-        stylePill(chipTargetSelected, mode == WhatsAppReplyConfig.TARGET_SELECTED_ONLY);
         stylePill(chipTargetExclude, mode == WhatsAppReplyConfig.TARGET_EXCLUDE_SELECTED);
+        stylePill(chipTargetSelected, mode == WhatsAppReplyConfig.TARGET_SELECTED_ONLY);
+        stylePill(chipTargetUnknown, mode == WhatsAppReplyConfig.TARGET_UNKNOWN_ONLY);
 
         if (mode == WhatsAppReplyConfig.TARGET_ALL) {
-            tvTargetModeHint.setText("Replies to every incoming WhatsApp message.");
+            tvTargetModeHint.setText("Replies to every incoming WhatsApp message (all contacts & unknown numbers).");
             sectionSelectedContacts.setVisibility(View.GONE);
         } else if (mode == WhatsAppReplyConfig.TARGET_SELECTED_ONLY) {
-            tvTargetModeHint.setText("Replies ONLY to selected numbers or contacts below.");
+            tvTargetModeHint.setText("Include Only: replies strictly to the numbers or contacts listed below.");
+            sectionSelectedContacts.setVisibility(View.VISIBLE);
+            renderSelectedContacts();
+        } else if (mode == WhatsAppReplyConfig.TARGET_EXCLUDE_SELECTED) {
+            tvTargetModeHint.setText("Exclude These: replies to everyone EXCEPT the numbers or contacts listed below.");
             sectionSelectedContacts.setVisibility(View.VISIBLE);
             renderSelectedContacts();
         } else {
-            tvTargetModeHint.setText("Replies to everyone EXCEPT the numbers or contacts below.");
-            sectionSelectedContacts.setVisibility(View.VISIBLE);
-            renderSelectedContacts();
+            boolean hasContactsPerm = WhatsAppReplyEngine.hasReadContactsPermission(this);
+            tvTargetModeHint.setText(hasContactsPerm
+                    ? "Unknown Only: replies strictly to unsaved numbers not in your Phone Contacts."
+                    : "Unknown Only: detects unsaved phone numbers from WhatsApp titles. Tap here to allow Contacts access for stricter matching.");
+            sectionSelectedContacts.setVisibility(View.GONE);
         }
     }
 

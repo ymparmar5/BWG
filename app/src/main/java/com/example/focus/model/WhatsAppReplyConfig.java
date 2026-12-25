@@ -12,6 +12,7 @@ public class WhatsAppReplyConfig {
     public static final int TARGET_ALL = 0;
     public static final int TARGET_SELECTED_ONLY = 1;
     public static final int TARGET_EXCLUDE_SELECTED = 2;
+    public static final int TARGET_UNKNOWN_ONLY = 3;
 
     public static final int REPLY_MODE_MCQ_MENU = 0;
     public static final int REPLY_MODE_DIRECT = 1;

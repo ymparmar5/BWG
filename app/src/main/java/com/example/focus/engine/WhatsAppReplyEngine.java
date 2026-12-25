@@ -1,11 +1,16 @@
 package com.example.focus.engine;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.RemoteInput;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.ContactsContract;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
@@ -86,7 +91,95 @@ public class WhatsAppReplyEngine {
         return false;
     }
 
+    /**
+     * Heuristic fallback when READ_CONTACTS is not granted:
+     * WhatsApp shows unsaved senders as a phone number (e.g. "+91 98765 43210")
+     * or with a "~" unsaved-profile prefix, whereas saved contacts show their name.
+     */
+    public static boolean looksLikeUnsavedNumber(String sender) {
+        if (sender == null) return false;
+        String clean = sender.trim()
+                .replace("\u202A", "")
+                .replace("\u202C", "")
+                .replace("\u202D", "")
+                .replace("\u200E", "")
+                .replace("\u200F", "")
+                .replace("\u00A0", " ")
+                .trim();
+        if (clean.isEmpty()) return false;
+        if (clean.startsWith("~")) return true;
+
+        int digitCount = 0;
+        for (int i = 0; i < clean.length(); i++) {
+            char c = clean.charAt(i);
+            if (c >= '0' && c <= '9') {
+                digitCount++;
+            } else if (c != '+' && c != '-' && c != '(' && c != ')' && c != ' ') {
+                return false;
+            }
+        }
+        return digitCount >= 7;
+    }
+
+    public static boolean hasReadContactsPermission(Context context) {
+        if (context == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return context.checkSelfPermission(Manifest.permission.READ_CONTACTS)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+        return true;
+    }
+
+    public static boolean isKnownContact(Context context, String sender) {
+        if (sender == null || sender.trim().isEmpty()) return false;
+        if (!hasReadContactsPermission(context)) {
+            return !looksLikeUnsavedNumber(sender);
+        }
+
+        String clean = sender.trim();
+        String digits = normalizePhoneDigits(clean);
+        if (digits.length() >= 7) {
+            Cursor c = null;
+            try {
+                Uri uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(clean));
+                c = context.getContentResolver().query(uri, new String[]{ContactsContract.PhoneLookup._ID}, null, null, null);
+                if (c != null && c.moveToFirst()) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.close();
+            }
+            return false;
+        }
+
+        Cursor c = null;
+        try {
+            c = context.getContentResolver().query(
+                    ContactsContract.Contacts.CONTENT_URI,
+                    new String[]{ContactsContract.Contacts._ID},
+                    ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " = ? COLLATE NOCASE",
+                    new String[]{clean},
+                    null
+            );
+            if (c != null && c.moveToFirst()) {
+                return true;
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        // If sender looks like a saved name (no phone digits) and Contacts didn't match,
+        // still avoid falsely treating WhatsApp display names from saved contacts as unknown
+        // when the sender lacks a phone number.
+        return !looksLikeUnsavedNumber(clean);
+    }
+
     public static boolean shouldReplyToSender(String sender, WhatsAppReplyConfig config) {
+        return shouldReplyToSender(sender, config, !looksLikeUnsavedNumber(sender));
+    }
+
+    public static boolean shouldReplyToSender(String sender, WhatsAppReplyConfig config, boolean isKnown) {
         if (sender == null || sender.trim().isEmpty() || config == null) {
             return false;
         }
@@ -94,6 +187,9 @@ public class WhatsAppReplyEngine {
         int mode = config.getTargetMode();
         if (mode == WhatsAppReplyConfig.TARGET_ALL) {
             return true;
+        }
+        if (mode == WhatsAppReplyConfig.TARGET_UNKNOWN_ONLY) {
+            return !isKnown;
         }
 
         boolean matchedAny = false;
@@ -152,8 +248,16 @@ public class WhatsAppReplyEngine {
                                                           String incomingText,
                                                           WhatsAppReplyConfig config,
                                                           long nowMs) {
+        return computeReplyMessage(sender, incomingText, config, nowMs, !looksLikeUnsavedNumber(sender));
+    }
+
+    public static synchronized String computeReplyMessage(String sender,
+                                                          String incomingText,
+                                                          WhatsAppReplyConfig config,
+                                                          long nowMs,
+                                                          boolean isKnownContact) {
         if (config == null || !config.isEnabled()) return null;
-        if (!shouldReplyToSender(sender, config)) return null;
+        if (!shouldReplyToSender(sender, config, isKnownContact)) return null;
 
         String key = sender.trim().toLowerCase(Locale.US);
         pruneMapsIfNeeded();
@@ -369,7 +473,11 @@ public class WhatsAppReplyEngine {
         }
 
         long now = System.currentTimeMillis();
-        String replyText = computeReplyMessage(sender, incomingText, config, now);
+        boolean isKnown = true;
+        if (config.getTargetMode() == WhatsAppReplyConfig.TARGET_UNKNOWN_ONLY) {
+            isKnown = isKnownContact(context, sender);
+        }
+        String replyText = computeReplyMessage(sender, incomingText, config, now, isKnown);
         if (replyText == null || replyText.isEmpty()) {
             return false;
         }
