@@ -126,6 +126,29 @@ public class FocusPreferences {
     private static final String KEY_JOURNAL_NOTES = "journal_notes_json";
     private static final String KEY_DISPLAY_CLOCK_OVERLAY = "display_clock_overlay_enabled";
 
+    private static final String KEY_HOME_ALIGNMENT = "home_fav_alignment";
+    private static final String KEY_HOME_FAV_TEXT_SIZE = "home_fav_text_size_sp";
+    private static final String KEY_HOME_FAV_SPACING = "home_fav_spacing_dp";
+    private static final String KEY_HOME_MAX_FAVORITES = "home_max_favorites";
+    private static final String KEY_HOME_CLOCK_SIZE = "home_clock_size_sp";
+    private static final String KEY_HOME_CLOCK_FORMAT = "home_clock_format";
+    private static final String KEY_HOME_SHOW_CLOCK_META = "home_show_clock_meta";
+    private static final String KEY_HOME_SHOW_DATE = "home_show_date";
+    private static final String KEY_HOME_SHOW_SCREEN_TIME = "home_show_screen_time";
+    private static final String KEY_HOME_SHOW_BRAIN = "home_show_brain";
+    private static final String KEY_HOME_SHOW_SHORTCUTS = "home_show_shortcuts";
+    private static final String KEY_HOME_BG_DARK = "home_bg_tone_dark";
+    private static final String KEY_HOME_BG_LIGHT = "home_bg_tone_light";
+    private static final String KEY_HOME_GREETING = "home_greeting_text";
+
+    public static final int ALIGN_LEFT = 0;
+    public static final int ALIGN_CENTER = 1;
+    public static final int ALIGN_RIGHT = 2;
+
+    public static final int CLOCK_FMT_SYSTEM = 0;
+    public static final int CLOCK_FMT_12H = 1;
+    public static final int CLOCK_FMT_24H = 2;
+
     // In-memory performance caches to eliminate GC allocations & JSON parsing in hot paths
     private Map<String, RuleModel> cachedRulesMap = null;
     private List<BlockProfile> cachedProfiles = null;
@@ -157,8 +180,9 @@ public class FocusPreferences {
 
     public void setFavorites(List<String> list) {
         if (list == null) list = new ArrayList<>();
-        if (list.size() > 7) {
-            list = list.subList(0, 7);
+        int max = getHomeMaxFavorites();
+        if (list.size() > max) {
+            list = list.subList(0, max);
         }
         prefs.edit().putString(KEY_FAVORITES, TextUtils.join(",", list)).apply();
     }
@@ -166,7 +190,7 @@ public class FocusPreferences {
     public boolean addFavorite(String packageName) {
         List<String> favs = getFavorites();
         if (favs.contains(packageName)) return true;
-        if (favs.size() >= 7) return false;
+        if (favs.size() >= getHomeMaxFavorites()) return false;
         favs.add(packageName);
         setFavorites(favs);
         return true;
@@ -1433,6 +1457,142 @@ public class FocusPreferences {
             }
         }
         saveJournalNotes(list);
+    }
+
+    // --- HOME SCREEN CUSTOMIZATION ---
+    public int getHomeAlignment() {
+        return prefs.getInt(KEY_HOME_ALIGNMENT, ALIGN_LEFT);
+    }
+
+    public void setHomeAlignment(int alignment) {
+        int safe = (alignment == ALIGN_CENTER || alignment == ALIGN_RIGHT) ? alignment : ALIGN_LEFT;
+        prefs.edit().putInt(KEY_HOME_ALIGNMENT, safe).apply();
+    }
+
+    public int getHomeFavTextSizeSp() {
+        return prefs.getInt(KEY_HOME_FAV_TEXT_SIZE, 22);
+    }
+
+    public void setHomeFavTextSizeSp(int sp) {
+        prefs.edit().putInt(KEY_HOME_FAV_TEXT_SIZE, Math.max(14, Math.min(32, sp))).apply();
+    }
+
+    public int getHomeFavSpacingDp() {
+        return prefs.getInt(KEY_HOME_FAV_SPACING, 10);
+    }
+
+    public void setHomeFavSpacingDp(int dp) {
+        prefs.edit().putInt(KEY_HOME_FAV_SPACING, Math.max(4, Math.min(24, dp))).apply();
+    }
+
+    public int getHomeMaxFavorites() {
+        return Math.max(3, Math.min(10, prefs.getInt(KEY_HOME_MAX_FAVORITES, 7)));
+    }
+
+    public void setHomeMaxFavorites(int max) {
+        prefs.edit().putInt(KEY_HOME_MAX_FAVORITES, Math.max(3, Math.min(10, max))).apply();
+    }
+
+    public int getHomeClockSizeSp() {
+        return prefs.getInt(KEY_HOME_CLOCK_SIZE, 58);
+    }
+
+    public void setHomeClockSizeSp(int sp) {
+        prefs.edit().putInt(KEY_HOME_CLOCK_SIZE, Math.max(36, Math.min(82, sp))).apply();
+    }
+
+    public int getHomeClockFormat() {
+        return prefs.getInt(KEY_HOME_CLOCK_FORMAT, CLOCK_FMT_SYSTEM);
+    }
+
+    public void setHomeClockFormat(int format) {
+        int safe = (format == CLOCK_FMT_12H || format == CLOCK_FMT_24H) ? format : CLOCK_FMT_SYSTEM;
+        prefs.edit().putInt(KEY_HOME_CLOCK_FORMAT, safe).apply();
+    }
+
+    public boolean isHomeShowClockMeta() {
+        return prefs.getBoolean(KEY_HOME_SHOW_CLOCK_META, true);
+    }
+
+    public void setHomeShowClockMeta(boolean show) {
+        prefs.edit().putBoolean(KEY_HOME_SHOW_CLOCK_META, show).apply();
+    }
+
+    public boolean isHomeShowDate() {
+        return prefs.getBoolean(KEY_HOME_SHOW_DATE, true);
+    }
+
+    public void setHomeShowDate(boolean show) {
+        prefs.edit().putBoolean(KEY_HOME_SHOW_DATE, show).apply();
+    }
+
+    public boolean isHomeShowScreenTime() {
+        return prefs.getBoolean(KEY_HOME_SHOW_SCREEN_TIME, true);
+    }
+
+    public void setHomeShowScreenTime(boolean show) {
+        prefs.edit().putBoolean(KEY_HOME_SHOW_SCREEN_TIME, show).apply();
+    }
+
+    public boolean isHomeShowBrain() {
+        return prefs.getBoolean(KEY_HOME_SHOW_BRAIN, true);
+    }
+
+    public void setHomeShowBrain(boolean show) {
+        prefs.edit().putBoolean(KEY_HOME_SHOW_BRAIN, show).apply();
+    }
+
+    public boolean isHomeShowShortcuts() {
+        return prefs.getBoolean(KEY_HOME_SHOW_SHORTCUTS, true);
+    }
+
+    public void setHomeShowShortcuts(boolean show) {
+        prefs.edit().putBoolean(KEY_HOME_SHOW_SHORTCUTS, show).apply();
+    }
+
+    public int getHomeBgToneDark() {
+        return prefs.getInt(KEY_HOME_BG_DARK, 0xFF000000);
+    }
+
+    public void setHomeBgToneDark(int color) {
+        prefs.edit().putInt(KEY_HOME_BG_DARK, color).apply();
+    }
+
+    public int getHomeBgToneLight() {
+        return prefs.getInt(KEY_HOME_BG_LIGHT, 0xFFFFFFFF);
+    }
+
+    public void setHomeBgToneLight(int color) {
+        prefs.edit().putInt(KEY_HOME_BG_LIGHT, color).apply();
+    }
+
+    public String getHomeGreeting() {
+        return prefs.getString(KEY_HOME_GREETING, "");
+    }
+
+    public void setHomeGreeting(String greeting) {
+        prefs.edit().putString(KEY_HOME_GREETING, greeting != null ? greeting.trim() : "").apply();
+    }
+
+    public void resetHomeCustomizationToDefault() {
+        prefs.edit()
+                .remove(KEY_HOME_ALIGNMENT)
+                .remove(KEY_HOME_FAV_TEXT_SIZE)
+                .remove(KEY_HOME_FAV_SPACING)
+                .remove(KEY_HOME_MAX_FAVORITES)
+                .remove(KEY_HOME_CLOCK_SIZE)
+                .remove(KEY_HOME_CLOCK_FORMAT)
+                .remove(KEY_HOME_SHOW_CLOCK_META)
+                .remove(KEY_HOME_SHOW_DATE)
+                .remove(KEY_HOME_SHOW_SCREEN_TIME)
+                .remove(KEY_HOME_SHOW_BRAIN)
+                .remove(KEY_HOME_SHOW_SHORTCUTS)
+                .remove(KEY_HOME_BG_DARK)
+                .remove(KEY_HOME_BG_LIGHT)
+                .remove(KEY_HOME_GREETING)
+                .remove(KEY_SWIPE_LEFT)
+                .remove(KEY_SWIPE_RIGHT)
+                .apply();
     }
 }
 

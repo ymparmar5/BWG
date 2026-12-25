@@ -20,6 +20,8 @@
             android:id="@+id/clock_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:layout_toStartOf="@+id/brain_container"
             android:orientation="vertical"
             android:background="?android:attr/selectableItemBackground">
 
@@ -64,6 +66,18 @@
                 android:fontFamily="sans-serif" />
 
             <TextView
+                android:id="@+id/text_home_greeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text=""
+                android:textColor="@color/white_translucent"
+                android:textSize="13sp"
+                android:fontFamily="serif"
+                android:textStyle="italic"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/text_screen_time_home"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -87,6 +101,37 @@
                 android:textSize="11sp"
                 android:fontFamily="sans-serif-medium"
                 android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Compact 3D Brain Shorts/Reels Counter (shown when Shorts or Reels are unblocked) -->
+        <LinearLayout
+            android:id="@+id/brain_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_alignParentTop="true"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="6dp"
+            android:visibility="gone">
+
+            <com.example.focus.ui.view.Brain3DView
+                android:id="@+id/brain_3d_view"
+                android:layout_width="76dp"
+                android:layout_height="76dp" />
+
+            <TextView
+                android:id="@+id/text_brain_stage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:text="SHARP"
+                android:textSize="9sp"
+                android:letterSpacing="0.12"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/gray_muted" />
         </LinearLayout>
 
         <!-- Favorites List (Up to 7 items) -->

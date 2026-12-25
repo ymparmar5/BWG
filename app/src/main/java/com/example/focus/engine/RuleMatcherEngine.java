@@ -342,4 +342,61 @@ public class RuleMatcherEngine {
         String shortId = colon != -1 ? fullViewId.substring(colon + 4) : fullViewId;
         return targetIds.contains(shortId);
     }
+
+    /**
+     * Collects a lightweight content fingerprint from visible text nodes inside a Short/Reel
+     * player (skipping pure numbers/counters) so swiping to a new clip can be detected reliably.
+     */
+    public static String extractClipFingerprint(AccessibilityNodeInfo root) {
+        if (root == null) return "";
+        StringBuilder sb = new StringBuilder();
+        collectFingerprintTokens(root, sb, 0);
+        return ShortsReelCounterEngine.normalizeFingerprintText(sb.toString());
+    }
+
+    private static void collectFingerprintTokens(AccessibilityNodeInfo node, StringBuilder sb, int depth) {
+        if (node == null || depth > 28 || sb.length() >= 180) return;
+        if (!node.isVisibleToUser()) return;
+
+        CharSequence txt = node.getText();
+        if (txt != null && txt.length() >= 3) {
+            String s = txt.toString().trim();
+            if (isUsefulClipToken(s)) {
+                sb.append(s).append(' ');
+            }
+        }
+
+        if (sb.length() >= 180) return;
+        int count = node.getChildCount();
+        for (int i = 0; i < count; i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                try {
+                    collectFingerprintTokens(child, sb, depth + 1);
+                } finally {
+                    child.recycle();
+                }
+            }
+        }
+    }
+
+    private static boolean isUsefulClipToken(String s) {
+        if (s == null || s.length() < 3) return false;
+        String lower = s.toLowerCase(Locale.US);
+        // Skip common static UI chrome labels
+        if (lower.equals("shorts") || lower.equals("reels") || lower.equals("subscribe")
+                || lower.equals("follow") || lower.equals("following") || lower.equals("like")
+                || lower.equals("dislike") || lower.equals("comment") || lower.equals("comments")
+                || lower.equals("share") || lower.equals("remix") || lower.equals("home")
+                || lower.equals("subscriptions") || lower.equals("you") || lower.equals("search")
+                || lower.equals("more") || lower.equals("send")) {
+            return false;
+        }
+        // Require at least 3 alphabetic characters (filters out "12.4K", "1,234", "0:42", etc.)
+        int letters = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isLetter(s.charAt(i))) letters++;
+        }
+        return letters >= 3;
+    }
 }

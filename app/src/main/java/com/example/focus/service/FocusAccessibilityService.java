@@ -22,6 +22,7 @@ import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.engine.RuleMatcherEngine;
 import com.example.focus.engine.RuleModel;
+import com.example.focus.engine.ShortsReelCounterEngine;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.engine.WebBlockerEngine;
 import com.example.focus.model.BlockProfile;
@@ -48,6 +49,7 @@ public class FocusAccessibilityService extends AccessibilityService {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private ScreenStateReceiver screenReceiver;
     private OverlayTimeController overlayTimeController;
+    private final ShortsReelCounterEngine shortsReelCounter = new ShortsReelCounterEngine();
     private String currentForegroundPkg = "";
     private Runnable sessionExpiryRunnable;
 
@@ -135,6 +137,7 @@ public class FocusAccessibilityService extends AccessibilityService {
         String packageName = pkgSeq.toString();
 
         if (packageName.equals(getPackageName())) {
+            shortsReelCounter.onLeftApp(currentForegroundPkg);
             currentForegroundPkg = packageName;
             cancelSessionExpiryTimer();
             if (overlayTimeController != null) {
@@ -146,18 +149,24 @@ public class FocusAccessibilityService extends AccessibilityService {
         int eventType = event.getEventType();
         long now = SystemClock.elapsedRealtime();
 
-        // FAST PATH: For content/click/selection events, completely bypass processing
-        // unless it is an active content-blocking target.
+        // FAST PATH: For content/click/selection/scroll events, completely bypass processing
+        // unless it is an active content-blocking or unblocked Shorts/Reels counting target.
+        boolean isScrollEvent = eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED;
         if (eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             if (!isContentInspectionTarget(packageName)) {
                 return; // Zero CPU/RAM overhead for 99% of apps on the phone
             }
-            if (now - lastContentScanTime < SCAN_THROTTLE_MS) {
+            long throttle = isActiveBlockingTarget(packageName) ? SCAN_THROTTLE_MS : 450L;
+            if (now - lastContentScanTime < throttle) {
                 return;
             }
         } else if (eventType == AccessibilityEvent.TYPE_VIEW_CLICKED
-                || eventType == AccessibilityEvent.TYPE_VIEW_SELECTED) {
+                || eventType == AccessibilityEvent.TYPE_VIEW_SELECTED
+                || isScrollEvent) {
             if (!isContentInspectionTarget(packageName)) {
+                return;
+            }
+            if (isScrollEvent && !isActiveBlockingTarget(packageName) && (now - lastContentScanTime < 350L)) {
                 return;
             }
         }
@@ -326,35 +335,37 @@ public class FocusAccessibilityService extends AccessibilityService {
             }
         }
 
-        // 7. Content Blocker (YouTube Shorts, Instagram Reels, WhatsApp Status)
-        if (!prefs.isBlockerEnabled()) {
+        // 7. Content Blocker OR Unblocked Shorts/Reels Watcher Counter
+        boolean isYouTube = "com.google.android.youtube".equals(packageName);
+        boolean isInstagram = "com.instagram.android".equals(packageName);
+        boolean isWhatsApp = "com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName);
+
+        boolean shouldBlockThisPkg = prefs.isBlockerEnabled()
+                && ((isYouTube && prefs.isBlockYouTubeShortsEnabled())
+                || (isInstagram && prefs.isBlockInstagramReelsEnabled())
+                || (isWhatsApp && prefs.isBlockWhatsAppStatusEnabled()));
+
+        boolean shouldCountThisPkg = (isYouTube || isInstagram) && !shouldBlockThisPkg;
+
+        if (!shouldBlockThisPkg && !shouldCountThisPkg) {
             return;
         }
 
-        if ("com.google.android.youtube".equals(packageName) && !prefs.isBlockYouTubeShortsEnabled()) {
-            return;
-        }
-        if ("com.instagram.android".equals(packageName) && !prefs.isBlockInstagramReelsEnabled()) {
-            return;
-        }
-        if (("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName))
-                && !prefs.isBlockWhatsAppStatusEnabled()) {
-            return;
-        }
-
-        if (now - lastActionTime < ACTION_DEBOUNCE_MS) {
+        if (shouldBlockThisPkg && now - lastActionTime < ACTION_DEBOUNCE_MS) {
             return;
         }
 
         // Fast class-name check (catches WhatsApp StatusPlaybackActivity, Instagram ClipsViewer, etc. instantly)
         RuleMatcherEngine.MatchResult classHit = RuleMatcherEngine.checkEventClassName(packageName, event.getClassName());
         if (classHit.isBlocked) {
-            handleShortContentBlocked(packageName, classHit.matchedPattern, now);
-            return;
+            if (shouldBlockThisPkg) {
+                handleShortContentBlocked(packageName, classHit.matchedPattern, now);
+                return;
+            }
         }
 
         Map<String, RuleModel> rulesMap = prefs.getRulesMap();
-        String ruleKey = "com.whatsapp.w4b".equals(packageName) ? "com.whatsapp" : packageName;
+        String ruleKey = isWhatsApp ? "com.whatsapp" : packageName;
         RuleModel rule = rulesMap.get(ruleKey);
         if (rule == null) {
             return;
@@ -371,8 +382,27 @@ public class FocusAccessibilityService extends AccessibilityService {
 
         try {
             RuleMatcherEngine.MatchResult result = RuleMatcherEngine.evaluateAccessibilityNode(root, packageName, rule, inspector);
-            if (result.isBlocked) {
-                handleShortContentBlocked(packageName, result.matchedPattern, now);
+            boolean matchedShortOrReel = result.isBlocked || classHit.isBlocked;
+
+            if (shouldBlockThisPkg) {
+                if (matchedShortOrReel) {
+                    handleShortContentBlocked(packageName,
+                            result.isBlocked ? result.matchedPattern : classHit.matchedPattern, now);
+                }
+            } else if (shouldCountThisPkg) {
+                String fingerprint = matchedShortOrReel ? RuleMatcherEngine.extractClipFingerprint(root) : "";
+                boolean shouldInc = shortsReelCounter.shouldIncrement(
+                        packageName, matchedShortOrReel, fingerprint, isScrollEvent, now);
+                if (shouldInc) {
+                    String target = isYouTube
+                            ? DashboardStore.TARGET_YT_SHORTS_WATCHED
+                            : DashboardStore.TARGET_IG_REELS_WATCHED;
+                    DashboardStore.getInstance(this).incrementWatchedCount(target);
+                    if (overlayTimeController != null) {
+                        overlayTimeController.onWatchedCountUpdated();
+                    }
+                    Log.d(TAG, "Counted watched clip in " + packageName + " fp=" + fingerprint);
+                }
             }
         } finally {
             root.recycle();
@@ -407,11 +437,21 @@ public class FocusAccessibilityService extends AccessibilityService {
                 closedLabel + " closed", Toast.LENGTH_SHORT).show());
     }
 
-    private boolean isContentInspectionTarget(String packageName) {
+    private boolean isActiveBlockingTarget(String packageName) {
+        if (!prefs.isBlockerEnabled()) return false;
         if ("com.google.android.youtube".equals(packageName) && prefs.isBlockYouTubeShortsEnabled()) return true;
         if ("com.instagram.android".equals(packageName) && prefs.isBlockInstagramReelsEnabled()) return true;
         if (("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName))
                 && prefs.isBlockWhatsAppStatusEnabled()) return true;
+        return false;
+    }
+
+    private boolean isContentInspectionTarget(String packageName) {
+        // Always inspect YouTube & Instagram so we can either block OR count Shorts/Reels
+        if ("com.google.android.youtube".equals(packageName)) return true;
+        if ("com.instagram.android".equals(packageName)) return true;
+        if (("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName))
+                && prefs.isBlockerEnabled() && prefs.isBlockWhatsAppStatusEnabled()) return true;
         if (prefs.isAdultBlockerEnabled() && WebBlockerEngine.isBrowserPackage(packageName)) return true;
         return false;
     }

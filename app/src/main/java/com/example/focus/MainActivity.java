@@ -48,8 +48,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.focus.automation.AutomationManager;
+import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.engine.BrainRotModel;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.AppItem;
@@ -57,8 +59,10 @@ import com.example.focus.model.BlockProfile;
 import com.example.focus.model.TodoItem;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.HomeCustomizationActivity;
 import com.example.focus.ui.JournalNotesActivity;
 import com.example.focus.ui.MenuActivity;
+import com.example.focus.ui.view.Brain3DView;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.AppDrawerAdapter;
 import com.example.focus.ui.BlockedInterceptActivity;
@@ -87,8 +91,13 @@ public class MainActivity extends AppCompatActivity {
     private TextClock textClock;
     private TextClock textClockMeta;
     private TextClock textDate;
+    private TextView textHomeGreeting;
     private TextView textScreenTimeHome;
     private TextView textActiveSessionHome;
+    private View brainContainer;
+    private Brain3DView brain3DView;
+    private TextView textBrainStage;
+    private View bottomShortcuts;
     private ImageView btnSettings;
     private ImageView btnTodo;
     private ImageView btnJournal;
@@ -190,15 +199,19 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateHomeTimeSummary(boolean forceUsageRefresh) {
         long now = System.currentTimeMillis();
-        if (textScreenTimeHome != null && (forceUsageRefresh || (now - lastUsageSummaryRefreshMs) >= 30_000L)) {
-            lastUsageSummaryRefreshMs = now;
-            if (UsageTrackerEngine.hasUsageAccessPermission(this)) {
-                long sec = UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this);
-                int unlocks = UsageTrackerEngine.getTodayUnlockCount(this);
-                textScreenTimeHome.setText("Today: " + UsageTrackerEngine.formatDuration(sec) + "  ·  " + unlocks + " unlocks");
-                textScreenTimeHome.setVisibility(View.VISIBLE);
-            } else {
+        if (textScreenTimeHome != null) {
+            if (!prefs.isHomeShowScreenTime()) {
                 textScreenTimeHome.setVisibility(View.GONE);
+            } else if (forceUsageRefresh || (now - lastUsageSummaryRefreshMs) >= 30_000L) {
+                lastUsageSummaryRefreshMs = now;
+                if (UsageTrackerEngine.hasUsageAccessPermission(this)) {
+                    long sec = UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this);
+                    int unlocks = UsageTrackerEngine.getTodayUnlockCount(this);
+                    textScreenTimeHome.setText("Today: " + UsageTrackerEngine.formatDuration(sec) + "  ·  " + unlocks + " unlocks");
+                    textScreenTimeHome.setVisibility(View.VISIBLE);
+                } else {
+                    textScreenTimeHome.setVisibility(View.GONE);
+                }
             }
         }
 
@@ -212,24 +225,135 @@ public class MainActivity extends AppCompatActivity {
                 textActiveSessionHome.setVisibility(View.GONE);
             }
         }
+
+        if (forceUsageRefresh) {
+            updateBrainWidget();
+        }
+    }
+
+    private void updateBrainWidget() {
+        if (brainContainer == null || brain3DView == null) return;
+        boolean ytUnblocked = !prefs.isBlockerEnabled() || !prefs.isBlockYouTubeShortsEnabled();
+        boolean igUnblocked = !prefs.isBlockerEnabled() || !prefs.isBlockInstagramReelsEnabled();
+        boolean shouldShow = prefs.isHomeShowBrain() && (ytUnblocked || igUnblocked);
+        brainContainer.setVisibility(shouldShow ? View.VISIBLE : View.GONE);
+        if (!shouldShow) return;
+
+        int watchedTotal = DashboardStore.getInstance(this).getTotalShortsAndReelsWatchedToday();
+        BrainRotModel.BrainRotState state = BrainRotModel.evaluate(watchedTotal);
+        brain3DView.setDarkMode(prefs.isDarkMode());
+        brain3DView.setClipCount(watchedTotal);
+        if (textBrainStage != null) {
+            textBrainStage.setText(state.stageName);
+            textBrainStage.setTextColor(state.stage >= BrainRotModel.STAGE_DECAYING
+                    ? (prefs.isDarkMode() ? 0xFFC5C98B : 0xFF5A5D2E)
+                    : (prefs.isDarkMode() ? 0xFF888888 : 0xFF666666));
+        }
+    }
+
+    private void showBrainInfoDialog() {
+        DashboardStore store = DashboardStore.getInstance(this);
+        int yt = store.getWatchedCountToday(DashboardStore.TARGET_YT_SHORTS_WATCHED);
+        int ig = store.getWatchedCountToday(DashboardStore.TARGET_IG_REELS_WATCHED);
+        int total = yt + ig;
+        BrainRotModel.BrainRotState state = BrainRotModel.evaluate(total);
+
+        StringBuilder msg = new StringBuilder();
+        msg.append("Today's Short-Form Clips: ").append(total).append("\n");
+        msg.append("• YouTube Shorts: ").append(yt).append("\n");
+        msg.append("• Instagram Reels: ").append(ig).append("\n");
+        msg.append("• Est. Watch Time: ~").append(state.estimatedMinutes).append(" min (@30s/clip)\n\n");
+        msg.append("Brain Status: ").append(state.stageName)
+                .append(" (").append(state.decayPercent).append("% strain)\n");
+        if (state.nextThresholdClips > 0) {
+            msg.append("Next stage (").append(state.nextStageName).append("): ")
+                    .append(state.getClipsToNextStage()).append(" more clips (~")
+                    .append(state.nextThresholdClips / 2).append(" min/day band)\n");
+        } else {
+            msg.append("Highest fatigue band reached (90+ min/day).\n");
+        }
+        msg.append("\n").append(BrainRotModel.RESEARCH_NOTE);
+
+        int dialogTheme = prefs.isDarkMode()
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+
+        new AlertDialog.Builder(this, dialogTheme)
+                .setTitle("Shorts & Reels Brain Meter")
+                .setMessage(msg.toString())
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Block Shorts/Reels", (d, w) -> {
+                    prefs.setBlockerEnabled(true);
+                    prefs.setBlockYouTubeShortsEnabled(true);
+                    prefs.setBlockInstagramReelsEnabled(true);
+                    updateBrainWidget();
+                    FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+                    if (svc != null) svc.refreshOverlayState();
+                    Toast.makeText(this, "YouTube Shorts & Instagram Reels blocked", Toast.LENGTH_SHORT).show();
+                })
+                .show();
     }
 
     private void applyCurrentTheme() {
         boolean isDark = prefs.isDarkMode();
         ThemeHelper.applyTheme(this, isDark);
 
-        int bgColor = isDark ? Color.BLACK : Color.WHITE;
+        int bgColor = isDark ? prefs.getHomeBgToneDark() : prefs.getHomeBgToneLight();
         int textPrimary = isDark ? Color.WHITE : 0xFF111111;
-        int textSecondary = isDark ? 0xB3FFFFFF : 0xFF777777;
+        int textSecondary = isDark ? 0xB3FFFFFF : 0xFF666666;
 
         rootLayout.setBackgroundColor(bgColor);
         homeLayout.setBackgroundColor(bgColor);
         drawerLayout.setBackgroundColor(bgColor);
 
-        if (textClock != null) textClock.setTextColor(textPrimary);
-        if (textClockMeta != null) textClockMeta.setTextColor(textSecondary);
-        if (textDate != null) textDate.setTextColor(textSecondary);
-        if (textScreenTimeHome != null) textScreenTimeHome.setTextColor(textSecondary);
+        if (textClock != null) {
+            textClock.setTextColor(textPrimary);
+            textClock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, prefs.getHomeClockSizeSp());
+            int fmt = prefs.getHomeClockFormat();
+            if (fmt == FocusPreferences.CLOCK_FMT_12H) {
+                textClock.setFormat12Hour("h:mm");
+                textClock.setFormat24Hour("h:mm");
+            } else if (fmt == FocusPreferences.CLOCK_FMT_24H) {
+                textClock.setFormat12Hour("HH:mm");
+                textClock.setFormat24Hour("HH:mm");
+            } else {
+                textClock.setFormat12Hour("h:mm");
+                textClock.setFormat24Hour("HH:mm");
+            }
+        }
+        if (textClockMeta != null) {
+            textClockMeta.setTextColor(textSecondary);
+            textClockMeta.setVisibility(prefs.isHomeShowClockMeta() ? View.VISIBLE : View.GONE);
+            int fmt = prefs.getHomeClockFormat();
+            if (fmt == FocusPreferences.CLOCK_FMT_12H) {
+                textClockMeta.setFormat12Hour("ss a");
+                textClockMeta.setFormat24Hour("ss a");
+            } else if (fmt == FocusPreferences.CLOCK_FMT_24H) {
+                textClockMeta.setFormat12Hour("ss");
+                textClockMeta.setFormat24Hour("ss");
+            } else {
+                textClockMeta.setFormat12Hour("ss a");
+                textClockMeta.setFormat24Hour("ss");
+            }
+        }
+        if (textDate != null) {
+            textDate.setTextColor(textSecondary);
+            textDate.setVisibility(prefs.isHomeShowDate() ? View.VISIBLE : View.GONE);
+        }
+        if (textHomeGreeting != null) {
+            String greeting = prefs.getHomeGreeting();
+            if (!TextUtils.isEmpty(greeting)) {
+                textHomeGreeting.setText(greeting);
+                textHomeGreeting.setTextColor(textSecondary);
+                textHomeGreeting.setVisibility(View.VISIBLE);
+            } else {
+                textHomeGreeting.setVisibility(View.GONE);
+            }
+        }
+        if (textScreenTimeHome != null) {
+            textScreenTimeHome.setTextColor(textSecondary);
+            if (!prefs.isHomeShowScreenTime()) textScreenTimeHome.setVisibility(View.GONE);
+        }
         if (textActiveSessionHome != null) {
             GradientDrawable pill = new GradientDrawable();
             pill.setColor(isDark ? 0xFF1A1A1A : 0xFFEFEFEF);
@@ -239,6 +363,9 @@ public class MainActivity extends AppCompatActivity {
             textActiveSessionHome.setTextColor(textPrimary);
         }
 
+        if (bottomShortcuts != null) {
+            bottomShortcuts.setVisibility(prefs.isHomeShowShortcuts() ? View.VISIBLE : View.GONE);
+        }
         if (btnSettings != null) btnSettings.setColorFilter(textPrimary);
         if (btnTodo != null) btnTodo.setColorFilter(textPrimary);
         if (btnJournal != null) btnJournal.setColorFilter(textPrimary);
@@ -250,7 +377,15 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (drawerAdapter != null) drawerAdapter.setDarkMode(isDark);
-        if (favoritesAdapter != null) favoritesAdapter.setDarkMode(isDark);
+        if (favoritesAdapter != null) {
+            favoritesAdapter.setDarkMode(isDark);
+            favoritesAdapter.setStyle(
+                    prefs.getHomeAlignment(),
+                    prefs.getHomeFavTextSizeSp(),
+                    prefs.getHomeFavSpacingDp()
+            );
+        }
+        updateBrainWidget();
     }
 
     private boolean isDefaultLauncher() {
@@ -325,12 +460,23 @@ public class MainActivity extends AppCompatActivity {
         textClock = findViewById(R.id.text_clock);
         textClockMeta = findViewById(R.id.text_clock_meta);
         textDate = findViewById(R.id.text_date);
+        textHomeGreeting = findViewById(R.id.text_home_greeting);
         textScreenTimeHome = findViewById(R.id.text_screen_time_home);
         textActiveSessionHome = findViewById(R.id.text_active_session_home);
+        brainContainer = findViewById(R.id.brain_container);
+        brain3DView = findViewById(R.id.brain_3d_view);
+        textBrainStage = findViewById(R.id.text_brain_stage);
+        bottomShortcuts = findViewById(R.id.bottom_shortcuts);
         btnSettings = findViewById(R.id.btn_settings);
         btnTodo = findViewById(R.id.btn_todo);
         btnJournal = findViewById(R.id.btn_journal);
         btnPhone = findViewById(R.id.btn_phone);
+
+        brainContainer.setOnClickListener(v -> showBrainInfoDialog());
+        homeLayout.setOnLongClickListener(v -> {
+            startActivity(new Intent(MainActivity.this, HomeCustomizationActivity.class));
+            return true;
+        });
 
         // Clock & Date click handlers
         textClock.setOnClickListener(v -> openClock());
@@ -473,8 +619,12 @@ public class MainActivity extends AppCompatActivity {
                         if (diffX > 0) {
                             onSwipeRight();
                         } else {
-                            // Right to left swipe: open the apps drawer (user request)
-                            openDrawer();
+                            String leftPkg = prefs.getSwipeLeftPackage();
+                            if (leftPkg != null && !leftPkg.isEmpty()) {
+                                onSwipeLeft();
+                            } else {
+                                openDrawer();
+                            }
                         }
                         return true;
                     }
@@ -755,12 +905,13 @@ public class MainActivity extends AppCompatActivity {
         }
         drawerAdapter.setApps(visibleDrawerApps);
 
-        // Load Favorites (Max 7)
+        // Load Favorites (respects customized max count)
+        int maxFavs = prefs.getHomeMaxFavorites();
         List<String> favoritePkgs = prefs.getFavorites();
         List<AppItem> favoriteApps = new ArrayList<>();
         for (String pkg : favoritePkgs) {
             AppItem app = appMap.get(pkg);
-            if (app != null && favoriteApps.size() < 7) {
+            if (app != null && favoriteApps.size() < maxFavs) {
                 favoriteApps.add(app);
             }
         }
@@ -794,7 +945,7 @@ public class MainActivity extends AppCompatActivity {
                             } else {
                                 boolean added = prefs.addFavorite(app.getPackageName());
                                 if (!added) {
-                                    Toast.makeText(this, "Maximum 7 favorites allowed", Toast.LENGTH_SHORT).show();
+                                    Toast.makeText(this, "Maximum " + prefs.getHomeMaxFavorites() + " favorites allowed", Toast.LENGTH_SHORT).show();
                                 }
                             }
                             loadApps();

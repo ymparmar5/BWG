@@ -109,6 +109,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.HomeCustomizationActivity"
+            android:exported="false"
+            android:label="Home Screen"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
             android:name=".ui.WhatsAppAutoReplyActivity"
             android:exported="false"
             android:label="WhatsApp Auto-Replier"

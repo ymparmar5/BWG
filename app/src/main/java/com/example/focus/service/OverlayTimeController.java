@@ -15,19 +15,23 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.example.focus.MainActivity;
+import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.ui.view.Brain3DView;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
 /**
- * Lightweight, draggable monochrome pill overlay displaying current clock time
- * and (when an app session timer is active) the remaining time on screen.
+ * Lightweight, draggable overlay shown at the top of the display:
+ * - Current clock time (+ remaining session countdown when an app timer is active)
+ * - Compact 3D Brain Shorts/Reels counter while Shorts/Reels are unblocked in YT/IG
  */
 public class OverlayTimeController {
 
@@ -37,6 +41,8 @@ public class OverlayTimeController {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SimpleDateFormat clockFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
+    private LinearLayout containerView;
+    private Brain3DView brainView;
     private TextView pillView;
     private WindowManager.LayoutParams layoutParams;
     private boolean isAttached = false;
@@ -46,7 +52,7 @@ public class OverlayTimeController {
         @Override
         public void run() {
             if (!isAttached) return;
-            updateText();
+            updateContent();
             handler.postDelayed(this, 1000L);
         }
     };
@@ -62,8 +68,28 @@ public class OverlayTimeController {
         refreshVisibility();
     }
 
+    public void onWatchedCountUpdated() {
+        handler.post(() -> {
+            if (isAttached && brainView != null) {
+                int count = DashboardStore.getInstance(appContext).getTotalShortsAndReelsWatchedToday();
+                brainView.setClipCount(count);
+            }
+            refreshVisibility();
+        });
+    }
+
     public void onScreenOff() {
         hide();
+    }
+
+    private boolean isUnblockedShortFeedApp(String pkg) {
+        if ("com.google.android.youtube".equals(pkg)) {
+            return !prefs.isBlockerEnabled() || !prefs.isBlockYouTubeShortsEnabled();
+        }
+        if ("com.instagram.android".equals(pkg)) {
+            return !prefs.isBlockerEnabled() || !prefs.isBlockInstagramReelsEnabled();
+        }
+        return false;
     }
 
     public void refreshVisibility() {
@@ -82,10 +108,12 @@ public class OverlayTimeController {
                 && !session.isUnlimited()
                 && AppSessionEngine.isSessionActive(session, foregroundPkg, now);
 
-        boolean showAlways = prefs.isDisplayClockOverlayEnabled() && !ownApp && !foregroundPkg.isEmpty();
-        if (hasTimedSession || showAlways) {
+        boolean showBrain = !ownApp && isUnblockedShortFeedApp(foregroundPkg) && prefs.isHomeShowBrain();
+        boolean showClock = prefs.isDisplayClockOverlayEnabled() && !ownApp && !foregroundPkg.isEmpty();
+
+        if (hasTimedSession || showClock || showBrain) {
             show();
-            updateText();
+            updateContent();
         } else {
             hide();
         }
@@ -109,6 +137,20 @@ public class OverlayTimeController {
             if (isAttached) return;
             try {
                 boolean dark = prefs.isDarkMode();
+                containerView = new LinearLayout(appContext);
+                containerView.setOrientation(LinearLayout.HORIZONTAL);
+                containerView.setGravity(Gravity.CENTER_VERTICAL);
+
+                // Small 3D Brain (shown when inside YT/IG with Shorts/Reels unblocked)
+                brainView = new Brain3DView(appContext);
+                brainView.setDarkMode(dark);
+                brainView.setClipCount(DashboardStore.getInstance(appContext).getTotalShortsAndReelsWatchedToday());
+                LinearLayout.LayoutParams brainLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+                brainLp.setMarginEnd(dp(6));
+                brainView.setLayoutParams(brainLp);
+                containerView.addView(brainView);
+
+                // Clock / Session Timer Pill
                 pillView = new TextView(appContext);
                 pillView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 pillView.setTextColor(dark ? Color.WHITE : 0xFF111111);
@@ -120,6 +162,7 @@ public class OverlayTimeController {
                 bg.setCornerRadius(dp(16));
                 bg.setStroke(dp(1), dark ? 0x66FFFFFF : 0x44000000);
                 pillView.setBackground(bg);
+                containerView.addView(pillView);
 
                 int overlayType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                         ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -136,9 +179,9 @@ public class OverlayTimeController {
                 );
                 layoutParams.gravity = Gravity.TOP | Gravity.END;
                 layoutParams.x = dp(12);
-                layoutParams.y = dp(40);
+                layoutParams.y = dp(38);
 
-                pillView.setOnTouchListener(new View.OnTouchListener() {
+                containerView.setOnTouchListener(new View.OnTouchListener() {
                     private int initialX;
                     private int initialY;
                     private float initialTouchX;
@@ -164,7 +207,7 @@ public class OverlayTimeController {
                                 layoutParams.x = Math.max(0, initialX - Math.round(dx));
                                 layoutParams.y = Math.max(0, initialY + Math.round(dy));
                                 if (isAttached) {
-                                    windowManager.updateViewLayout(pillView, layoutParams);
+                                    windowManager.updateViewLayout(containerView, layoutParams);
                                 }
                                 return true;
                             case MotionEvent.ACTION_UP:
@@ -179,9 +222,9 @@ public class OverlayTimeController {
                     }
                 });
 
-                windowManager.addView(pillView, layoutParams);
+                windowManager.addView(containerView, layoutParams);
                 isAttached = true;
-                updateText();
+                updateContent();
                 handler.removeCallbacks(tickRunnable);
                 handler.postDelayed(tickRunnable, 1000L);
             } catch (Exception ignored) {
@@ -190,28 +233,51 @@ public class OverlayTimeController {
         });
     }
 
-    private void updateText() {
-        if (pillView == null || !isAttached) return;
+    private void updateContent() {
+        if (!isAttached || containerView == null) return;
         long now = System.currentTimeMillis();
-        String clock = clockFormat.format(new Date(now));
+
+        boolean showBrain = isUnblockedShortFeedApp(foregroundPkg) && prefs.isHomeShowBrain();
+        if (brainView != null) {
+            brainView.setVisibility(showBrain ? View.VISIBLE : View.GONE);
+            if (showBrain) {
+                brainView.setDarkMode(prefs.isDarkMode());
+                brainView.setClipCount(DashboardStore.getInstance(appContext).getTotalShortsAndReelsWatchedToday());
+            }
+        }
+
         AppSessionEngine.AppSession session = prefs.getActiveAppSession();
-        if (session != null && !session.isUnlimited() && AppSessionEngine.isSessionActive(session, foregroundPkg, now)) {
-            String rem = AppSessionEngine.formatRemaining(AppSessionEngine.getRemainingMs(session, now));
-            pillView.setText(clock + "  ·  " + rem);
-        } else {
-            pillView.setText(clock);
+        boolean hasTimedSession = session != null && !session.isUnlimited()
+                && AppSessionEngine.isSessionActive(session, foregroundPkg, now);
+        boolean showClock = prefs.isDisplayClockOverlayEnabled();
+
+        if (pillView != null) {
+            if (hasTimedSession || showClock) {
+                pillView.setVisibility(View.VISIBLE);
+                String clock = clockFormat.format(new Date(now));
+                if (hasTimedSession) {
+                    String rem = AppSessionEngine.formatRemaining(AppSessionEngine.getRemainingMs(session, now));
+                    pillView.setText(clock + "  ·  " + rem);
+                } else {
+                    pillView.setText(clock);
+                }
+            } else {
+                pillView.setVisibility(View.GONE);
+            }
         }
     }
 
     public void hide() {
         handler.post(() -> {
             handler.removeCallbacks(tickRunnable);
-            if (isAttached && pillView != null && windowManager != null) {
+            if (isAttached && containerView != null && windowManager != null) {
                 try {
-                    windowManager.removeView(pillView);
+                    windowManager.removeView(containerView);
                 } catch (Exception ignored) {}
             }
             isAttached = false;
+            containerView = null;
+            brainView = null;
             pillView = null;
         });
     }

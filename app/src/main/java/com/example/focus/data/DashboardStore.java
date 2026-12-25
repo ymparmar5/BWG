@@ -19,9 +19,10 @@ import java.util.Map;
 public class DashboardStore extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "focus_dashboard.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     private static final String TABLE_BLOCKED = "blocked_counters";
+    private static final String TABLE_WATCHED = "watched_counters";
     private static final String COL_DAY_KEY = "day_key";
     private static final String COL_TARGET = "target";
     private static final String COL_COUNT = "count";
@@ -36,6 +37,9 @@ public class DashboardStore extends SQLiteOpenHelper {
     public static final String TARGET_YT_SHORTS = "yt_shorts";
     public static final String TARGET_IG_REELS = "ig_reels";
     public static final String TARGET_WA_STATUS = "wa_status";
+
+    public static final String TARGET_YT_SHORTS_WATCHED = "yt_shorts_watched";
+    public static final String TARGET_IG_REELS_WATCHED = "ig_reels_watched";
 
     private static volatile DashboardStore instance;
 
@@ -70,13 +74,25 @@ public class DashboardStore extends SQLiteOpenHelper {
                 + COL_DURATION_MS + " INTEGER NOT NULL, "
                 + COL_CREATED_AT + " INTEGER NOT NULL)");
 
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_WATCHED + " ("
+                + COL_DAY_KEY + " TEXT NOT NULL, "
+                + COL_TARGET + " TEXT NOT NULL, "
+                + COL_COUNT + " INTEGER NOT NULL DEFAULT 0, "
+                + "PRIMARY KEY (" + COL_DAY_KEY + ", " + COL_TARGET + "))");
+
         db.execSQL("CREATE INDEX idx_task_history_day ON " + TABLE_TASK_HISTORY
                 + " (" + COL_DAY_KEY + ")");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Future migrations go here without dropping user counters.
+        if (oldVersion < 2) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_WATCHED + " ("
+                    + COL_DAY_KEY + " TEXT NOT NULL, "
+                    + COL_TARGET + " TEXT NOT NULL, "
+                    + COL_COUNT + " INTEGER NOT NULL DEFAULT 0, "
+                    + "PRIMARY KEY (" + COL_DAY_KEY + ", " + COL_TARGET + "))");
+        }
     }
 
     public static String formatDayKey(long timestampMs) {
@@ -108,6 +124,52 @@ public class DashboardStore extends SQLiteOpenHelper {
 
     public int getBlockedCountToday(String target) {
         return getBlockedCountForDay(target, formatDayKey(System.currentTimeMillis()));
+    }
+
+    public void incrementWatchedCount(String target) {
+        incrementWatchedCount(target, System.currentTimeMillis());
+    }
+
+    public synchronized void incrementWatchedCount(String target, long timestampMs) {
+        if (target == null || target.isEmpty()) return;
+        String dayKey = formatDayKey(timestampMs);
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("INSERT OR IGNORE INTO " + TABLE_WATCHED
+                            + " (" + COL_DAY_KEY + ", " + COL_TARGET + ", " + COL_COUNT + ") VALUES (?, ?, 0)",
+                    new Object[]{dayKey, target});
+            db.execSQL("UPDATE " + TABLE_WATCHED
+                            + " SET " + COL_COUNT + " = " + COL_COUNT + " + 1"
+                            + " WHERE " + COL_DAY_KEY + " = ? AND " + COL_TARGET + " = ?",
+                    new Object[]{dayKey, target});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public int getWatchedCountToday(String target) {
+        return getWatchedCountForDay(target, formatDayKey(System.currentTimeMillis()));
+    }
+
+    public int getWatchedCountForDay(String target, String dayKey) {
+        if (target == null || dayKey == null) return 0;
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT " + COL_COUNT + " FROM " + TABLE_WATCHED
+                        + " WHERE " + COL_DAY_KEY + " = ? AND " + COL_TARGET + " = ?",
+                new String[]{dayKey, target});
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public int getTotalShortsAndReelsWatchedToday() {
+        return getWatchedCountToday(TARGET_YT_SHORTS_WATCHED)
+                + getWatchedCountToday(TARGET_IG_REELS_WATCHED);
     }
 
     public int getBlockedCountForDay(String target, String dayKey) {

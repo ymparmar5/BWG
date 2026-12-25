@@ -1,14 +1,18 @@
 package com.example.focus.ui;
 
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.focus.R;
+import com.example.focus.data.FocusPreferences;
 import com.example.focus.model.AppItem;
 
 import java.util.ArrayList;
@@ -24,6 +28,9 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
     private final List<AppItem> favorites = new ArrayList<>();
     private final OnFavoriteClickListener listener;
     private boolean isDarkMode = true;
+    private int alignment = FocusPreferences.ALIGN_LEFT;
+    private int textSizeSp = 22;
+    private int verticalPaddingDp = 10;
 
     public FavoritesAdapter(OnFavoriteClickListener listener) {
         this.listener = listener;
@@ -31,6 +38,13 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
 
     public void setDarkMode(boolean darkMode) {
         this.isDarkMode = darkMode;
+        notifyDataSetChanged();
+    }
+
+    public void setStyle(int alignment, int textSizeSp, int verticalPaddingDp) {
+        this.alignment = alignment;
+        this.textSizeSp = textSizeSp;
+        this.verticalPaddingDp = verticalPaddingDp;
         notifyDataSetChanged();
     }
 
@@ -52,12 +66,31 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         AppItem app = favorites.get(position);
-        holder.favoriteLabel.setText(app.getDisplayLabel());
-        holder.favoriteLabel.setTextColor(isDarkMode ? 0xFFFFFFFF : 0xFF111111);
-        holder.itemView.setOnClickListener(v -> {
+        TextView tv = holder.favoriteLabel;
+        float density = tv.getResources().getDisplayMetrics().density;
+
+        tv.setText(app.getDisplayLabel());
+        tv.setTextColor(isDarkMode ? 0xFFFFFFFF : 0xFF111111);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp);
+
+        int padV = Math.round(verticalPaddingDp * density);
+        int padH = Math.round(12 * density);
+        tv.setPadding(padH, padV, padH, padV);
+
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) tv.getLayoutParams();
+        if (alignment == FocusPreferences.ALIGN_CENTER) {
+            lp.gravity = Gravity.CENTER_HORIZONTAL;
+        } else if (alignment == FocusPreferences.ALIGN_RIGHT) {
+            lp.gravity = Gravity.END;
+        } else {
+            lp.gravity = Gravity.START;
+        }
+        tv.setLayoutParams(lp);
+
+        tv.setOnClickListener(v -> {
             if (listener != null) listener.onFavoriteClick(app);
         });
-        holder.itemView.setOnLongClickListener(v -> {
+        tv.setOnLongClickListener(v -> {
             if (listener != null) listener.onFavoriteLongClick(app);
             return true;
         });
@@ -77,4 +110,3 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
         }
     }
 }
-

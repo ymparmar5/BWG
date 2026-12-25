@@ -43,6 +43,7 @@ import com.example.focus.ui.BlockProfileActivity;
 import com.example.focus.ui.BlockedInterceptActivity;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.HomeCustomizationActivity;
 import com.example.focus.ui.JournalNotesActivity;
 import com.example.focus.ui.NotificationBlockActivity;
 import com.example.focus.ui.WeeklyReportActivity;
@@ -189,6 +190,8 @@ public class SettingsActivity extends AppCompatActivity {
         switchAutoLaunch.setChecked(prefs.isAutoLaunchSingle());
         switchAutoLaunch.setOnCheckedChangeListener((btn, isChecked) -> prefs.setAutoLaunchSingle(isChecked));
 
+        findViewById(R.id.btn_open_home_customization).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, HomeCustomizationActivity.class)));
         findViewById(R.id.btn_manage_favorites).setOnClickListener(v -> showManageFavoritesDialog());
         findViewById(R.id.btn_manage_hidden).setOnClickListener(v -> showManageHiddenAppsDialog());
         findViewById(R.id.btn_manage_renamed).setOnClickListener(v -> showManageRenamedAppsDialog());
@@ -736,8 +739,9 @@ public class SettingsActivity extends AppCompatActivity {
             checked[i] = favs.contains(app.getPackageName());
         }
 
+        int maxFavs = prefs.getHomeMaxFavorites();
         new AlertDialog.Builder(this, getDialogTheme())
-                .setTitle("Manage Favorites (Max 7)")
+                .setTitle("Manage Favorites (Max " + maxFavs + ")")
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
                     checked[which] = isChecked;
                 })
@@ -746,11 +750,11 @@ public class SettingsActivity extends AppCompatActivity {
                     for (int i = 0; i < installedApps.size(); i++) {
                         if (checked[i]) {
                             newFavs.add(installedApps.get(i).getPackageName());
-                            if (newFavs.size() == 7) break;
+                            if (newFavs.size() == maxFavs) break;
                         }
                     }
                     prefs.setFavorites(newFavs);
-                    Toast.makeText(this, "Favorites updated (" + newFavs.size() + "/7)", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Favorites updated (" + newFavs.size() + "/" + maxFavs + ")", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

@@ -151,6 +151,13 @@ public class MenuActivity extends AppCompatActivity {
                 () -> startActivity(new Intent(this, DashboardActivity.class))
         ));
         containerSystem.addView(createMenuRow(
+                R.drawable.ic_bw_menu,
+                "Customize Home Screen",
+                "Alignment, clock, mantra, brain meter & gestures",
+                "Style",
+                () -> startActivity(new Intent(this, HomeCustomizationActivity.class))
+        ));
+        containerSystem.addView(createMenuRow(
                 R.drawable.ic_bw_settings,
                 "Settings & Permissions",
                 "Default launcher, Accessibility, theme & DND",
