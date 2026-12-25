@@ -62,6 +62,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                 isScreenOn = false;
                 continuousSessionStartTime = 0;
                 cancelSessionExpiryTimer();
+                AppSessionEngine.pauseActiveSession(prefs, System.currentTimeMillis());
                 if (overlayTimeController != null) overlayTimeController.onScreenOff();
             } else if (Intent.ACTION_SCREEN_ON.equals(action) || Intent.ACTION_USER_PRESENT.equals(action)) {
                 isScreenOn = true;
@@ -140,6 +141,7 @@ public class FocusAccessibilityService extends AccessibilityService {
             shortsReelCounter.onLeftApp(currentForegroundPkg);
             currentForegroundPkg = packageName;
             cancelSessionExpiryTimer();
+            AppSessionEngine.pauseActiveSession(prefs, System.currentTimeMillis());
             if (overlayTimeController != null) {
                 overlayTimeController.onForegroundPackageChanged(packageName);
             }
@@ -179,6 +181,7 @@ public class FocusAccessibilityService extends AccessibilityService {
         if (AppSessionEngine.isPaymentOrBankingApp(packageName)) {
             currentForegroundPkg = packageName;
             cancelSessionExpiryTimer();
+            AppSessionEngine.pauseActiveSession(prefs, System.currentTimeMillis());
             if (overlayTimeController != null) {
                 overlayTimeController.hide();
             }
@@ -337,16 +340,26 @@ public class FocusAccessibilityService extends AccessibilityService {
                 return;
             }
 
-            // Track foreground app for floating time display + active session timer / mindful delay
+            // Track foreground app for floating time display + foreground-only session timer / mindful delay
             currentForegroundPkg = packageName;
             if (!AppSessionEngine.isExemptFromAccessibilityPrompt(this, packageName)) {
                 long wallNow = System.currentTimeMillis();
                 AppSessionEngine.AppSession activeSession = prefs.getActiveAppSession();
 
+                // Pause any DIFFERENT app's session immediately when switching away
+                if (activeSession != null && activeSession.isRunning()
+                        && !packageName.equals(activeSession.packageName)) {
+                    AppSessionEngine.pauseActiveSession(prefs, wallNow);
+                    activeSession = prefs.getActiveAppSession();
+                }
+
                 if (AppSessionEngine.isSessionExpired(activeSession, packageName, wallNow)) {
                     enforceSessionExpired(packageName, activeSession);
                     return;
                 } else if (AppSessionEngine.isSessionActive(activeSession, packageName, wallNow)) {
+                    // Resume timer only while this exact app is in the foreground on screen
+                    AppSessionEngine.resumeActiveSessionIfMatches(prefs, packageName, wallNow);
+                    activeSession = prefs.getActiveAppSession();
                     scheduleSessionExpiryTimer(packageName, activeSession);
                 } else {
                     int delaySec = prefs.getMindfulDelaySeconds(packageName);
@@ -362,6 +375,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                 }
             } else {
                 cancelSessionExpiryTimer();
+                AppSessionEngine.pauseActiveSession(prefs, System.currentTimeMillis());
             }
 
             if (overlayTimeController != null) {
@@ -624,7 +638,8 @@ public class FocusAccessibilityService extends AccessibilityService {
         if (AppSessionEngine.isSessionExpired(session, packageName, wallNow)) {
             enforceSessionExpired(packageName, session);
         } else if (AppSessionEngine.isSessionActive(session, packageName, wallNow)) {
-            scheduleSessionExpiryTimer(packageName, session);
+            AppSessionEngine.resumeActiveSessionIfMatches(prefs, packageName, wallNow);
+            scheduleSessionExpiryTimer(packageName, prefs.getActiveAppSession());
         }
     }
 

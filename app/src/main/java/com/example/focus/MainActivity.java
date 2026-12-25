@@ -159,10 +159,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Clear any unlimited pass-through approval once back on Home
+        // Pause any running timed session (time only counts in foreground on screen),
+        // and clear any unlimited pass-through approval once back on Home.
         AppSessionEngine.AppSession cur = prefs.getActiveAppSession();
         if (cur != null && cur.isUnlimited()) {
             AppSessionEngine.clearSession(prefs);
+        } else if (cur != null && cur.isRunning()) {
+            AppSessionEngine.pauseActiveSession(prefs, System.currentTimeMillis());
         }
         applyCurrentTheme();
         loadApps();
@@ -233,9 +236,9 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 textActiveSessionHome.setOnClickListener(null);
                 AppSessionEngine.AppSession session = prefs.getActiveAppSession();
-                if (session != null && !session.isUnlimited() && now < session.expiresAtWallMs) {
+                if (session != null && !session.isUnlimited() && AppSessionEngine.isSessionActive(session, session.packageName, now)) {
                     String rem = AppSessionEngine.formatRemaining(AppSessionEngine.getRemainingMs(session, now));
-                    textActiveSessionHome.setText(session.appLabel + "  ·  " + rem + " left");
+                    textActiveSessionHome.setText(session.appLabel + "  ·  " + rem + " left (paused)");
                     textActiveSessionHome.setVisibility(View.VISIBLE);
                 } else {
                     textActiveSessionHome.setVisibility(View.GONE);

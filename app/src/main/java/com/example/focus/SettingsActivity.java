@@ -186,15 +186,17 @@ public class SettingsActivity extends AppCompatActivity {
         statusBattery = findViewById(R.id.status_perm_battery);
 
         findViewById(R.id.btn_perm_launcher).setOnClickListener(v -> requestDefaultLauncher());
-        findViewById(R.id.btn_perm_accessibility).setOnClickListener(v ->
-                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        findViewById(R.id.btn_perm_accessibility).setOnClickListener(v -> openAccessibilitySettingsExact());
         findViewById(R.id.btn_perm_overlay).setOnClickListener(v -> requestOverlayPermission());
-        findViewById(R.id.btn_perm_usage).setOnClickListener(v ->
-                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
-        findViewById(R.id.btn_perm_notif).setOnClickListener(v ->
-                NotificationHelper.openNotificationListenerSettings(this));
-        findViewById(R.id.btn_perm_dnd).setOnClickListener(v ->
-                AutomationManager.openDndSettings(this));
+        findViewById(R.id.btn_perm_usage).setOnClickListener(v -> openUsageAccessSettingsExact());
+        findViewById(R.id.btn_perm_notif).setOnClickListener(v -> {
+            Toast.makeText(this, "Turn ON 'Focus' under Notification access", Toast.LENGTH_LONG).show();
+            NotificationHelper.openNotificationListenerSettings(this);
+        });
+        findViewById(R.id.btn_perm_dnd).setOnClickListener(v -> {
+            Toast.makeText(this, "Find 'Focus' → Allow Do Not Disturb access", Toast.LENGTH_LONG).show();
+            AutomationManager.openDndSettings(this);
+        });
         findViewById(R.id.btn_perm_battery).setOnClickListener(v -> requestIgnoreBatteryOptimization());
 
         // 2. Home Screen & Appearance
@@ -737,6 +739,37 @@ public class SettingsActivity extends AppCompatActivity {
         Intent intent = new Intent(Settings.ACTION_HOME_SETTINGS);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(intent);
+    }
+
+    private void openAccessibilitySettingsExact() {
+        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        try {
+            String component = getPackageName() + "/" + FocusAccessibilityService.class.getName();
+            Bundle bundle = new Bundle();
+            bundle.putString(":settings:fragment_args_key", component);
+            intent.putExtra(":settings:fragment_args_key", component);
+            intent.putExtra(":settings:show_fragment_args", bundle);
+        } catch (Exception ignored) {}
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Toast.makeText(this, "Accessibility → Downloaded/Installed apps → Focus → Turn ON", Toast.LENGTH_LONG).show();
+        startActivity(intent);
+    }
+
+    private void openUsageAccessSettingsExact() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                Intent exact = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS,
+                        Uri.parse("package:" + getPackageName()));
+                exact.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                Toast.makeText(this, "Turn ON 'Permit usage access' for Focus", Toast.LENGTH_LONG).show();
+                startActivity(exact);
+                return;
+            } catch (Exception ignored) {}
+        }
+        Intent fallback = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Toast.makeText(this, "Find 'Focus' → Turn ON Usage access", Toast.LENGTH_LONG).show();
+        startActivity(fallback);
     }
 
     private boolean hasOverlayPermission() {

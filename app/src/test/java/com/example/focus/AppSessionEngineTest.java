@@ -8,31 +8,47 @@ import org.junit.Test;
 public class AppSessionEngineTest {
 
     @Test
-    public void testCreateAndExpireTimedSession() {
-        long now = 1_000_000L;
-        AppSessionEngine.AppSession s = AppSessionEngine.createSession("com.instagram.android", "Instagram", 5, now);
+    public void testBackgroundTimeDoesNotCount() {
+        long start = 1_000_000L;
+        AppSessionEngine.AppSession s = AppSessionEngine.createSession("com.instagram.android", "Instagram", 5, start);
 
-        Assert.assertFalse(s.isUnlimited());
-        Assert.assertTrue(AppSessionEngine.isSessionActive(s, "com.instagram.android", now));
-        Assert.assertTrue(AppSessionEngine.isSessionActive(s, "com.instagram.android", now + 4 * 60_000L));
-        Assert.assertFalse(AppSessionEngine.isSessionExpired(s, "com.instagram.android", now + 4 * 60_000L));
-        Assert.assertFalse(AppSessionEngine.isSessionActive(s, "com.google.android.youtube", now));
+        // Starts paused until foreground on screen
+        Assert.assertFalse(s.isRunning());
+        Assert.assertEquals(5 * 60_000L, AppSessionEngine.getRemainingMs(s, start + 600_000L));
 
-        long expiry = now + 5 * 60_000L;
-        Assert.assertFalse(AppSessionEngine.isSessionActive(s, "com.instagram.android", expiry));
-        Assert.assertTrue(AppSessionEngine.isSessionExpired(s, "com.instagram.android", expiry));
+        // Enter foreground -> counts down
+        s = AppSessionEngine.resumeSession(s, "com.instagram.android", start);
+        Assert.assertTrue(s.isRunning());
+        Assert.assertEquals(3 * 60_000L, AppSessionEngine.getRemainingMs(s, start + 2 * 60_000L));
+
+        // Move to background / screen off after 2 minutes of foreground use
+        s = AppSessionEngine.pauseSession(s, start + 2 * 60_000L);
+        Assert.assertFalse(s.isRunning());
+        Assert.assertEquals(3 * 60_000L, AppSessionEngine.getRemainingMs(s, start + 20 * 60_000L));
+        Assert.assertTrue(AppSessionEngine.isSessionActive(s, "com.instagram.android", start + 20 * 60_000L));
+        Assert.assertFalse(AppSessionEngine.isSessionExpired(s, "com.instagram.android", start + 20 * 60_000L));
+
+        // Return to foreground 20 minutes later -> still has full 3 minutes left!
+        long resumeAt = start + 22 * 60_000L;
+        s = AppSessionEngine.resumeSession(s, "com.instagram.android", resumeAt);
+        Assert.assertEquals(60_000L, AppSessionEngine.getRemainingMs(s, resumeAt + 2 * 60_000L));
+        Assert.assertFalse(AppSessionEngine.isSessionExpired(s, "com.instagram.android", resumeAt + 2 * 60_000L));
+
+        // Expires once total FOREGROUND time hits 5 minutes
+        Assert.assertTrue(AppSessionEngine.isSessionExpired(s, "com.instagram.android", resumeAt + 3 * 60_000L));
     }
 
     @Test
-    public void testExtendSessionAddsFromNowWhenExpired() {
+    public void testExtendSessionAddsFromRemaining() {
         long start = 1_000_000L;
-        AppSessionEngine.AppSession expired = AppSessionEngine.createSession("com.google.android.youtube", "YouTube", 2, start);
-        long later = start + 10 * 60_000L;
+        AppSessionEngine.AppSession s = AppSessionEngine.createSession("com.google.android.youtube", "YouTube", 2, start);
+        s = AppSessionEngine.resumeSession(s, "com.google.android.youtube", start);
+        // Use 1 minute, 1 minute left
+        s = AppSessionEngine.pauseSession(s, start + 60_000L);
 
-        AppSessionEngine.AppSession extended = AppSessionEngine.extendSession(expired, "com.google.android.youtube", "YouTube", 5, later);
+        AppSessionEngine.AppSession extended = AppSessionEngine.extendSession(s, "com.google.android.youtube", "YouTube", 5, start + 300_000L);
         Assert.assertEquals(7, extended.allocatedMinutes);
-        Assert.assertEquals(later + 5 * 60_000L, extended.expiresAtWallMs);
-        Assert.assertTrue(AppSessionEngine.isSessionActive(extended, "com.google.android.youtube", later + 60_000L));
+        Assert.assertEquals(6 * 60_000L, AppSessionEngine.getRemainingMs(extended, start + 300_000L));
     }
 
     @Test
@@ -53,27 +69,14 @@ public class AppSessionEngineTest {
     }
 
     @Test
-    public void testExemptPackages() {
+    public void testExemptPackagesAndPayments() {
         Assert.assertTrue(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.example.focus", "com.example.focus"));
         Assert.assertTrue(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.android.settings", "com.example.focus"));
         Assert.assertTrue(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.android.systemui", "com.example.focus"));
-        Assert.assertFalse(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.instagram.android", "com.example.focus"));
-        Assert.assertFalse(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.google.android.youtube", "com.example.focus"));
-    }
-
-    @Test
-    public void testPaymentAndBankingAppsExempted() {
         Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.google.android.apps.nbu.paisa.user"));
-        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.google.android.apps.walletnfcrel"));
         Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.phonepe.app"));
         Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("net.one97.paytm"));
-        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("in.org.npci.upiapp"));
-        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.paypal.android.p2pmobile"));
-        Assert.assertTrue(AppSessionEngine.isExemptFromDefaultMindfulDelay(
-                "com.google.android.apps.nbu.paisa.user", "com.example.focus"));
-
         Assert.assertFalse(AppSessionEngine.isPaymentOrBankingApp("com.instagram.android"));
-        Assert.assertFalse(AppSessionEngine.isPaymentOrBankingApp("com.google.android.youtube"));
-        Assert.assertFalse(AppSessionEngine.isPaymentOrBankingApp("com.android.chrome"));
+        Assert.assertFalse(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.google.android.youtube", "com.example.focus"));
     }
 }

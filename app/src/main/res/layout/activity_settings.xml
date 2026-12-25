@@ -55,6 +55,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Apps → Default apps → Home app → Focus"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -78,6 +85,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Accessibility → Downloaded apps / Installed apps → Focus → Allow"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -101,6 +115,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Apps → Special app access → Display over other apps → Focus → Allow"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -124,6 +145,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Apps → Special app access → Usage access → Focus → Allow"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -147,6 +175,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Apps → Special app access → Notification access → Focus → Allow"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -170,6 +205,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Apps → Special app access → Do Not Disturb access → Focus → Allow"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -193,6 +235,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Apps → Focus → Battery → Unrestricted"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <View
@@ -479,6 +528,13 @@
                 android:text="Checking..."
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Path: Settings → Network &amp; internet → Private DNS → Private DNS provider hostname"
+                android:textColor="@color/gray_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <TextView

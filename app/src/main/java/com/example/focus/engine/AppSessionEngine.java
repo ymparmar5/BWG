@@ -18,22 +18,29 @@ public class AppSessionEngine {
         public final String appLabel;
         public final int allocatedMinutes;
         public final long startedAtWallMs;
-        public final long expiresAtWallMs; // 0 means approved without time limit
+        public final long remainingMs;         // Remaining foreground time in ms
+        public final long activeSinceWallMs;   // > 0 when actively ticking in foreground; 0 when paused
 
         public AppSession(String packageName,
                           String appLabel,
                           int allocatedMinutes,
                           long startedAtWallMs,
-                          long expiresAtWallMs) {
+                          long remainingMs,
+                          long activeSinceWallMs) {
             this.packageName = packageName != null ? packageName : "";
             this.appLabel = appLabel != null ? appLabel : this.packageName;
             this.allocatedMinutes = Math.max(0, allocatedMinutes);
             this.startedAtWallMs = startedAtWallMs;
-            this.expiresAtWallMs = expiresAtWallMs;
+            this.remainingMs = Math.max(0L, remainingMs);
+            this.activeSinceWallMs = Math.max(0L, activeSinceWallMs);
         }
 
         public boolean isUnlimited() {
-            return allocatedMinutes == 0 && expiresAtWallMs == 0L;
+            return allocatedMinutes == 0;
+        }
+
+        public boolean isRunning() {
+            return !isUnlimited() && activeSinceWallMs > 0L;
         }
 
         public JSONObject toJsonObject() throws JSONException {
@@ -42,7 +49,8 @@ public class AppSessionEngine {
             obj.put("appLabel", appLabel);
             obj.put("allocatedMinutes", allocatedMinutes);
             obj.put("startedAtWallMs", startedAtWallMs);
-            obj.put("expiresAtWallMs", expiresAtWallMs);
+            obj.put("remainingMs", remainingMs);
+            obj.put("activeSinceWallMs", activeSinceWallMs);
             return obj;
         }
 
@@ -50,34 +58,94 @@ public class AppSessionEngine {
             if (obj == null) return null;
             String pkg = obj.optString("packageName", "");
             if (pkg.isEmpty()) return null;
+            int allocated = obj.optInt("allocatedMinutes", 0);
+            long started = obj.optLong("startedAtWallMs", 0L);
+
+            if (obj.has("remainingMs")) {
+                return new AppSession(
+                        pkg,
+                        obj.optString("appLabel", pkg),
+                        allocated,
+                        started,
+                        obj.optLong("remainingMs", 0L),
+                        obj.optLong("activeSinceWallMs", 0L)
+                );
+            }
+
+            // Backward compatibility with legacy wall-clock sessions
+            long legacyExpires = obj.optLong("expiresAtWallMs", 0L);
+            long rem = allocated == 0 ? 0L : Math.max(0L, legacyExpires - System.currentTimeMillis());
             return new AppSession(
                     pkg,
                     obj.optString("appLabel", pkg),
-                    obj.optInt("allocatedMinutes", 0),
-                    obj.optLong("startedAtWallMs", 0L),
-                    obj.optLong("expiresAtWallMs", 0L)
+                    allocated,
+                    started,
+                    rem,
+                    0L
             );
         }
     }
 
+    /**
+     * Creates a new session in paused state; it starts ticking as soon as the target app
+     * enters the foreground on screen (so switching away or locking the screen freezes it).
+     */
     public static AppSession createSession(String packageName, String appLabel, int minutes, long nowMs) {
         if (minutes <= 0) {
-            return new AppSession(packageName, appLabel, 0, nowMs, 0L);
+            return new AppSession(packageName, appLabel, 0, nowMs, 0L, 0L);
         }
-        long expiresAt = nowMs + (minutes * 60_000L);
-        return new AppSession(packageName, appLabel, minutes, nowMs, expiresAt);
+        long totalMs = minutes * 60_000L;
+        return new AppSession(packageName, appLabel, minutes, nowMs, totalMs, 0L);
+    }
+
+    public static AppSession resumeSession(AppSession session, String packageName, long nowMs) {
+        if (session == null || packageName == null || !packageName.equals(session.packageName)) {
+            return session;
+        }
+        if (session.isUnlimited() || session.activeSinceWallMs > 0L) {
+            return session;
+        }
+        if (session.remainingMs <= 0L) {
+            return session;
+        }
+        return new AppSession(
+                session.packageName,
+                session.appLabel,
+                session.allocatedMinutes,
+                session.startedAtWallMs > 0L ? session.startedAtWallMs : nowMs,
+                session.remainingMs,
+                nowMs
+        );
+    }
+
+    public static AppSession pauseSession(AppSession session, long nowMs) {
+        if (session == null || session.isUnlimited() || session.activeSinceWallMs <= 0L) {
+            return session;
+        }
+        long elapsed = Math.max(0L, nowMs - session.activeSinceWallMs);
+        long nextRemaining = Math.max(0L, session.remainingMs - elapsed);
+        return new AppSession(
+                session.packageName,
+                session.appLabel,
+                session.allocatedMinutes,
+                session.startedAtWallMs,
+                nextRemaining,
+                0L
+        );
     }
 
     public static AppSession extendSession(AppSession existing, String packageName, String appLabel, int addMinutes, long nowMs) {
         int safeAdd = Math.max(1, addMinutes);
+        long addMs = safeAdd * 60_000L;
         if (existing != null && packageName != null && packageName.equals(existing.packageName)) {
-            long baseMs = Math.max(nowMs, existing.expiresAtWallMs);
+            long currentRem = existing.isUnlimited() ? 0L : getRemainingMs(existing, nowMs);
             return new AppSession(
                     packageName,
                     appLabel != null ? appLabel : existing.appLabel,
                     existing.allocatedMinutes + safeAdd,
                     existing.startedAtWallMs > 0L ? existing.startedAtWallMs : nowMs,
-                    baseMs + (safeAdd * 60_000L)
+                    currentRem + addMs,
+                    0L
             );
         }
         return createSession(packageName, appLabel, safeAdd, nowMs);
@@ -90,7 +158,7 @@ public class AppSessionEngine {
         if (session.isUnlimited()) {
             return true;
         }
-        return nowMs < session.expiresAtWallMs;
+        return getRemainingMs(session, nowMs) > 0L;
     }
 
     public static boolean isSessionExpired(AppSession session, String packageName, long nowMs) {
@@ -100,14 +168,18 @@ public class AppSessionEngine {
         if (session.isUnlimited()) {
             return false;
         }
-        return session.expiresAtWallMs > 0L && nowMs >= session.expiresAtWallMs;
+        return getRemainingMs(session, nowMs) <= 0L;
     }
 
     public static long getRemainingMs(AppSession session, long nowMs) {
         if (session == null || session.isUnlimited()) {
             return -1L;
         }
-        return Math.max(0L, session.expiresAtWallMs - nowMs);
+        if (session.activeSinceWallMs <= 0L) {
+            return Math.max(0L, session.remainingMs);
+        }
+        long elapsed = Math.max(0L, nowMs - session.activeSinceWallMs);
+        return Math.max(0L, session.remainingMs - elapsed);
     }
 
     public static String formatRemaining(long remainingMs) {
@@ -125,6 +197,22 @@ public class AppSessionEngine {
     public static void startSession(FocusPreferences prefs, String packageName, String appLabel, int minutes, long nowMs) {
         if (prefs == null || packageName == null || packageName.isEmpty()) return;
         prefs.setActiveAppSession(createSession(packageName, appLabel, minutes, nowMs));
+    }
+
+    public static void pauseActiveSession(FocusPreferences prefs, long nowMs) {
+        if (prefs == null) return;
+        AppSession cur = prefs.getActiveAppSession();
+        if (cur != null && cur.isRunning()) {
+            prefs.setActiveAppSession(pauseSession(cur, nowMs));
+        }
+    }
+
+    public static void resumeActiveSessionIfMatches(FocusPreferences prefs, String packageName, long nowMs) {
+        if (prefs == null || packageName == null) return;
+        AppSession cur = prefs.getActiveAppSession();
+        if (cur != null && packageName.equals(cur.packageName) && !cur.isUnlimited() && !cur.isRunning()) {
+            prefs.setActiveAppSession(resumeSession(cur, packageName, nowMs));
+        }
     }
 
     public static AppSession extendActiveSession(FocusPreferences prefs, String packageName, String appLabel, int addMinutes, long nowMs) {
@@ -150,7 +238,6 @@ public class AppSessionEngine {
         if (packageName == null || packageName.trim().isEmpty()) return false;
         String lower = packageName.toLowerCase(Locale.US);
 
-        // Explicit well-known payment & UPI packages
         if (lower.equals("com.google.android.apps.nbu.paisa.user")   // Google Pay (India)
                 || lower.equals("com.google.android.apps.walletnfcrel") // Google Wallet / GPay
                 || lower.equals("com.phonepe.app")
@@ -178,7 +265,6 @@ public class AppSessionEngine {
             return true;
         }
 
-        // Safe package-segment heuristics for other UPI / banking apps
         return lower.contains(".paisa")
                 || lower.contains(".upi")
                 || lower.contains(".paytm")
@@ -220,7 +306,6 @@ public class AppSessionEngine {
         if (isExemptFromDefaultMindfulDelay(packageName, context.getPackageName())) {
             return true;
         }
-        // Check default input method (keyboard)
         try {
             String ime = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
             if (ime != null && ime.startsWith(packageName + "/")) {
@@ -228,7 +313,6 @@ public class AppSessionEngine {
             }
         } catch (Exception ignored) {}
 
-        // Only prompt for launchable user apps, never transient system dialogs/services
         try {
             Intent launch = context.getPackageManager().getLaunchIntentForPackage(packageName);
             if (launch == null) {

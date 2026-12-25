@@ -47,6 +47,16 @@ public class NotificationHelper {
     }
 
     public static void openNotificationListenerSettings(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                Intent detail = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS);
+                detail.putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        new ComponentName(context, com.example.focus.service.FocusNotificationListenerService.class).flattenToString());
+                detail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(detail);
+                return;
+            } catch (Exception ignored) {}
+        }
         Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
