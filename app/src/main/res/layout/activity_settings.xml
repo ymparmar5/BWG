@@ -278,6 +278,17 @@
             android:background="?android:attr/selectableItemBackground" />
 
         <TextView
+            android:id="@+id/btn_open_dashboard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Dashboard (Unlocks, Apps &amp; Charts)"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <TextView
             android:id="@+id/btn_view_screentime_report"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -320,7 +331,7 @@
             android:id="@+id/switch_block_yt"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Block YouTube Shorts"
+            android:text="Close YouTube Shorts"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="16sp"
             android:paddingTop="10dp"
@@ -330,7 +341,7 @@
             android:id="@+id/switch_block_ig"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Block Instagram Reels"
+            android:text="Close Instagram Reels"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="16sp"
             android:paddingTop="10dp"
@@ -340,7 +351,7 @@
             android:id="@+id/switch_block_wa"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Block WhatsApp Status / Updates"
+            android:text="Close WhatsApp Status"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="16sp"
             android:paddingTop="10dp"
@@ -636,6 +647,18 @@
             android:text="Safety Digest (Last 50 Dismissed)"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <TextView
+            android:id="@+id/btn_open_wa_auto_reply"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="WhatsApp Auto-Replier (MCQ &amp; Presets)"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:textStyle="bold"
             android:paddingTop="10dp"
             android:paddingBottom="10dp"
             android:background="?android:attr/selectableItemBackground" />

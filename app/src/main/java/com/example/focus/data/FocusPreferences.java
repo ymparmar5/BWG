@@ -9,6 +9,8 @@ import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.BlockProfile;
 import com.example.focus.model.NotificationDigestItem;
 import com.example.focus.model.TodoItem;
+import com.example.focus.model.WhatsAppReplyConfig;
+import com.example.focus.model.WhatsAppReplyLogItem;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -85,6 +87,22 @@ public class FocusPreferences {
     private static final String KEY_BLOCKED_APP_LAUNCHES = "blocked_app_launches_count";
     private static final String KEY_BLOCKED_NOTIFS = "blocked_notifs_count";
     private static final String KEY_ADULT_BLOCKER_ENABLED = "adult_site_blocker_enabled";
+    private static final String KEY_WA_REPLY_CONFIG = "wa_auto_reply_config_json";
+    private static final String KEY_WA_RECENT_SENDERS = "wa_recent_senders_json";
+    private static final String KEY_WA_REPLY_LOGS = "wa_reply_logs_json";
+
+    private static final String KEY_POMO_FOCUS_MIN = "pomo_focus_min";
+    private static final String KEY_POMO_SHORT_BREAK_MIN = "pomo_short_break_min";
+    private static final String KEY_POMO_LONG_BREAK_MIN = "pomo_long_break_min";
+    private static final String KEY_POMO_STRICT_MODE = "pomo_strict_mode";
+    private static final String KEY_POMO_STATE = "pomo_state";
+    private static final String KEY_POMO_RUNNING = "pomo_running";
+    private static final String KEY_POMO_START_WALL_MS = "pomo_start_wall_ms";
+    private static final String KEY_POMO_END_WALL_MS = "pomo_end_wall_ms";
+    private static final String KEY_POMO_PAUSED_REM_MS = "pomo_paused_rem_ms";
+    private static final String KEY_POMO_TASK_ID = "pomo_task_id";
+    private static final String KEY_POMO_TASK_LABEL = "pomo_task_label";
+    private static final String KEY_POMO_CYCLES = "pomo_cycles";
 
     // In-memory performance caches to eliminate GC allocations & JSON parsing in hot paths
     private Map<String, RuleModel> cachedRulesMap = null;
@@ -92,6 +110,7 @@ public class FocusPreferences {
     private Set<String> cachedBlockedApps = null;
     private Set<String> cachedNotifBlocked = null;
     private Set<String> cachedNotifAllowed = null;
+    private static volatile WhatsAppReplyConfig cachedWaReplyConfig = null;
 
     private final SharedPreferences prefs;
 
@@ -961,6 +980,209 @@ public class FocusPreferences {
 
     public void setAdultBlockerEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_ADULT_BLOCKER_ENABLED, enabled).apply();
+    }
+
+    // --- WHATSAPP AUTO-REPLIER (MCQ & PREDEFINED MESSAGES) ---
+    public synchronized WhatsAppReplyConfig getWhatsAppReplyConfig() {
+        if (cachedWaReplyConfig != null) {
+            return cachedWaReplyConfig;
+        }
+        String raw = prefs.getString(KEY_WA_REPLY_CONFIG, "");
+        if (TextUtils.isEmpty(raw)) {
+            cachedWaReplyConfig = new WhatsAppReplyConfig();
+            return cachedWaReplyConfig;
+        }
+        try {
+            cachedWaReplyConfig = WhatsAppReplyConfig.fromJsonObject(new JSONObject(raw));
+        } catch (JSONException e) {
+            cachedWaReplyConfig = new WhatsAppReplyConfig();
+        }
+        return cachedWaReplyConfig;
+    }
+
+    public synchronized void saveWhatsAppReplyConfig(WhatsAppReplyConfig config) {
+        if (config == null) {
+            config = new WhatsAppReplyConfig();
+        }
+        cachedWaReplyConfig = config;
+        try {
+            prefs.edit().putString(KEY_WA_REPLY_CONFIG, config.toJsonObject().toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
+    public synchronized List<String> getRecentWhatsAppSenders() {
+        List<String> list = new ArrayList<>();
+        String raw = prefs.getString(KEY_WA_RECENT_SENDERS, "[]");
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                String s = arr.optString(i, "").trim();
+                if (!s.isEmpty()) list.add(s);
+            }
+        } catch (JSONException ignored) {}
+        return list;
+    }
+
+    public synchronized void addRecentWhatsAppSender(String sender) {
+        if (sender == null) return;
+        String clean = sender.trim();
+        if (clean.isEmpty()) return;
+
+        List<String> list = getRecentWhatsAppSenders();
+        // Move to front if already present (avoid unnecessary writes if already at index 0)
+        if (!list.isEmpty() && list.get(0).equalsIgnoreCase(clean)) {
+            return;
+        }
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i).equalsIgnoreCase(clean)) {
+                list.remove(i);
+            }
+        }
+        list.add(0, clean);
+        while (list.size() > 30) {
+            list.remove(list.size() - 1);
+        }
+        JSONArray arr = new JSONArray();
+        for (String s : list) {
+            arr.put(s);
+        }
+        prefs.edit().putString(KEY_WA_RECENT_SENDERS, arr.toString()).apply();
+    }
+
+    public synchronized List<WhatsAppReplyLogItem> getWhatsAppReplyLogs() {
+        List<WhatsAppReplyLogItem> list = new ArrayList<>();
+        String raw = prefs.getString(KEY_WA_REPLY_LOGS, "[]");
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj != null) {
+                    list.add(WhatsAppReplyLogItem.fromJsonObject(obj));
+                }
+            }
+        } catch (JSONException ignored) {}
+        return list;
+    }
+
+    public synchronized void addWhatsAppReplyLog(WhatsAppReplyLogItem item) {
+        if (item == null) return;
+        List<WhatsAppReplyLogItem> list = getWhatsAppReplyLogs();
+        list.add(0, item);
+        while (list.size() > 20) {
+            list.remove(list.size() - 1);
+        }
+        JSONArray arr = new JSONArray();
+        for (WhatsAppReplyLogItem log : list) {
+            try {
+                arr.put(log.toJsonObject());
+            } catch (JSONException ignored) {}
+        }
+        prefs.edit().putString(KEY_WA_REPLY_LOGS, arr.toString()).apply();
+    }
+
+    public synchronized void clearWhatsAppReplyLogs() {
+        prefs.edit().putString(KEY_WA_REPLY_LOGS, "[]").apply();
+    }
+
+    // --- POMODORO DURATIONS, STRICT MODE & PERSISTED TIMER STATE ---
+    public int getPomodoroFocusMinutes() {
+        return Math.max(1, prefs.getInt(KEY_POMO_FOCUS_MIN, 25));
+    }
+
+    public int getPomodoroShortBreakMinutes() {
+        return Math.max(1, prefs.getInt(KEY_POMO_SHORT_BREAK_MIN, 5));
+    }
+
+    public int getPomodoroLongBreakMinutes() {
+        return Math.max(1, prefs.getInt(KEY_POMO_LONG_BREAK_MIN, 15));
+    }
+
+    public void setPomodoroDurations(int focusMinutes, int shortBreakMinutes, int longBreakMinutes) {
+        prefs.edit()
+                .putInt(KEY_POMO_FOCUS_MIN, Math.max(1, focusMinutes))
+                .putInt(KEY_POMO_SHORT_BREAK_MIN, Math.max(1, shortBreakMinutes))
+                .putInt(KEY_POMO_LONG_BREAK_MIN, Math.max(1, longBreakMinutes))
+                .apply();
+    }
+
+    public boolean isPomodoroStrictMode() {
+        return prefs.getBoolean(KEY_POMO_STRICT_MODE, true);
+    }
+
+    public void setPomodoroStrictMode(boolean enabled) {
+        prefs.edit().putBoolean(KEY_POMO_STRICT_MODE, enabled).apply();
+    }
+
+    public int getPomodoroState() {
+        return prefs.getInt(KEY_POMO_STATE, 0);
+    }
+
+    public boolean isPomodoroRunning() {
+        return prefs.getBoolean(KEY_POMO_RUNNING, false);
+    }
+
+    public long getPomodoroStartWallMs() {
+        return prefs.getLong(KEY_POMO_START_WALL_MS, 0L);
+    }
+
+    public long getPomodoroEndWallMs() {
+        return prefs.getLong(KEY_POMO_END_WALL_MS, 0L);
+    }
+
+    public long getPomodoroPausedRemainingMs() {
+        return prefs.getLong(KEY_POMO_PAUSED_REM_MS, 0L);
+    }
+
+    public String getPomodoroTaskId() {
+        String id = prefs.getString(KEY_POMO_TASK_ID, "");
+        return TextUtils.isEmpty(id) ? null : id;
+    }
+
+    public String getPomodoroTaskLabel() {
+        return prefs.getString(KEY_POMO_TASK_LABEL, "Focus Session");
+    }
+
+    public int getPomodoroCycles() {
+        return prefs.getInt(KEY_POMO_CYCLES, 0);
+    }
+
+    public void savePomodoroRuntime(int state,
+                                    boolean running,
+                                    long startWallMs,
+                                    long endWallMs,
+                                    long pausedRemainingMs,
+                                    String taskId,
+                                    String taskLabel,
+                                    int completedCycles) {
+        prefs.edit()
+                .putInt(KEY_POMO_STATE, state)
+                .putBoolean(KEY_POMO_RUNNING, running)
+                .putLong(KEY_POMO_START_WALL_MS, Math.max(0L, startWallMs))
+                .putLong(KEY_POMO_END_WALL_MS, Math.max(0L, endWallMs))
+                .putLong(KEY_POMO_PAUSED_REM_MS, Math.max(0L, pausedRemainingMs))
+                .putString(KEY_POMO_TASK_ID, taskId != null ? taskId : "")
+                .putString(KEY_POMO_TASK_LABEL, taskLabel != null ? taskLabel : "Focus Session")
+                .putInt(KEY_POMO_CYCLES, Math.max(0, completedCycles))
+                .apply();
+    }
+
+    public synchronized void addTaskActualDuration(String taskId, long deltaMs, boolean completedPomodoro) {
+        if (TextUtils.isEmpty(taskId) || deltaMs <= 0L) return;
+        List<TodoItem> list = getTodoList();
+        boolean changed = false;
+        for (TodoItem item : list) {
+            if (taskId.equals(item.getId())) {
+                item.addActualDurationMs(deltaMs);
+                if (completedPomodoro) {
+                    item.incrementPomodoro();
+                }
+                changed = true;
+                break;
+            }
+        }
+        if (changed) {
+            saveTodoList(list);
+        }
     }
 }
 

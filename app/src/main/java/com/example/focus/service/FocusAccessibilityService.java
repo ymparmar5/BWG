@@ -16,6 +16,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Toast;
 
+import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.engine.RuleMatcherEngine;
@@ -178,6 +179,18 @@ public class FocusAccessibilityService extends AccessibilityService {
                 return;
             }
 
+            // Strict Pomodoro Focus Mode: send blocked-list apps directly to Home until session ends or break starts
+            if (PomodoroEngine.isStrictFocusActive(this) && prefs.isAppBlocked(packageName)) {
+                if (now - lastActionTime >= ACTION_DEBOUNCE_MS) {
+                    lastActionTime = now;
+                    prefs.incrementBlockedAppLaunchesCount();
+                    mainHandler.post(() -> Toast.makeText(getApplicationContext(),
+                            "Focus session active • app closed", Toast.LENGTH_SHORT).show());
+                }
+                performGlobalAction(GLOBAL_ACTION_HOME);
+                return;
+            }
+
             // Strict App Blocklist Check
             if (prefs.isAppBlocked(packageName)) {
                 prefs.incrementBlockedAppLaunchesCount();
@@ -297,34 +310,29 @@ public class FocusAccessibilityService extends AccessibilityService {
             if (result.isBlocked) {
                 Log.w(TAG, "Content blocked in " + packageName + " by rule: " + result.matchedPattern);
 
-                boolean isAppInBlockPeriod = (prefs.getActiveBlockProfileForPackage(this, packageName) != null)
-                        || (prefs.isBedtimeModeEnabled() && prefs.isBedtimeActiveNow())
-                        || (UsageTrackerEngine.checkLimitOrScheduleViolation(this, prefs, packageName) != null)
-                        || prefs.isAppBlocked(packageName);
-
-                if (isAppInBlockPeriod) {
-                    String featureName = "Short-form video";
-                    if ("com.google.android.youtube".equals(packageName)) featureName = "YouTube Shorts";
-                    else if ("com.instagram.android".equals(packageName)) featureName = "Instagram Reels";
-                    else if ("com.whatsapp".equals(packageName)) featureName = "WhatsApp Status";
-
-                    long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, packageName);
-                    launchTakeoverScreen(
-                            featureName,
-                            "Distraction Blocked",
-                            "Short-form video feeds are blocked during this block period.",
-                            "Today's " + featureName + " app usage: " + UsageTrackerEngine.formatDuration(appUsage),
-                            "Stay Mindful",
-                            false
-                    );
-                } else {
-                    // USER REQUIREMENT: Automatically close the reel or shorts on click without closing the app,
-                    // allowing normal long-form video consumption!
-                    performGlobalAction(GLOBAL_ACTION_BACK);
-                    lastActionTime = now;
-                    mainHandler.post(() -> Toast.makeText(getApplicationContext(),
-                            "Shorts/Reel closed • Long videos allowed", Toast.LENGTH_SHORT).show());
+                String counterTarget = null;
+                String featureName = "Distraction";
+                if ("com.google.android.youtube".equals(packageName)) {
+                    counterTarget = DashboardStore.TARGET_YT_SHORTS;
+                    featureName = "YouTube Shorts";
+                } else if ("com.instagram.android".equals(packageName)) {
+                    counterTarget = DashboardStore.TARGET_IG_REELS;
+                    featureName = "Instagram Reels";
+                } else if ("com.whatsapp".equals(packageName)) {
+                    counterTarget = DashboardStore.TARGET_WA_STATUS;
+                    featureName = "WhatsApp Status";
                 }
+
+                lastActionTime = now;
+                if (counterTarget != null) {
+                    DashboardStore.getInstance(this).incrementBlockedCount(counterTarget);
+                }
+                prefs.incrementBlockedAppLaunchesCount();
+                performGlobalAction(GLOBAL_ACTION_HOME);
+
+                final String closedLabel = featureName;
+                mainHandler.post(() -> Toast.makeText(getApplicationContext(),
+                        closedLabel + " closed", Toast.LENGTH_SHORT).show());
             }
         } finally {
             root.recycle();

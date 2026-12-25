@@ -77,10 +77,35 @@
             android:theme="@style/Theme.FocusLauncher" />
 
         <activity
+            android:name=".ui.DashboardActivity"
+            android:exported="false"
+            android:label="Dashboard"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.MenuActivity"
+            android:exported="false"
+            android:label="Focus Menu"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.NotificationBlockActivity"
+            android:exported="false"
+            android:label="Notification Blocker"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
             android:name=".ui.FocusTasksActivity"
             android:exported="false"
             android:label="Focus Tasks"
             android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.WhatsAppAutoReplyActivity"
+            android:exported="false"
+            android:label="WhatsApp Auto-Replier"
+            android:theme="@style/Theme.FocusLauncher"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".service.FocusAccessibilityService"

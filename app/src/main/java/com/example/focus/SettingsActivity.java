@@ -41,8 +41,11 @@ import com.example.focus.model.TodoItem;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.BlockProfileActivity;
 import com.example.focus.ui.BlockedInterceptActivity;
+import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.NotificationBlockActivity;
 import com.example.focus.ui.WeeklyReportActivity;
+import com.example.focus.ui.WhatsAppAutoReplyActivity;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
@@ -182,6 +185,8 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btn_manage_renamed).setOnClickListener(v -> showManageRenamedAppsDialog());
         findViewById(R.id.btn_manage_todo).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, FocusTasksActivity.class)));
+        findViewById(R.id.btn_open_dashboard).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, DashboardActivity.class)));
         findViewById(R.id.btn_view_screentime_report).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, WeeklyReportActivity.class)));
 
@@ -269,8 +274,11 @@ public class SettingsActivity extends AppCompatActivity {
             updateNotifModeLabel();
         });
 
-        findViewById(R.id.btn_manage_notifs).setOnClickListener(v -> showManageNotifAppsDialog());
+        findViewById(R.id.btn_manage_notifs).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, NotificationBlockActivity.class)));
         findViewById(R.id.btn_view_safety_digest).setOnClickListener(v -> showSafetyDigestDialog());
+        findViewById(R.id.btn_open_wa_auto_reply).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, WhatsAppAutoReplyActivity.class)));
 
         // 8. Automation (DND)
         switchDnd = findViewById(R.id.switch_dnd);

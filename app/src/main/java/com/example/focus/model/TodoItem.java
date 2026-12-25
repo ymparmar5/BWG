@@ -1,8 +1,12 @@
 package com.example.focus.model;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 public class TodoItem {
@@ -24,6 +28,10 @@ public class TodoItem {
     private boolean isKaizen;                 // Micro-step / 1% improvement (< 5 mins)
     private int pomodorosCompleted;           // Completed 25m pomodoros
     private int pomodorosEstimated;           // Target estimated pomodoros (e.g. 1, 2, 4)
+    private int plannedMinutes;               // Planned time estimate in minutes
+    private long actualDurationMs;            // Measured actual focus time in milliseconds
+    private int startMinutesOfDay;            // Daily timetable start (0..1439), or -1 if unscheduled
+    private final List<KaizenStep> steps = new ArrayList<>();
 
     public TodoItem(String text) {
         this(UUID.randomUUID().toString(), text, false, System.currentTimeMillis(), QUADRANT_NONE, false, 0, 1);
@@ -43,6 +51,9 @@ public class TodoItem {
         this.isKaizen = isKaizen;
         this.pomodorosCompleted = pomodorosCompleted;
         this.pomodorosEstimated = Math.max(1, pomodorosEstimated);
+        this.plannedMinutes = this.pomodorosEstimated * 25;
+        this.actualDurationMs = 0L;
+        this.startMinutesOfDay = -1;
     }
 
     public String getId() {
@@ -113,6 +124,111 @@ public class TodoItem {
         this.pomodorosEstimated = Math.max(1, estimated);
     }
 
+    public int getPlannedMinutes() {
+        return plannedMinutes;
+    }
+
+    public void setPlannedMinutes(int plannedMinutes) {
+        this.plannedMinutes = Math.max(1, plannedMinutes);
+    }
+
+    public long getActualDurationMs() {
+        return actualDurationMs;
+    }
+
+    public void setActualDurationMs(long actualDurationMs) {
+        this.actualDurationMs = Math.max(0L, actualDurationMs);
+    }
+
+    public void addActualDurationMs(long deltaMs) {
+        if (deltaMs > 0L) {
+            this.actualDurationMs += deltaMs;
+        }
+    }
+
+    public int getStartMinutesOfDay() {
+        return startMinutesOfDay;
+    }
+
+    public void setStartMinutesOfDay(int startMinutesOfDay) {
+        if (startMinutesOfDay < 0 || startMinutesOfDay >= 1440) {
+            this.startMinutesOfDay = -1;
+        } else {
+            this.startMinutesOfDay = startMinutesOfDay;
+        }
+    }
+
+    public boolean hasScheduledTime() {
+        return startMinutesOfDay >= 0 && startMinutesOfDay < 1440;
+    }
+
+    public String getFormattedTimeSlot() {
+        if (!hasScheduledTime()) return "No time";
+        int startH = startMinutesOfDay / 60;
+        int startM = startMinutesOfDay % 60;
+        int endTotal = (startMinutesOfDay + Math.max(1, plannedMinutes)) % 1440;
+        int endH = endTotal / 60;
+        int endM = endTotal % 60;
+        return String.format(Locale.US, "%02d:%02d – %02d:%02d", startH, startM, endH, endM);
+    }
+
+    public List<KaizenStep> getSteps() {
+        return steps;
+    }
+
+    public int getCompletedStepsCount() {
+        int count = 0;
+        for (KaizenStep step : steps) {
+            if (step.isCompleted()) count++;
+        }
+        return count;
+    }
+
+    public int getTotalStepsEstimatedMinutes() {
+        int total = 0;
+        for (KaizenStep step : steps) {
+            total += step.getEstimatedMinutes();
+        }
+        return total;
+    }
+
+    public long getTotalStepsActualMs(long nowMs) {
+        long total = 0L;
+        for (KaizenStep step : steps) {
+            total += step.getLiveActualMs(nowMs);
+        }
+        return total;
+    }
+
+    public long stopActiveStep(long nowMs) {
+        long totalStopped = 0L;
+        for (KaizenStep step : steps) {
+            if (step.isRunning()) {
+                totalStopped += step.stop(nowMs);
+            }
+        }
+        return totalStopped;
+    }
+
+    public long startStep(String stepId, long nowMs) {
+        long stoppedMs = stopActiveStep(nowMs);
+        for (KaizenStep step : steps) {
+            if (step.getId().equals(stepId)) {
+                step.start(nowMs);
+                break;
+            }
+        }
+        return stoppedMs;
+    }
+
+    public boolean areAllStepsCompleted() {
+        if (steps.isEmpty()) return false;
+        for (KaizenStep step : steps) {
+            if (!step.isCompleted()) return false;
+        }
+        return true;
+    }
+
     public String getQuadrantBadge() {
         switch (eisenhowerQuadrant) {
             case QUADRANT_Q1_DO:
@@ -138,6 +254,14 @@ public class TodoItem {
         obj.put("isKaizen", isKaizen);
         obj.put("pomodorosCompleted", pomodorosCompleted);
         obj.put("pomodorosEstimated", pomodorosEstimated);
+        obj.put("plannedMinutes", plannedMinutes);
+        obj.put("actualDurationMs", actualDurationMs);
+        obj.put("startMinutesOfDay", startMinutesOfDay);
+        JSONArray stepsArr = new JSONArray();
+        for (KaizenStep step : steps) {
+            stepsArr.put(step.toJsonObject());
+        }
+        obj.put("steps", stepsArr);
         return obj;
     }
 
@@ -150,6 +274,19 @@ public class TodoItem {
         boolean kaizen = obj.optBoolean("isKaizen", false);
         int pCompleted = obj.optInt("pomodorosCompleted", 0);
         int pEstimated = obj.optInt("pomodorosEstimated", 1);
-        return new TodoItem(id, text, completed, time, quadrant, kaizen, pCompleted, pEstimated);
+        TodoItem item = new TodoItem(id, text, completed, time, quadrant, kaizen, pCompleted, pEstimated);
+        item.setPlannedMinutes(obj.optInt("plannedMinutes", Math.max(1, pEstimated) * 25));
+        item.setActualDurationMs(obj.optLong("actualDurationMs", 0L));
+        item.setStartMinutesOfDay(obj.optInt("startMinutesOfDay", -1));
+        JSONArray stepsArr = obj.optJSONArray("steps");
+        if (stepsArr != null) {
+            for (int i = 0; i < stepsArr.length(); i++) {
+                JSONObject stepObj = stepsArr.optJSONObject(i);
+                if (stepObj != null) {
+                    item.steps.add(KaizenStep.fromJsonObject(stepObj));
+                }
+            }
+        }
+        return item;
     }
 }

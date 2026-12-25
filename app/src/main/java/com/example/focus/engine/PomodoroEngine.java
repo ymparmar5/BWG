@@ -1,8 +1,11 @@
 package com.example.focus.engine;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
+
+import com.example.focus.data.DashboardStore;
+import com.example.focus.data.FocusPreferences;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,9 +13,9 @@ import java.util.List;
 public class PomodoroEngine {
 
     public static final int STATE_IDLE = 0;
-    public static final int STATE_WORK = 1;         // 25 mins
-    public static final int STATE_SHORT_BREAK = 2;  // 5 mins
-    public static final int STATE_LONG_BREAK = 3;   // 15 mins
+    public static final int STATE_WORK = 1;
+    public static final int STATE_SHORT_BREAK = 2;
+    public static final int STATE_LONG_BREAK = 3;
 
     public interface OnPomodoroTickListener {
         void onTick(long remainingSeconds, int state, String taskLabel);
@@ -21,43 +24,33 @@ public class PomodoroEngine {
 
     private static PomodoroEngine instance;
 
+    private Context appContext;
     private int currentState = STATE_IDLE;
     private boolean isRunning = false;
-    private long remainingSeconds = 25 * 60;
-    private long totalDurationSeconds = 25 * 60;
-    private long sessionEndTime = 0;
+    private long startWallMs = 0L;
+    private long endWallMs = 0L;
+    private long pausedRemainingMs = 25 * 60_000L;
     private int completedCycles = 0;
 
     private String activeTaskId = null;
-    private String activeTaskLabel = "Deep Focus Sprint";
+    private String activeTaskLabel = "Focus Session";
 
     private final List<OnPomodoroTickListener> listeners = new ArrayList<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    // Runs ONLY while a UI listener is actively registered (zero background polling).
     private final Runnable tickRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isRunning) return;
-
-            syncRemainingSecondsFromTimestamp();
-
-            if (remainingSeconds > 0) {
-                notifyTick();
-
-                // Battery optimization: Only poll every 1000ms if a UI listener is actively registered.
-                // If the user navigates away or turns off screen, avoid waking the CPU every second!
-                if (!listeners.isEmpty()) {
-                    handler.postDelayed(this, 1000);
-                } else {
-                    long msLeft = sessionEndTime - SystemClock.elapsedRealtime();
-                    if (msLeft > 0) {
-                        handler.postDelayed(this, msLeft);
-                    } else {
-                        onSessionFinished();
-                    }
-                }
-            } else {
-                onSessionFinished();
+            if (!isRunning || listeners.isEmpty()) {
+                return;
+            }
+            if (appContext != null) {
+                syncFromPrefs(appContext);
+            }
+            notifyTick();
+            if (isRunning && !listeners.isEmpty()) {
+                handler.postDelayed(this, 1000L);
             }
         }
     };
@@ -71,140 +64,350 @@ public class PomodoroEngine {
         return instance;
     }
 
+    /**
+     * Checks persisted timestamp state without polling loops or keeping a background service alive.
+     * Automatically flushes completed work sessions and clears strict mode once time expires.
+     */
+    public static boolean isStrictFocusActive(Context context) {
+        if (context == null) return false;
+        PomodoroEngine engine = getInstance();
+        synchronized (engine) {
+            engine.syncFromPrefs(context);
+            FocusPreferences prefs = new FocusPreferences(context);
+            return engine.isRunning
+                    && engine.currentState == STATE_WORK
+                    && prefs.isPomodoroStrictMode()
+                    && System.currentTimeMillis() < engine.endWallMs;
+        }
+    }
+
+    public synchronized void init(Context context) {
+        if (context != null) {
+            this.appContext = context.getApplicationContext();
+            syncFromPrefs(this.appContext);
+        }
+    }
+
+    public synchronized void syncFromPrefs(Context context) {
+        if (context == null) return;
+        this.appContext = context.getApplicationContext();
+        FocusPreferences prefs = new FocusPreferences(this.appContext);
+
+        this.currentState = prefs.getPomodoroState();
+        this.isRunning = prefs.isPomodoroRunning();
+        this.startWallMs = prefs.getPomodoroStartWallMs();
+        this.endWallMs = prefs.getPomodoroEndWallMs();
+        this.pausedRemainingMs = prefs.getPomodoroPausedRemainingMs();
+        this.activeTaskId = prefs.getPomodoroTaskId();
+        this.activeTaskLabel = prefs.getPomodoroTaskLabel();
+        this.completedCycles = prefs.getPomodoroCycles();
+
+        if (currentState == STATE_IDLE && !isRunning && pausedRemainingMs <= 0L) {
+            pausedRemainingMs = prefs.getPomodoroFocusMinutes() * 60_000L;
+        }
+
+        if (isRunning && endWallMs > 0L) {
+            long now = System.currentTimeMillis();
+            if (now >= endWallMs) {
+                completeExpiredSession(prefs, endWallMs);
+            }
+        }
+    }
+
+    private void completeExpiredSession(FocusPreferences prefs, long finishWallMs) {
+        int previousState = currentState;
+        isRunning = false;
+
+        if (previousState == STATE_WORK) {
+            flushElapsedWork(prefs, finishWallMs, true);
+            completedCycles++;
+            boolean isLongBreak = (completedCycles % 4 == 0);
+            int breakMinutes = isLongBreak
+                    ? prefs.getPomodoroLongBreakMinutes()
+                    : prefs.getPomodoroShortBreakMinutes();
+            currentState = isLongBreak ? STATE_LONG_BREAK : STATE_SHORT_BREAK;
+            startWallMs = 0L;
+            endWallMs = 0L;
+            pausedRemainingMs = breakMinutes * 60_000L;
+        } else {
+            currentState = STATE_IDLE;
+            startWallMs = 0L;
+            endWallMs = 0L;
+            pausedRemainingMs = prefs.getPomodoroFocusMinutes() * 60_000L;
+        }
+
+        persist(prefs);
+        notifyStateChanged();
+        notifyTick();
+    }
+
+    private void flushElapsedWork(FocusPreferences prefs, long endTimestampMs, boolean completedPomodoro) {
+        if (currentState != STATE_WORK || startWallMs <= 0L) {
+            return;
+        }
+        long clampedEnd = endWallMs > 0L ? Math.min(endTimestampMs, endWallMs) : endTimestampMs;
+        long elapsedMs = clampedEnd - startWallMs;
+        startWallMs = 0L;
+        if (elapsedMs <= 0L) {
+            return;
+        }
+        String taskId = (activeTaskId != null && !activeTaskId.isEmpty()) ? activeTaskId : "general_focus";
+        String taskLabel = (activeTaskLabel != null && !activeTaskLabel.isEmpty()) ? activeTaskLabel : "Focus Session";
+        if (appContext != null) {
+            DashboardStore.getInstance(appContext).recordTaskDuration(taskId, taskLabel, elapsedMs, clampedEnd);
+        }
+        if (activeTaskId != null && !activeTaskId.isEmpty()) {
+            prefs.addTaskActualDuration(activeTaskId, elapsedMs, completedPomodoro);
+        }
+    }
+
+    private void persist(FocusPreferences prefs) {
+        prefs.savePomodoroRuntime(
+                currentState,
+                isRunning,
+                startWallMs,
+                endWallMs,
+                pausedRemainingMs,
+                activeTaskId,
+                activeTaskLabel,
+                completedCycles
+        );
+    }
+
     public synchronized void registerListener(OnPomodoroTickListener listener) {
         if (listener != null && !listeners.contains(listener)) {
             listeners.add(listener);
-            syncRemainingSecondsFromTimestamp();
-            listener.onTick(remainingSeconds, currentState, activeTaskLabel);
-
-            // If the timer is running and this is the first listener, resume 1s visual ticks
+            if (appContext != null) {
+                syncFromPrefs(appContext);
+            }
+            listener.onTick(getRemainingSeconds(), currentState, activeTaskLabel);
             if (isRunning && listeners.size() == 1) {
                 handler.removeCallbacks(tickRunnable);
-                handler.post(tickRunnable);
+                handler.postDelayed(tickRunnable, 1000L);
             }
         }
     }
 
     public synchronized void unregisterListener(OnPomodoroTickListener listener) {
         listeners.remove(listener);
-    }
-
-    private void syncRemainingSecondsFromTimestamp() {
-        if (isRunning && sessionEndTime > 0) {
-            long msLeft = sessionEndTime - SystemClock.elapsedRealtime();
-            this.remainingSeconds = Math.max(0, msLeft / 1000L);
+        if (listeners.isEmpty()) {
+            handler.removeCallbacks(tickRunnable);
         }
     }
 
-    public boolean isWorkSessionActive() {
-        return isRunning && currentState == STATE_WORK;
+    public synchronized boolean isWorkSessionActive() {
+        if (appContext != null) {
+            syncFromPrefs(appContext);
+        }
+        return isRunning && currentState == STATE_WORK && System.currentTimeMillis() < endWallMs;
     }
 
-    public boolean isRunning() {
+    public synchronized boolean isRunning() {
         return isRunning;
     }
 
-    public int getCurrentState() {
+    public synchronized int getCurrentState() {
         return currentState;
     }
 
-    public long getRemainingSeconds() {
-        syncRemainingSecondsFromTimestamp();
-        return remainingSeconds;
+    public synchronized long getRemainingSeconds() {
+        if (isRunning && endWallMs > 0L) {
+            long remMs = Math.max(0L, endWallMs - System.currentTimeMillis());
+            return (remMs + 999L) / 1000L;
+        }
+        return Math.max(0L, (pausedRemainingMs + 999L) / 1000L);
     }
 
-    public int getCompletedCycles() {
+    public synchronized long getCurrentUnsavedElapsedMs(String taskId) {
+        if (!isRunning || currentState != STATE_WORK || startWallMs <= 0L) {
+            return 0L;
+        }
+        if (taskId == null || !taskId.equals(activeTaskId)) {
+            return 0L;
+        }
+        long now = System.currentTimeMillis();
+        long clamped = endWallMs > 0L ? Math.min(now, endWallMs) : now;
+        return Math.max(0L, clamped - startWallMs);
+    }
+
+    public synchronized int getCompletedCycles() {
         return completedCycles;
     }
 
-    public String getActiveTaskLabel() {
-        return activeTaskLabel;
+    public synchronized String getActiveTaskLabel() {
+        return activeTaskLabel != null && !activeTaskLabel.isEmpty() ? activeTaskLabel : "Focus Session";
     }
 
-    public String getActiveTaskId() {
+    public synchronized String getActiveTaskId() {
         return activeTaskId;
     }
 
-    public void startWorkSession(String taskId, String taskLabel, int minutes) {
+    public synchronized void startWorkSession(String taskId, String taskLabel, int minutes) {
+        startWorkSession(appContext, taskId, taskLabel, minutes);
+    }
+
+    public synchronized void startWorkSession(Context context, String taskId, String taskLabel, int minutes) {
+        if (context != null) {
+            this.appContext = context.getApplicationContext();
+        }
         handler.removeCallbacks(tickRunnable);
+        FocusPreferences prefs = appContext != null ? new FocusPreferences(appContext) : null;
+
+        long now = System.currentTimeMillis();
+        if (prefs != null && isRunning && currentState == STATE_WORK) {
+            flushElapsedWork(prefs, now, false);
+        }
+
+        int safeMinutes = Math.max(1, minutes);
         this.activeTaskId = taskId;
-        this.activeTaskLabel = taskLabel != null && !taskLabel.isEmpty() ? taskLabel : "Deep Focus Sprint";
+        this.activeTaskLabel = (taskLabel != null && !taskLabel.trim().isEmpty()) ? taskLabel.trim() : "Focus Session";
         this.currentState = STATE_WORK;
-        this.totalDurationSeconds = minutes * 60L;
-        this.remainingSeconds = totalDurationSeconds;
-        this.sessionEndTime = SystemClock.elapsedRealtime() + (totalDurationSeconds * 1000L);
+        this.pausedRemainingMs = safeMinutes * 60_000L;
+        this.startWallMs = now;
+        this.endWallMs = now + pausedRemainingMs;
         this.isRunning = true;
+
+        if (prefs != null) {
+            persist(prefs);
+        }
         notifyStateChanged();
-        handler.post(tickRunnable);
+        notifyTick();
+        if (!listeners.isEmpty()) {
+            handler.postDelayed(tickRunnable, 1000L);
+        }
     }
 
-    public void startBreak(boolean isLongBreak, int minutes) {
+    public synchronized void startBreak(boolean isLongBreak, int minutes) {
+        startBreak(appContext, isLongBreak, minutes);
+    }
+
+    public synchronized void startBreak(Context context, boolean isLongBreak, int minutes) {
+        if (context != null) {
+            this.appContext = context.getApplicationContext();
+        }
         handler.removeCallbacks(tickRunnable);
+        FocusPreferences prefs = appContext != null ? new FocusPreferences(appContext) : null;
+
+        long now = System.currentTimeMillis();
+        if (prefs != null && isRunning && currentState == STATE_WORK) {
+            flushElapsedWork(prefs, now, false);
+        }
+
+        int safeMinutes = Math.max(1, minutes);
         this.currentState = isLongBreak ? STATE_LONG_BREAK : STATE_SHORT_BREAK;
-        this.totalDurationSeconds = minutes * 60L;
-        this.remainingSeconds = totalDurationSeconds;
-        this.sessionEndTime = SystemClock.elapsedRealtime() + (totalDurationSeconds * 1000L);
+        this.pausedRemainingMs = safeMinutes * 60_000L;
+        this.startWallMs = now;
+        this.endWallMs = now + pausedRemainingMs;
         this.isRunning = true;
+
+        if (prefs != null) {
+            persist(prefs);
+        }
         notifyStateChanged();
-        handler.post(tickRunnable);
-    }
-
-    public void pause() {
-        if (isRunning) {
-            syncRemainingSecondsFromTimestamp();
-            isRunning = false;
-            handler.removeCallbacks(tickRunnable);
-            notifyStateChanged();
+        notifyTick();
+        if (!listeners.isEmpty()) {
+            handler.postDelayed(tickRunnable, 1000L);
         }
     }
 
-    public void resume() {
-        if (!isRunning && currentState != STATE_IDLE) {
-            this.sessionEndTime = SystemClock.elapsedRealtime() + (remainingSeconds * 1000L);
-            isRunning = true;
-            handler.post(tickRunnable);
-            notifyStateChanged();
-        }
+    public synchronized void pause() {
+        pause(appContext);
     }
 
-    public void reset() {
+    public synchronized void pause(Context context) {
+        if (context != null) {
+            this.appContext = context.getApplicationContext();
+        }
+        if (!isRunning) return;
+
+        long now = System.currentTimeMillis();
+        pausedRemainingMs = Math.max(0L, endWallMs - now);
+        FocusPreferences prefs = appContext != null ? new FocusPreferences(appContext) : null;
+        if (prefs != null && currentState == STATE_WORK) {
+            flushElapsedWork(prefs, now, false);
+        }
+
         isRunning = false;
-        sessionEndTime = 0;
+        startWallMs = 0L;
+        endWallMs = 0L;
         handler.removeCallbacks(tickRunnable);
-        currentState = STATE_IDLE;
-        remainingSeconds = 25 * 60;
+
+        if (prefs != null) {
+            persist(prefs);
+        }
         notifyStateChanged();
         notifyTick();
     }
 
-    private void onSessionFinished() {
-        isRunning = false;
-        sessionEndTime = 0;
-        if (currentState == STATE_WORK) {
-            completedCycles++;
-            // After 4 work sprints, take a long break (15 mins), otherwise short break (5 mins)
-            boolean isLongBreak = (completedCycles % 4 == 0);
-            int breakMins = isLongBreak ? 15 : 5;
-            startBreak(isLongBreak, breakMins);
-        } else {
-            // Break finished, ready for next work session
-            currentState = STATE_IDLE;
-            remainingSeconds = 25 * 60;
-            notifyStateChanged();
-            notifyTick();
+    public synchronized void resume() {
+        resume(appContext);
+    }
+
+    public synchronized void resume(Context context) {
+        if (context != null) {
+            this.appContext = context.getApplicationContext();
+        }
+        if (isRunning || currentState == STATE_IDLE) return;
+
+        long now = System.currentTimeMillis();
+        if (pausedRemainingMs <= 0L) {
+            pausedRemainingMs = 60_000L;
+        }
+        startWallMs = now;
+        endWallMs = now + pausedRemainingMs;
+        isRunning = true;
+
+        if (appContext != null) {
+            persist(new FocusPreferences(appContext));
+        }
+        notifyStateChanged();
+        notifyTick();
+        if (!listeners.isEmpty()) {
+            handler.removeCallbacks(tickRunnable);
+            handler.postDelayed(tickRunnable, 1000L);
         }
     }
 
+    public synchronized void reset() {
+        reset(appContext);
+    }
+
+    public synchronized void reset(Context context) {
+        if (context != null) {
+            this.appContext = context.getApplicationContext();
+        }
+        handler.removeCallbacks(tickRunnable);
+        FocusPreferences prefs = appContext != null ? new FocusPreferences(appContext) : null;
+
+        long now = System.currentTimeMillis();
+        if (prefs != null && isRunning && currentState == STATE_WORK) {
+            flushElapsedWork(prefs, now, false);
+        }
+
+        isRunning = false;
+        currentState = STATE_IDLE;
+        startWallMs = 0L;
+        endWallMs = 0L;
+        pausedRemainingMs = (prefs != null ? prefs.getPomodoroFocusMinutes() : 25) * 60_000L;
+
+        if (prefs != null) {
+            persist(prefs);
+        }
+        notifyStateChanged();
+        notifyTick();
+    }
+
     private void notifyTick() {
-        for (OnPomodoroTickListener l : listeners) {
+        long rem = getRemainingSeconds();
+        for (OnPomodoroTickListener l : new ArrayList<>(listeners)) {
             try {
-                l.onTick(remainingSeconds, currentState, activeTaskLabel);
+                l.onTick(rem, currentState, getActiveTaskLabel());
             } catch (Exception ignored) {}
         }
     }
 
     private void notifyStateChanged() {
-        for (OnPomodoroTickListener l : listeners) {
+        for (OnPomodoroTickListener l : new ArrayList<>(listeners)) {
             try {
                 l.onStateChanged(currentState, completedCycles);
             } catch (Exception ignored) {}

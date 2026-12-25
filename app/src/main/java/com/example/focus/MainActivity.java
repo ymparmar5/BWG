@@ -51,6 +51,7 @@ import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.AppItem;
 import com.example.focus.model.TodoItem;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.MenuActivity;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.AppDrawerAdapter;
 import com.example.focus.ui.BlockedInterceptActivity;
@@ -251,9 +252,9 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
 
-        // Settings on left, Todo in center, Phone on right
+        // Menu hub on left, Tasks in center, Phone on right
         btnSettings.setOnClickListener(v ->
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class)));
+                startActivity(new Intent(MainActivity.this, MenuActivity.class)));
         btnTodo.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, FocusTasksActivity.class)));
         btnPhone.setOnClickListener(v -> AppHelper.openDialer(this));

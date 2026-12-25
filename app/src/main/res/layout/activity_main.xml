@@ -68,8 +68,8 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:padding="12dp"
-                android:src="@drawable/ic_settings"
-                android:contentDescription="Settings"
+                android:src="@drawable/ic_bw_menu"
+                android:contentDescription="Focus Menu"
                 android:background="?android:attr/selectableItemBackgroundBorderless" />
 
             <View
@@ -82,7 +82,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:padding="12dp"
-                android:src="@drawable/ic_todo"
+                android:src="@drawable/ic_bw_tasks"
                 android:contentDescription="Focus Tasks"
                 android:background="?android:attr/selectableItemBackgroundBorderless" />
 
