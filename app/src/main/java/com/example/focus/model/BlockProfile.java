@@ -246,6 +246,35 @@ public class BlockProfile {
         return false;
     }
 
+    public long getUnlockTimeWallMs(Context context, String packageName) {
+        long now = System.currentTimeMillis();
+        if (temporaryBlockUntil > now) {
+            return temporaryBlockUntil;
+        }
+        if (hasSchedule) {
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(now);
+            if (scheduleDaysOfWeek.contains(cal.get(Calendar.DAY_OF_WEEK))) {
+                int currentMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+                int startTotal = scheduleStartHour * 60 + scheduleStartMinute;
+                int endTotal = scheduleEndHour * 60 + scheduleEndMinute;
+                boolean inWindow = startTotal <= endTotal
+                        ? (currentMins >= startTotal && currentMins < endTotal)
+                        : (currentMins >= startTotal || currentMins < endTotal);
+                if (inWindow) {
+                    return UsageTrackerEngine.getNextTimeOfDayWallMs(now, scheduleEndHour, scheduleEndMinute);
+                }
+            }
+        }
+        if (hasDailyLimit && dailyLimitMinutes > 0 && context != null && packageName != null) {
+            long usedSeconds = UsageTrackerEngine.getTodayAppUsageSeconds(context, packageName);
+            if ((usedSeconds / 60) >= dailyLimitMinutes) {
+                return UsageTrackerEngine.getNextMidnightWallMs(now);
+            }
+        }
+        return 0L;
+    }
+
     public String getActiveStatusBanner(Context context, String packageName) {
         long now = System.currentTimeMillis();
 

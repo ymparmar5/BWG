@@ -63,10 +63,185 @@ public class RuleMatcherEngine {
     }
 
     /**
+     * Returns true for WhatsApp / WA Business active voice/video call screens,
+     * so calling is NEVER interrupted by Focus blocking rules.
+     */
+    public static boolean isActiveWhatsAppCallScreen(String packageName, CharSequence className) {
+        if (!"com.whatsapp".equals(packageName) && !"com.whatsapp.w4b".equals(packageName)) {
+            return false;
+        }
+        if (className == null) return false;
+        String cls = className.toString().toLowerCase(Locale.US);
+        return cls.contains("voip")
+                || cls.contains("callactivity")
+                || cls.contains("incall")
+                || cls.contains("audiocall")
+                || cls.contains("videocall")
+                || cls.contains("groupcall")
+                || cls.contains("ongoingcall");
+    }
+
+    /**
+     * Returns true for WhatsApp / WA Business chatting and calling screens,
+     * which must NEVER be blocked or redirected by Status/Reels/Shorts rules.
+     */
+    public static boolean isProtectedChatOrCallScreen(String packageName, CharSequence className) {
+        if (!"com.whatsapp".equals(packageName) && !"com.whatsapp.w4b".equals(packageName)) {
+            return false;
+        }
+        if (isActiveWhatsAppCallScreen(packageName, className)) {
+            return true;
+        }
+        if (className == null) return false;
+        String cls = className.toString().toLowerCase(Locale.US);
+        return cls.contains("conversation")
+                || cls.contains("calllink")
+                || cls.contains("calllog")
+                || cls.contains("contactpicker")
+                || cls.contains("message");
+    }
+
+    /**
+     * Checks visible view IDs inside WhatsApp for active chat conversations or active calls.
+     */
+    public static boolean hasProtectedWhatsAppChatOrCallNode(AccessibilityNodeInfo root, String packageName) {
+        if (root == null) return false;
+        if (!"com.whatsapp".equals(packageName) && !"com.whatsapp.w4b".equals(packageName)) {
+            return false;
+        }
+        String[] protectedIds = {
+                "conversation_layout",
+                "input_layout",
+                "voice_note_btn",
+                "entry",
+                "send",
+                "voip_call_control_view",
+                "call_controls",
+                "call_header",
+                "call_screen",
+                "end_call_btn",
+                "mute_btn",
+                "speaker_btn"
+        };
+        for (String shortId : protectedIds) {
+            List<AccessibilityNodeInfo> found = null;
+            try {
+                found = root.findAccessibilityNodeInfosByViewId(packageName + ":id/" + shortId);
+                if (found != null) {
+                    for (AccessibilityNodeInfo node : found) {
+                        if (node != null && node.isVisibleToUser()) {
+                            return true;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                recycleList(found);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Tries to navigate back to the app's own home page (Chats in WhatsApp, Home in YT/IG)
+     * by clicking the bottom/top navigation tab instead of closing the app to phone Home.
+     */
+    public static boolean tryClickAppHomeTab(AccessibilityNodeInfo root, String packageName) {
+        if (root == null || packageName == null) return false;
+
+        // Instagram Home feed tab has a well-known ID
+        if ("com.instagram.android".equals(packageName)) {
+            List<AccessibilityNodeInfo> found = null;
+            try {
+                found = root.findAccessibilityNodeInfosByViewId("com.instagram.android:id/feed_tab");
+                if (found != null) {
+                    for (AccessibilityNodeInfo node : found) {
+                        if (node != null && node.isVisibleToUser() && clickSelfOrParent(node)) {
+                            return true;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                recycleList(found);
+            }
+        }
+
+        String targetLabel = ("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName))
+                ? "chats"
+                : "home";
+        return findAndClickTabByLabel(root, targetLabel, 0);
+    }
+
+    private static boolean findAndClickTabByLabel(AccessibilityNodeInfo node, String targetLower, int depth) {
+        if (node == null || depth > 24) return false;
+        if (!node.isVisibleToUser()) return false;
+
+        CharSequence desc = node.getContentDescription();
+        CharSequence txt = node.getText();
+        String dLower = desc != null ? desc.toString().trim().toLowerCase(Locale.US) : "";
+        String tLower = txt != null ? txt.toString().trim().toLowerCase(Locale.US) : "";
+
+        boolean labelMatches = dLower.equals(targetLower)
+                || tLower.equals(targetLower)
+                || dLower.startsWith(targetLower + ",")
+                || dLower.startsWith(targetLower + " tab")
+                || (targetLower.equals("chats") && dLower.startsWith("chats "));
+
+        if (labelMatches && !node.isSelected() && clickSelfOrParent(node)) {
+            return true;
+        }
+
+        int count = node.getChildCount();
+        for (int i = 0; i < count; i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                try {
+                    if (findAndClickTabByLabel(child, targetLower, depth + 1)) {
+                        return true;
+                    }
+                } finally {
+                    child.recycle();
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean clickSelfOrParent(AccessibilityNodeInfo node) {
+        if (node.isClickable()) {
+            return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        AccessibilityNodeInfo parent = node.getParent();
+        int hops = 0;
+        while (parent != null && hops < 4) {
+            try {
+                if (parent.isClickable()) {
+                    return parent.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                }
+                AccessibilityNodeInfo next = parent.getParent();
+                parent.recycle();
+                parent = next;
+                hops++;
+            } catch (Exception e) {
+                try { parent.recycle(); } catch (Exception ignored) {}
+                return false;
+            }
+        }
+        if (parent != null) {
+            try { parent.recycle(); } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
+    /**
      * Fast class-name check for AccessibilityEvent.getClassName() before touching the node tree.
      */
     public static MatchResult checkEventClassName(String packageName, CharSequence className) {
         if (packageName == null || className == null) return MatchResult.pass();
+        if (isProtectedChatOrCallScreen(packageName, className)) {
+            return MatchResult.pass();
+        }
         String cls = className.toString().toLowerCase(Locale.US);
 
         if ("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName)) {
@@ -166,8 +341,13 @@ public class RuleMatcherEngine {
             return MatchResult.pass();
         }
 
-        // Step 1: Fast native ID lookup (reaches depth 30–50+ in <0.5ms)
+        // Step 0: Never interfere with WhatsApp / WA Business chatting or calling
         String pkg = (packageName != null && !packageName.isEmpty()) ? packageName : rule.getPackageName();
+        if (hasProtectedWhatsAppChatOrCallNode(root, pkg)) {
+            return MatchResult.pass();
+        }
+
+        // Step 1: Fast native ID lookup (reaches depth 30–50+ in <0.5ms)
         if (pkg != null && !pkg.isEmpty()) {
             for (String rawId : rule.getBlockedViewIds()) {
                 if (rawId == null || rawId.isEmpty()) continue;

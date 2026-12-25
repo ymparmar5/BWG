@@ -69,15 +69,22 @@ public class PomodoroEngine {
      * Automatically flushes completed work sessions and clears strict mode once time expires.
      */
     public static boolean isStrictFocusActive(Context context) {
-        if (context == null) return false;
+        return getStrictFocusEndWallMs(context) > 0L;
+    }
+
+    public static long getStrictFocusEndWallMs(Context context) {
+        if (context == null) return 0L;
         PomodoroEngine engine = getInstance();
         synchronized (engine) {
             engine.syncFromPrefs(context);
             FocusPreferences prefs = new FocusPreferences(context);
-            return engine.isRunning
+            if (engine.isRunning
                     && engine.currentState == STATE_WORK
                     && prefs.isPomodoroStrictMode()
-                    && System.currentTimeMillis() < engine.endWallMs;
+                    && System.currentTimeMillis() < engine.endWallMs) {
+                return engine.endWallMs;
+            }
+            return 0L;
         }
     }
 

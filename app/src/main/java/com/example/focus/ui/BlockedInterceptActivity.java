@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.View;
@@ -24,6 +26,7 @@ import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.FocusQuoteProvider;
+import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.FocusQuote;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.util.AppHelper;
@@ -39,13 +42,18 @@ public class BlockedInterceptActivity extends AppCompatActivity {
     public static final String EXTRA_IS_MINDFUL_ALERT = "extra_is_mindful_alert";
     public static final String EXTRA_IS_TIME_EXPIRED = "extra_is_time_expired";
     public static final String EXTRA_TARGET_PACKAGE = "extra_blocked_target_package";
+    public static final String EXTRA_UNLOCK_AT_WALL_MS = "extra_unlock_at_wall_ms";
 
     private FocusPreferences prefs;
     private boolean isDarkMode;
     private String targetPackage;
     private String appLabel;
     private boolean isTimeExpired;
+    private long unlockAtWallMs = 0L;
+    private final Handler countdownHandler = new Handler(Looper.getMainLooper());
+    private Runnable countdownRunnable;
 
+    private TextView tvUnlockCountdown;
     private TextView tvQuoteCategory;
     private TextView tvQuoteText;
     private TextView tvQuoteAuthor;
@@ -102,11 +110,13 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         boolean isMindfulAlert = intent.getBooleanExtra(EXTRA_IS_MINDFUL_ALERT, false);
         isTimeExpired = intent.getBooleanExtra(EXTRA_IS_TIME_EXPIRED, false);
         targetPackage = intent.getStringExtra(EXTRA_TARGET_PACKAGE);
+        unlockAtWallMs = intent.getLongExtra(EXTRA_UNLOCK_AT_WALL_MS, 0L);
 
         TextView labelView = findViewById(R.id.blocked_app_label);
         TextView titleView = findViewById(R.id.blocked_title);
         TextView detailView = findViewById(R.id.blocked_detail);
         TextView usageView = findViewById(R.id.blocked_usage_today);
+        tvUnlockCountdown = findViewById(R.id.blocked_unlock_countdown);
         TextView unlockView = findViewById(R.id.blocked_unlock_time);
         View quoteCard = findViewById(R.id.card_blocked_quote);
         tvQuoteCategory = findViewById(R.id.tv_quote_category);
@@ -132,6 +142,23 @@ public class BlockedInterceptActivity extends AppCompatActivity {
             unlockView.setText(unlockTime);
         } else {
             unlockView.setVisibility(View.GONE);
+        }
+
+        stopUnlockCountdown();
+        if (!isTimeExpired && !isMindfulAlert && tvUnlockCountdown != null) {
+            int pillBg = isDarkMode ? 0xFF181818 : 0xFFEFEFEF;
+            int pillStroke = isDarkMode ? 0xFF3A3A3A : 0xFFCCCCCC;
+            tvUnlockCountdown.setBackground(makeBorderedBox(pillBg, pillStroke));
+            tvUnlockCountdown.setTextColor(isDarkMode ? Color.WHITE : 0xFF111111);
+            if (unlockAtWallMs > 0L) {
+                tvUnlockCountdown.setVisibility(View.VISIBLE);
+                startUnlockCountdown();
+            } else {
+                tvUnlockCountdown.setVisibility(View.VISIBLE);
+                tvUnlockCountdown.setText("Manual block · no auto-unlock timer");
+            }
+        } else if (tvUnlockCountdown != null) {
+            tvUnlockCountdown.setVisibility(View.GONE);
         }
 
         // Monochrome Quote Card
@@ -276,6 +303,37 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         homeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         startActivity(homeIntent);
         finish();
+    }
+
+    private void startUnlockCountdown() {
+        stopUnlockCountdown();
+        countdownRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (tvUnlockCountdown == null) return;
+                long remaining = unlockAtWallMs - System.currentTimeMillis();
+                if (remaining <= 0L) {
+                    tvUnlockCountdown.setText("Unlocked now — you may open the app");
+                    return;
+                }
+                tvUnlockCountdown.setText("Unlocks in " + UsageTrackerEngine.formatCountdown(remaining));
+                countdownHandler.postDelayed(this, 1000L);
+            }
+        };
+        countdownRunnable.run();
+    }
+
+    private void stopUnlockCountdown() {
+        if (countdownRunnable != null) {
+            countdownHandler.removeCallbacks(countdownRunnable);
+            countdownRunnable = null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopUnlockCountdown();
+        super.onDestroy();
     }
 
     @Override

@@ -76,6 +76,21 @@
                 android:layout_marginBottom="6dp" />
 
             <TextView
+                android:id="@+id/blocked_unlock_countdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Unlocks in --:--"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp"
+                android:fontFamily="sans-serif-medium"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:layout_marginBottom="6dp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/blocked_unlock_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

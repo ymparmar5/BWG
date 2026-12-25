@@ -168,5 +168,22 @@ public class RuleMatcherEngineTest {
         Assert.assertFalse(RuleMatcherEngine.checkEventClassName(
                 "com.google.android.youtube", "com.google.android.apps.youtube.app.watchwhile.WatchWhileActivity").isBlocked);
     }
+
+    @Test
+    public void testWhatsAppChatAndCallAlwaysProtected() {
+        Assert.assertTrue(RuleMatcherEngine.isActiveWhatsAppCallScreen(
+                "com.whatsapp", "com.whatsapp.voipcalling.VoipActivityV2"));
+        Assert.assertTrue(RuleMatcherEngine.isActiveWhatsAppCallScreen(
+                "com.whatsapp.w4b", "com.whatsapp.calling.CallActivity"));
+        Assert.assertFalse(RuleMatcherEngine.isActiveWhatsAppCallScreen(
+                "com.whatsapp", "com.whatsapp.status.playback.StatusPlaybackActivity"));
+
+        Assert.assertTrue(RuleMatcherEngine.isProtectedChatOrCallScreen(
+                "com.whatsapp", "com.whatsapp.Conversation"));
+        Assert.assertFalse(RuleMatcherEngine.checkEventClassName(
+                "com.whatsapp", "com.whatsapp.Conversation").isBlocked);
+        Assert.assertFalse(RuleMatcherEngine.checkEventClassName(
+                "com.whatsapp", "com.whatsapp.voipcalling.VoipActivityV2").isBlocked);
+    }
 }
 

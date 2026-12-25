@@ -174,5 +174,23 @@ public class UsageTrackerEngineTest {
         Assert.assertEquals(0, res.get(Calendar.SECOND));
         Assert.assertEquals(0, res.get(Calendar.MILLISECOND));
     }
+
+    @Test
+    public void testFormatCountdownAndNextTimeOfDay() {
+        Assert.assertEquals("00:00", UsageTrackerEngine.formatCountdown(0));
+        Assert.assertEquals("04:05", UsageTrackerEngine.formatCountdown((4 * 60 + 5) * 1000L));
+        Assert.assertEquals("02:14:35", UsageTrackerEngine.formatCountdown((2 * 3600 + 14 * 60 + 35) * 1000L));
+        Assert.assertEquals("1d 01:02:03", UsageTrackerEngine.formatCountdown((86400 + 3600 + 120 + 3) * 1000L));
+
+        Calendar now = Calendar.getInstance();
+        now.set(2026, Calendar.DECEMBER, 25, 23, 30, 0);
+        now.set(Calendar.MILLISECOND, 0);
+        long unlock = UsageTrackerEngine.getNextTimeOfDayWallMs(now.getTimeInMillis(), 7, 0);
+        Calendar unlockCal = Calendar.getInstance();
+        unlockCal.setTimeInMillis(unlock);
+        Assert.assertEquals(26, unlockCal.get(Calendar.DAY_OF_MONTH));
+        Assert.assertEquals(7, unlockCal.get(Calendar.HOUR_OF_DAY));
+        Assert.assertEquals(0, unlockCal.get(Calendar.MINUTE));
+    }
 }
 

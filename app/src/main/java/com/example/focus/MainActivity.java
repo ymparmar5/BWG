@@ -52,6 +52,7 @@ import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.BrainRotModel;
+import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.AppItem;
@@ -792,7 +793,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 1. Check Active Block Profile, Strict Blocklist & Bedtime
+        // 1. Check Active Block Profile, Pomodoro Strict Focus, Strict Blocklist & Bedtime
         BlockProfile activeProfile = prefs.getActiveBlockProfileForPackage(this, app.getPackageName());
         if (activeProfile != null && activeProfile.isBlockAppLaunch()) {
             prefs.incrementBlockedAppLaunchesCount();
@@ -804,6 +805,23 @@ public class MainActivity extends AppCompatActivity {
             intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY,
                     "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage));
             intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, activeProfile.getActiveStatusBanner(this, app.getPackageName()));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_AT_WALL_MS, activeProfile.getUnlockTimeWallMs(this, app.getPackageName()));
+            startActivity(intercept);
+            return;
+        }
+
+        long strictFocusEndMs = PomodoroEngine.getStrictFocusEndWallMs(this);
+        if (strictFocusEndMs > 0L && prefs.isAppBlocked(app.getPackageName())) {
+            prefs.incrementBlockedAppLaunchesCount();
+            long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, app.getPackageName());
+            Intent intercept = new Intent(this, BlockedInterceptActivity.class);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_APP_LABEL, app.getDisplayLabel());
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_TITLE, "Focus Session Active");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_DETAIL, "App is blocked during your active Pomodoro focus session.");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY,
+                    "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, "Blocked until Pomodoro ends");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_AT_WALL_MS, strictFocusEndMs);
             startActivity(intercept);
             return;
         }
@@ -818,6 +836,7 @@ public class MainActivity extends AppCompatActivity {
             intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY,
                     "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage));
             intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, "Blocked by Focus Mode");
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_AT_WALL_MS, 0L);
             startActivity(intercept);
             return;
         }
@@ -837,6 +856,7 @@ public class MainActivity extends AppCompatActivity {
                     "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage));
             intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME,
                     String.format(java.util.Locale.US, "Unlocks at %02d:%02d", prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute()));
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_AT_WALL_MS, prefs.getNextBedtimeEndWallMs());
             startActivity(intercept);
             return;
         }
@@ -850,6 +870,7 @@ public class MainActivity extends AppCompatActivity {
             intercept.putExtra(BlockedInterceptActivity.EXTRA_TITLE, violation.title);
             intercept.putExtra(BlockedInterceptActivity.EXTRA_DETAIL, violation.detail);
             intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, violation.unlockTime);
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_AT_WALL_MS, violation.unlockAtWallMs);
             startActivity(intercept);
             return;
         }

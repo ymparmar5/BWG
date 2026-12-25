@@ -42,12 +42,68 @@ public class UsageTrackerEngine {
         public final String title;
         public final String detail;
         public final String unlockTime;
+        public final long unlockAtWallMs;
 
         public ViolationResult(String title, String detail, String unlockTime) {
+            this(title, detail, unlockTime, 0L);
+        }
+
+        public ViolationResult(String title, String detail, String unlockTime, long unlockAtWallMs) {
             this.title = title;
             this.detail = detail;
             this.unlockTime = unlockTime;
+            this.unlockAtWallMs = unlockAtWallMs;
         }
+    }
+
+    /**
+     * Returns the next wall-clock timestamp matching the given hour:minute after nowMs.
+     */
+    public static long getNextTimeOfDayWallMs(long nowMs, int hour, int minute) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(nowMs);
+        cal.set(Calendar.HOUR_OF_DAY, hour);
+        cal.set(Calendar.MINUTE, minute);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        if (cal.getTimeInMillis() <= nowMs) {
+            cal.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        return cal.getTimeInMillis();
+    }
+
+    public static long getNextMidnightWallMs(long nowMs) {
+        return getNextTimeOfDayWallMs(nowMs, 0, 0);
+    }
+
+    public static long getNextMondayMidnightWallMs(long nowMs) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(nowMs);
+        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        while (cal.getTimeInMillis() <= nowMs) {
+            cal.add(Calendar.WEEK_OF_YEAR, 1);
+        }
+        return cal.getTimeInMillis();
+    }
+
+    public static String formatCountdown(long remainingMs) {
+        if (remainingMs <= 0L) return "00:00";
+        long totalSeconds = (long) Math.ceil(remainingMs / 1000.0);
+        long days = totalSeconds / 86400;
+        long hours = (totalSeconds % 86400) / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        if (days > 0) {
+            return String.format(Locale.US, "%dd %02d:%02d:%02d", days, hours, minutes, seconds);
+        }
+        if (hours > 0) {
+            return String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds);
+        }
+        return String.format(Locale.US, "%02d:%02d", minutes, seconds);
     }
 
     public static boolean hasUsageAccessPermission(Context context) {
@@ -325,10 +381,12 @@ public class UsageTrackerEngine {
         ScheduleBlock schedule = prefs.getScheduleBlock(packageName);
         if (schedule != null && schedule.isActiveNow(cal)) {
             String window = schedule.getFormattedWindow();
+            long unlockAt = getNextTimeOfDayWallMs(now, schedule.getEndHour(), schedule.getEndMinute());
             return new ViolationResult(
                     "Focus Window Active",
                     "Blocked during focus schedule (" + window + ")",
-                    String.format(Locale.US, "Unlocks at %02d:%02d", schedule.getEndHour(), schedule.getEndMinute())
+                    String.format(Locale.US, "Unlocks at %02d:%02d", schedule.getEndHour(), schedule.getEndMinute()),
+                    unlockAt
             );
         }
 
@@ -339,12 +397,15 @@ public class UsageTrackerEngine {
             long usedSeconds = getForegroundTimeSeconds(context, packageName, startHour, now);
             long usedMinutes = usedSeconds / 60;
             if (usedMinutes >= hourlyLimitMin) {
-                cal.add(Calendar.HOUR_OF_DAY, 1);
-                int nextHour = cal.get(Calendar.HOUR_OF_DAY);
+                long unlockAt = startHour + 3_600_000L;
+                Calendar nextCal = Calendar.getInstance();
+                nextCal.setTimeInMillis(unlockAt);
+                int nextHour = nextCal.get(Calendar.HOUR_OF_DAY);
                 return new ViolationResult(
                         "Hourly Limit Reached",
                         usedMinutes + "m / " + hourlyLimitMin + "m used this hour",
-                        String.format(Locale.US, "Unlocks at %02d:00", nextHour)
+                        String.format(Locale.US, "Unlocks at %02d:00", nextHour),
+                        unlockAt
                 );
             }
         }
@@ -356,10 +417,12 @@ public class UsageTrackerEngine {
             long usedSeconds = getForegroundTimeSeconds(context, packageName, startWeek, now);
             long usedMinutes = usedSeconds / 60;
             if (usedMinutes >= weeklyLimitMin) {
+                long unlockAt = getNextMondayMidnightWallMs(now);
                 return new ViolationResult(
                         "Weekly Limit Reached",
                         usedMinutes + "m / " + weeklyLimitMin + "m used this week",
-                        "Unlocks next Monday at 00:00"
+                        "Unlocks next Monday at 00:00",
+                        unlockAt
                 );
             }
         }

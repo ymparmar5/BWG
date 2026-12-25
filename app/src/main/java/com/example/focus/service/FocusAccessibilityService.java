@@ -196,31 +196,43 @@ public class FocusAccessibilityService extends AccessibilityService {
 
         // 2-5. App Blocklist, Bedtime, Limits & Block Profiles (Only on window state changed)
         if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // Never interrupt active WhatsApp voice/video calls with any blocker
+            if (RuleMatcherEngine.isActiveWhatsAppCallScreen(packageName, event.getClassName())) {
+                return;
+            }
+
             // Named Block Profiles Check
             BlockProfile activeProfile = prefs.getActiveBlockProfileForPackage(this, packageName);
             if (activeProfile != null && activeProfile.isBlockAppLaunch()) {
                 prefs.incrementBlockedAppLaunchesCount();
                 long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, packageName);
+                long unlockAt = activeProfile.getUnlockTimeWallMs(this, packageName);
                 launchTakeoverScreen(
                         getAppDisplayName(packageName),
                         activeProfile.getName() + " Active",
                         "App is blocked by your '" + activeProfile.getName() + "' block rule.",
                         "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage),
                         activeProfile.getActiveStatusBanner(this, packageName),
-                        false
+                        false,
+                        unlockAt
                 );
                 return;
             }
 
-            // Strict Pomodoro Focus Mode: send blocked-list apps directly to Home until session ends or break starts
-            if (PomodoroEngine.isStrictFocusActive(this) && prefs.isAppBlocked(packageName)) {
-                if (now - lastActionTime >= ACTION_DEBOUNCE_MS) {
-                    lastActionTime = now;
-                    prefs.incrementBlockedAppLaunchesCount();
-                    mainHandler.post(() -> Toast.makeText(getApplicationContext(),
-                            "Focus session active • app closed", Toast.LENGTH_SHORT).show());
-                }
-                performGlobalAction(GLOBAL_ACTION_HOME);
+            // Strict Pomodoro Focus Mode: show intercept with live remaining unlock time
+            long strictFocusEndMs = PomodoroEngine.getStrictFocusEndWallMs(this);
+            if (strictFocusEndMs > 0L && prefs.isAppBlocked(packageName)) {
+                prefs.incrementBlockedAppLaunchesCount();
+                long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, packageName);
+                launchTakeoverScreen(
+                        getAppDisplayName(packageName),
+                        "Focus Session Active",
+                        "App is blocked during your active Pomodoro focus session.",
+                        "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage),
+                        "Blocked until Pomodoro ends",
+                        false,
+                        strictFocusEndMs
+                );
                 return;
             }
 
@@ -234,7 +246,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                         "This app is blocked by your Focus Mode configuration.",
                         "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage),
                         "Blocked by Focus Mode",
-                        false
+                        false,
+                        0L
                 );
                 return;
             }
@@ -244,6 +257,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                 if (!isAllowedDuringBedtime(packageName)) {
                     prefs.incrementBlockedAppLaunchesCount();
                     long appUsage = UsageTrackerEngine.getTodayAppUsageSeconds(this, packageName);
+                    long bedtimeUnlockAt = prefs.getNextBedtimeEndWallMs();
                     launchTakeoverScreen(
                             getAppDisplayName(packageName),
                             "Bedtime Mode Active",
@@ -252,7 +266,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                                     prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute()),
                             "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage),
                             String.format(Locale.US, "Unlocks at %02d:%02d", prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute()),
-                            false
+                            false,
+                            bedtimeUnlockAt
                     );
                     return;
                 }
@@ -270,7 +285,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                         violation.detail,
                         "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage),
                         violation.unlockTime,
-                        false
+                        false,
+                        violation.unlockAtWallMs
                 );
                 return;
             }
@@ -355,13 +371,21 @@ public class FocusAccessibilityService extends AccessibilityService {
             return;
         }
 
+        // Always keep WhatsApp / WA Business chatting and calling completely unblocked
+        if (isWhatsApp && RuleMatcherEngine.isProtectedChatOrCallScreen(packageName, event.getClassName())) {
+            return;
+        }
+
         // Fast class-name check (catches WhatsApp StatusPlaybackActivity, Instagram ClipsViewer, etc. instantly)
         RuleMatcherEngine.MatchResult classHit = RuleMatcherEngine.checkEventClassName(packageName, event.getClassName());
-        if (classHit.isBlocked) {
-            if (shouldBlockThisPkg) {
-                handleShortContentBlocked(packageName, classHit.matchedPattern, now);
-                return;
+        if (classHit.isBlocked && shouldBlockThisPkg) {
+            AccessibilityNodeInfo rootForNav = getRootInActiveWindow();
+            try {
+                handleShortContentBlocked(packageName, classHit.matchedPattern, now, rootForNav, true);
+            } finally {
+                if (rootForNav != null) rootForNav.recycle();
             }
+            return;
         }
 
         Map<String, RuleModel> rulesMap = prefs.getRulesMap();
@@ -387,7 +411,10 @@ public class FocusAccessibilityService extends AccessibilityService {
             if (shouldBlockThisPkg) {
                 if (matchedShortOrReel) {
                     handleShortContentBlocked(packageName,
-                            result.isBlocked ? result.matchedPattern : classHit.matchedPattern, now);
+                            result.isBlocked ? result.matchedPattern : classHit.matchedPattern,
+                            now,
+                            root,
+                            classHit.isBlocked);
                 }
             } else if (shouldCountThisPkg) {
                 String fingerprint = matchedShortOrReel ? RuleMatcherEngine.extractClipFingerprint(root) : "";
@@ -409,20 +436,28 @@ public class FocusAccessibilityService extends AccessibilityService {
         }
     }
 
-    private void handleShortContentBlocked(String packageName, String matchedPattern, long now) {
+    private void handleShortContentBlocked(String packageName,
+                                           String matchedPattern,
+                                           long now,
+                                           AccessibilityNodeInfo root,
+                                           boolean isFullscreenActivity) {
         Log.w(TAG, "Content blocked in " + packageName + " by rule: " + matchedPattern);
 
         String counterTarget = null;
         String featureName = "Distraction";
+        String destination = "Home";
         if ("com.google.android.youtube".equals(packageName)) {
             counterTarget = DashboardStore.TARGET_YT_SHORTS;
             featureName = "YouTube Shorts";
+            destination = "YouTube Home";
         } else if ("com.instagram.android".equals(packageName)) {
             counterTarget = DashboardStore.TARGET_IG_REELS;
             featureName = "Instagram Reels";
+            destination = "Instagram Home";
         } else if ("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName)) {
             counterTarget = DashboardStore.TARGET_WA_STATUS;
             featureName = "WhatsApp Status";
+            destination = "Chats";
         }
 
         lastActionTime = now;
@@ -430,11 +465,18 @@ public class FocusAccessibilityService extends AccessibilityService {
             DashboardStore.getInstance(this).incrementBlockedCount(counterTarget);
         }
         prefs.incrementBlockedAppLaunchesCount();
-        performGlobalAction(GLOBAL_ACTION_HOME);
 
-        final String closedLabel = featureName;
-        mainHandler.post(() -> Toast.makeText(getApplicationContext(),
-                closedLabel + " closed", Toast.LENGTH_SHORT).show());
+        // Navigate back to the app's own home page (Chats / Home feed) instead of closing the app!
+        boolean navigatedInApp = false;
+        if (!isFullscreenActivity && root != null) {
+            navigatedInApp = RuleMatcherEngine.tryClickAppHomeTab(root, packageName);
+        }
+        if (!navigatedInApp) {
+            performGlobalAction(GLOBAL_ACTION_BACK);
+        }
+
+        final String msg = featureName + " closed • back to " + destination;
+        mainHandler.post(() -> Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_SHORT).show());
     }
 
     private boolean isActiveBlockingTarget(String packageName) {
@@ -457,6 +499,10 @@ public class FocusAccessibilityService extends AccessibilityService {
     }
 
     private void launchTakeoverScreen(String appLabel, String title, String detail, String usageToday, String unlockTime, boolean isMindfulAlert) {
+        launchTakeoverScreen(appLabel, title, detail, usageToday, unlockTime, isMindfulAlert, 0L);
+    }
+
+    private void launchTakeoverScreen(String appLabel, String title, String detail, String usageToday, String unlockTime, boolean isMindfulAlert, long unlockAtWallMs) {
         long now = SystemClock.elapsedRealtime();
         if (now - lastActionTime < ACTION_DEBOUNCE_MS) {
             return;
@@ -470,6 +516,7 @@ public class FocusAccessibilityService extends AccessibilityService {
         intercept.putExtra(BlockedInterceptActivity.EXTRA_USAGE_TODAY, usageToday);
         intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, unlockTime);
         intercept.putExtra(BlockedInterceptActivity.EXTRA_IS_MINDFUL_ALERT, isMindfulAlert);
+        intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_AT_WALL_MS, unlockAtWallMs);
         intercept.addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP

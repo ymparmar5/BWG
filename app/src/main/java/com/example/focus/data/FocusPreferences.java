@@ -900,6 +900,14 @@ public class FocusPreferences {
         }
     }
 
+    public long getNextBedtimeEndWallMs() {
+        return com.example.focus.engine.UsageTrackerEngine.getNextTimeOfDayWallMs(
+                System.currentTimeMillis(),
+                getBedtimeEndHour(),
+                getBedtimeEndMinute()
+        );
+    }
+
     // --- MINDFULNESS CONTINUOUS SCREEN TIMER (e.g. 30 MIN) ---
     public boolean isMindfulnessReminderEnabled() {
         return prefs.getBoolean(KEY_MINDFULNESS_REMINDER_ENABLED, true);
