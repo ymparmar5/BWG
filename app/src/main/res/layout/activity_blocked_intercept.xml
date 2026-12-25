@@ -230,6 +230,16 @@
         android:orientation="vertical">
 
         <Button
+            android:id="@+id/btn_redirect_task"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Do a 2-min Task Instead"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"
+            android:textAllCaps="false"
+            android:layout_marginBottom="10dp" />
+
+        <Button
             android:id="@+id/btn_secondary_action"
             android:layout_width="match_parent"
             android:layout_height="48dp"

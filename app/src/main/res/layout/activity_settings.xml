@@ -481,6 +481,41 @@
             android:paddingBottom="10dp"
             android:background="?android:attr/selectableItemBackground" />
 
+        <LinearLayout
+            android:id="@+id/btn_update_blocklist_https"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Blocklist Rule Updates (HTTPS Feed)"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/status_blocklist_pack"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Checking..."
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btn_import_rule_pack"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Import Blocklist Rule Pack (.json)"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
+
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_blocker_debug"
             android:layout_width="match_parent"
@@ -727,6 +762,16 @@
                 android:textSize="15sp" />
         </LinearLayout>
 
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switch_haptic_breathing"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Haptic Breathing on Mindful Pause"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -904,6 +949,46 @@
                 android:textColor="?android:attr/textColorSecondary"
                 android:textSize="16sp" />
         </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/focusDividerColor"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="20dp" />
+
+        <!-- 9. BACKUP & RESTORE -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="BACKUP &amp; RESTORE"
+            android:textColor="?attr/focusSectionHeaderColor"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.1"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:id="@+id/btn_export_backup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Export Backup (Journal, Notes, Tasks &amp; Settings)"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <TextView
+            android:id="@+id/btn_import_backup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Import Backup (.json)"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
 
     </LinearLayout>
 </ScrollView>

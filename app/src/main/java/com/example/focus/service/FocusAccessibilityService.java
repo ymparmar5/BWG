@@ -332,10 +332,10 @@ public class FocusAccessibilityService extends AccessibilityService {
             if (root != null) {
                 try {
                     String detectedUrl = WebBlockerEngine.extractBrowserUrl(root);
-                    java.util.Set<String> customDomains = prefs.getCustomBlockedDomains();
-                    if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl, customDomains)) {
+                    java.util.Set<String> extraDomains = prefs.getAllExtraBlockedEntries();
+                    if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl, extraDomains)) {
                         prefs.incrementBlockedAppLaunchesCount();
-                        String category = WebBlockerEngine.getMatchedCategory(detectedUrl, customDomains);
+                        String category = WebBlockerEngine.getMatchedCategory(detectedUrl, extraDomains);
                         performGlobalAction(GLOBAL_ACTION_BACK);
                         launchTakeoverScreen(
                                 "Safe Browsing Protection",

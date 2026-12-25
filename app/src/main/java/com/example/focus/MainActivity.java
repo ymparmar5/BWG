@@ -52,6 +52,7 @@ import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.BrainRotModel;
+import com.example.focus.engine.DailyReflectionEngine;
 import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.engine.UsageTrackerEngine;
@@ -95,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView textHomeGreeting;
     private TextView textScreenTimeHome;
     private TextView textActiveSessionHome;
+    private TextView textEveningReflectionHome;
     private View brainContainer;
     private Brain3DView brain3DView;
     private TextView textBrainStage;
@@ -229,7 +231,24 @@ public class MainActivity extends AppCompatActivity {
 
         if (forceUsageRefresh) {
             updateBrainWidget();
+            updateEveningReflectionPrompt();
         }
+    }
+
+    private void updateEveningReflectionPrompt() {
+        if (textEveningReflectionHome == null) return;
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (hour < 18) {
+            textEveningReflectionHome.setVisibility(View.GONE);
+            return;
+        }
+        DailyReflectionEngine.ReflectionSummary summary = DailyReflectionEngine.buildToday(this, prefs);
+        if (summary.alreadyJournaledToday) {
+            textEveningReflectionHome.setVisibility(View.GONE);
+            return;
+        }
+        textEveningReflectionHome.setText("Evening check-in · " + summary.totalClipsWatched + " clips · Tap to journal");
+        textEveningReflectionHome.setVisibility(View.VISIBLE);
     }
 
     private void updateBrainWidget() {
@@ -363,6 +382,14 @@ public class MainActivity extends AppCompatActivity {
             textActiveSessionHome.setBackground(pill);
             textActiveSessionHome.setTextColor(textPrimary);
         }
+        if (textEveningReflectionHome != null) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(isDark ? 0xFF121212 : 0xFFF4F4F4);
+            pill.setCornerRadius(12 * getResources().getDisplayMetrics().density);
+            pill.setStroke(Math.round(getResources().getDisplayMetrics().density), isDark ? 0xFF343434 : 0xFFD4D4D4);
+            textEveningReflectionHome.setBackground(pill);
+            textEveningReflectionHome.setTextColor(textPrimary);
+        }
 
         if (bottomShortcuts != null) {
             bottomShortcuts.setVisibility(prefs.isHomeShowShortcuts() ? View.VISIBLE : View.GONE);
@@ -464,6 +491,15 @@ public class MainActivity extends AppCompatActivity {
         textHomeGreeting = findViewById(R.id.text_home_greeting);
         textScreenTimeHome = findViewById(R.id.text_screen_time_home);
         textActiveSessionHome = findViewById(R.id.text_active_session_home);
+        textEveningReflectionHome = findViewById(R.id.text_evening_reflection_home);
+        textEveningReflectionHome.setOnClickListener(v -> {
+            DailyReflectionEngine.ReflectionSummary s = DailyReflectionEngine.buildToday(MainActivity.this, prefs);
+            Intent intent = new Intent(MainActivity.this, JournalNotesActivity.class);
+            intent.putExtra(JournalNotesActivity.EXTRA_INITIAL_TAB, 0);
+            intent.putExtra(JournalNotesActivity.EXTRA_DRAFT_TITLE, "Evening Reflection · " + s.dateKey);
+            intent.putExtra(JournalNotesActivity.EXTRA_DRAFT_BODY, s.buildJournalDraftBody());
+            startActivity(intent);
+        });
         brainContainer = findViewById(R.id.brain_container);
         brain3DView = findViewById(R.id.brain_3d_view);
         textBrainStage = findViewById(R.id.text_brain_stage);

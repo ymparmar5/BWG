@@ -46,6 +46,20 @@
             android:textSize="20sp" />
 
         <TextView
+            android:id="@+id/btn_jn_export"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:layout_marginEnd="8dp"
+            android:text="BACKUP"
+            android:textSize="10sp"
+            android:fontFamily="sans-serif-medium"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
             android:id="@+id/btn_jn_add"
             android:layout_width="wrap_content"
             android:layout_height="34dp"

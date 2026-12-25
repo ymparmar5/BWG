@@ -123,6 +123,7 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         tvQuoteText = findViewById(R.id.tv_quote_text);
         tvQuoteAuthor = findViewById(R.id.tv_quote_author);
         View extendContainer = findViewById(R.id.extend_container);
+        Button btnRedirectTask = findViewById(R.id.btn_redirect_task);
         Button btnSecondary = findViewById(R.id.btn_secondary_action);
         Button btnHome = findViewById(R.id.btn_return_home);
 
@@ -185,6 +186,20 @@ public class BlockedInterceptActivity extends AppCompatActivity {
 
         btnSecondary.setBackgroundTintList(ColorStateList.valueOf(secondaryBg));
         btnSecondary.setTextColor(secondaryText);
+
+        if (btnRedirectTask != null) {
+            btnRedirectTask.setBackgroundTintList(ColorStateList.valueOf(secondaryBg));
+            btnRedirectTask.setTextColor(secondaryText);
+            btnRedirectTask.setOnClickListener(v -> {
+                if (isTimeExpired) {
+                    AppSessionEngine.clearSession(prefs);
+                }
+                Intent tasks = new Intent(this, FocusTasksActivity.class);
+                tasks.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(tasks);
+                finish();
+            });
+        }
 
         if (isTimeExpired && !TextUtils.isEmpty(targetPackage)) {
             extendContainer.setVisibility(View.VISIBLE);

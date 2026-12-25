@@ -1,12 +1,16 @@
 package com.example.focus.ui;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
@@ -45,8 +49,10 @@ public class MindfulDelayActivity extends AppCompatActivity {
 
     private CountDownTimer countDownTimer;
     private CircularCountdownView progressRing;
+    private TextView promptSubtitle;
     private Button btnProceed;
     private TextView chip2m, chip5m, chip10m, chip15m, chip30m, chip60m, chipCustom;
+    private int lastBreathStage = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +72,7 @@ public class MindfulDelayActivity extends AppCompatActivity {
 
         TextView labelView = findViewById(R.id.mindful_target_app);
         progressRing = findViewById(R.id.mindful_progress_ring);
+        promptSubtitle = findViewById(R.id.mindful_prompt_subtitle);
         View timePromptSection = findViewById(R.id.time_prompt_section);
         TextView timeoutHint = findViewById(R.id.tv_timeout_behavior_hint);
         Button btnCancel = findViewById(R.id.btn_cancel_focus);
@@ -120,15 +127,39 @@ public class MindfulDelayActivity extends AppCompatActivity {
             final long totalMs = delaySeconds * 1000L;
             progressRing.setProgress(1f);
             progressRing.setCenterText(String.valueOf(delaySeconds));
-            progressRing.setSubText("SEC");
+            progressRing.setSubText("INHALE");
+            lastBreathStage = 0;
+            pulseHaptic(28L, 120);
 
             countDownTimer = new CountDownTimer(totalMs, 30L) {
                 @Override
                 public void onTick(long millisUntilFinished) {
                     float fraction = (float) millisUntilFinished / (float) totalMs;
+                    float elapsedFrac = 1f - fraction;
                     int secs = Math.max(1, (int) Math.ceil(millisUntilFinished / 1000.0));
                     progressRing.setProgress(fraction);
                     progressRing.setCenterText(String.valueOf(secs));
+
+                    int stage;
+                    if (elapsedFrac < 0.42f) {
+                        stage = 0;
+                    } else if (elapsedFrac < 0.58f) {
+                        stage = 1;
+                    } else {
+                        stage = 2;
+                    }
+                    if (stage != lastBreathStage) {
+                        lastBreathStage = stage;
+                        if (stage == 1) {
+                            progressRing.setSubText("HOLD");
+                            if (promptSubtitle != null) promptSubtitle.setText("Hold gently… ask yourself if you need this.");
+                            pulseHaptic(18L, 90);
+                        } else if (stage == 2) {
+                            progressRing.setSubText("EXHALE");
+                            if (promptSubtitle != null) promptSubtitle.setText("Exhale slowly… choose intentionally.");
+                            pulseHaptic(24L, 110);
+                        }
+                    }
                 }
 
                 @Override
@@ -136,6 +167,8 @@ public class MindfulDelayActivity extends AppCompatActivity {
                     progressRing.setProgress(0f);
                     progressRing.setCenterText("0");
                     progressRing.setSubText("READY");
+                    if (promptSubtitle != null) promptSubtitle.setText("Ready — proceed mindfully or return to focus.");
+                    pulseHaptic(40L, 150);
                     enableProceedButton();
                 }
             }.start();
@@ -270,6 +303,19 @@ public class MindfulDelayActivity extends AppCompatActivity {
         } else {
             btnProceed.setText("Open App");
         }
+    }
+
+    private void pulseHaptic(long durationMs, int amplitude) {
+        if (prefs == null || !prefs.isHapticBreathingEnabled()) return;
+        try {
+            Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amplitude));
+            } else {
+                vibrator.vibrate(durationMs);
+            }
+        } catch (Exception ignored) {}
     }
 
     private void cancelAndExit() {

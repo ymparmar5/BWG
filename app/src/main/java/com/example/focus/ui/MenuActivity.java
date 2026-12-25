@@ -1,14 +1,17 @@
 package com.example.focus.ui;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -17,6 +20,9 @@ import androidx.appcompat.widget.SwitchCompat;
 import com.example.focus.R;
 import com.example.focus.SettingsActivity;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.DailyReflectionEngine;
+import com.example.focus.engine.FocusPresetEngine;
+import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.util.ThemeHelper;
 
 public class MenuActivity extends AppCompatActivity {
@@ -35,6 +41,10 @@ public class MenuActivity extends AppCompatActivity {
     private SwitchCompat switchYt;
     private SwitchCompat switchIg;
     private SwitchCompat switchWa;
+    private TextView tvPresetSubtitle;
+    private TextView tvReflectionStats;
+    private TextView tvReflectionSub;
+    private DailyReflectionEngine.ReflectionSummary latestReflection;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -65,6 +75,113 @@ public class MenuActivity extends AppCompatActivity {
         switchYt.setOnCheckedChangeListener((b, checked) -> prefs.setBlockYouTubeShortsEnabled(checked));
         switchIg.setOnCheckedChangeListener((b, checked) -> prefs.setBlockInstagramReelsEnabled(checked));
         switchWa.setOnCheckedChangeListener((b, checked) -> prefs.setBlockWhatsAppStatusEnabled(checked));
+
+        tvPresetSubtitle = findViewById(R.id.tv_preset_subtitle);
+        findViewById(R.id.chip_preset_normal).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_NORMAL));
+        findViewById(R.id.chip_preset_study).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_STUDY));
+        findViewById(R.id.chip_preset_deep).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_DEEP_WORK));
+        findViewById(R.id.chip_preset_sleep).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_SLEEP));
+
+        findViewById(R.id.card_daily_reflection).setBackground(makeBorderedBox());
+        tvReflectionStats = findViewById(R.id.tv_reflection_stats);
+        tvReflectionSub = findViewById(R.id.tv_reflection_sub);
+        TextView btnLogRef = findViewById(R.id.btn_log_reflection);
+        btnLogRef.setBackground(makeFilledBox());
+        btnLogRef.setTextColor(colorBg);
+        btnLogRef.setOnClickListener(v -> {
+            DailyReflectionEngine.ReflectionSummary s = latestReflection != null
+                    ? latestReflection : DailyReflectionEngine.buildToday(this, prefs);
+            Intent intent = new Intent(this, JournalNotesActivity.class);
+            intent.putExtra(JournalNotesActivity.EXTRA_INITIAL_TAB, 0);
+            intent.putExtra(JournalNotesActivity.EXTRA_DRAFT_TITLE, "Evening Reflection · " + s.dateKey);
+            intent.putExtra(JournalNotesActivity.EXTRA_DRAFT_BODY, s.buildJournalDraftBody());
+            startActivity(intent);
+        });
+        TextView btnTomorrow = findViewById(R.id.btn_tomorrow_task);
+        btnTomorrow.setBackground(makeBorderedBox());
+        btnTomorrow.setTextColor(colorPrimary);
+        btnTomorrow.setOnClickListener(v -> showTomorrowTaskDialog());
+    }
+
+    private void selectPreset(int preset) {
+        FocusPresetEngine.applyPreset(this, prefs, preset);
+        FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+        if (svc != null) svc.refreshOverlayState();
+        syncQuickSwitches();
+        renderPresetStrip();
+        populateMenuItems();
+        Toast.makeText(this, "Mode: " + FocusPresetEngine.getPresetName(preset), Toast.LENGTH_SHORT).show();
+    }
+
+    private void renderPresetStrip() {
+        int active = prefs.getActiveFocusPreset();
+        stylePresetChip(R.id.chip_preset_normal, active == FocusPresetEngine.PRESET_NORMAL);
+        stylePresetChip(R.id.chip_preset_study, active == FocusPresetEngine.PRESET_STUDY);
+        stylePresetChip(R.id.chip_preset_deep, active == FocusPresetEngine.PRESET_DEEP_WORK);
+        stylePresetChip(R.id.chip_preset_sleep, active == FocusPresetEngine.PRESET_SLEEP);
+        if (tvPresetSubtitle != null) {
+            tvPresetSubtitle.setText(FocusPresetEngine.getPresetName(active) + " — "
+                    + FocusPresetEngine.getPresetShortSubtitle(active)
+                    + " (Quick Settings tile available)");
+        }
+    }
+
+    private void stylePresetChip(int id, boolean selected) {
+        TextView tv = findViewById(id);
+        if (selected) {
+            tv.setBackground(makeFilledBox());
+            tv.setTextColor(colorBg);
+        } else {
+            tv.setBackground(makeBorderedBox());
+            tv.setTextColor(colorMuted);
+        }
+    }
+
+    private void renderReflectionCard() {
+        latestReflection = DailyReflectionEngine.buildToday(this, prefs);
+        if (tvReflectionStats != null) {
+            tvReflectionStats.setText(latestReflection.getHeadlineStats());
+        }
+        if (tvReflectionSub != null) {
+            tvReflectionSub.setText(latestReflection.totalBlockedToday + " distractions blocked  ·  "
+                    + latestReflection.pomodoroCycles + " Pomodoros  ·  "
+                    + (latestReflection.alreadyJournaledToday ? "Journal logged today ✓" : "No journal entry today yet"));
+        }
+    }
+
+    private void showTomorrowTaskDialog() {
+        int dialogTheme = isDarkMode
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        EditText input = new EditText(this);
+        input.setHint("Tomorrow's #1 priority task...");
+        input.setTextColor(colorPrimary);
+        input.setHintTextColor(colorMuted);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(20), dp(12), dp(20), dp(4));
+        box.addView(input);
+
+        new AlertDialog.Builder(this, dialogTheme)
+                .setTitle("Tomorrow's #1 Task")
+                .setView(box)
+                .setPositiveButton("Add", (d, w) -> {
+                    String txt = input.getText().toString().trim();
+                    if (!txt.isEmpty()) {
+                        prefs.addTodo(txt);
+                        renderReflectionCard();
+                        populateMenuItems();
+                        Toast.makeText(this, "Added to Focus Tasks", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private GradientDrawable makeFilledBox() {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(colorPrimary);
+        gd.setCornerRadius(dp(6));
+        return gd;
     }
 
     @Override
@@ -75,6 +192,8 @@ public class MenuActivity extends AppCompatActivity {
             return;
         }
         syncQuickSwitches();
+        renderPresetStrip();
+        renderReflectionCard();
         populateMenuItems();
     }
 

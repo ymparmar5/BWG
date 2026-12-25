@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -22,15 +23,24 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.FocusBackupEngine;
 import com.example.focus.model.JournalNoteItem;
 import com.example.focus.util.ThemeHelper;
 
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class JournalNotesActivity extends AppCompatActivity {
 
     public static final String EXTRA_INITIAL_TAB = "initial_tab"; // 0 = Journal, 1 = Notes
+    public static final String EXTRA_DRAFT_TITLE = "draft_title";
+    public static final String EXTRA_DRAFT_BODY = "draft_body";
+    private static final int REQ_EXPORT_BACKUP = 6101;
 
     private static final String[] JOURNAL_PROMPTS = {
             "What matters most today?",
@@ -88,6 +98,11 @@ public class JournalNotesActivity extends AppCompatActivity {
         ImageView headerIcon = findViewById(R.id.icon_jn_header);
         headerIcon.setColorFilter(colorPrimary);
 
+        TextView btnExport = findViewById(R.id.btn_jn_export);
+        btnExport.setBackground(makeBorderedBox(colorBg));
+        btnExport.setTextColor(colorMuted);
+        btnExport.setOnClickListener(v -> launchExportBackup());
+
         btnAdd = findViewById(R.id.btn_jn_add);
         btnAdd.setBackground(makeFilledBox());
         btnAdd.setTextColor(colorBg);
@@ -135,6 +150,51 @@ public class JournalNotesActivity extends AppCompatActivity {
         tvEmpty = findViewById(R.id.tv_jn_empty);
 
         renderTabsAndList();
+
+        String draftTitle = getIntent().getStringExtra(EXTRA_DRAFT_TITLE);
+        String draftBody = getIntent().getStringExtra(EXTRA_DRAFT_BODY);
+        if (!TextUtils.isEmpty(draftTitle) || !TextUtils.isEmpty(draftBody)) {
+            JournalNoteItem draft = new JournalNoteItem(
+                    JournalNoteItem.TYPE_JOURNAL,
+                    draftTitle != null ? draftTitle : "Evening Reflection",
+                    draftBody != null ? draftBody : "",
+                    "Reflective"
+            );
+            getIntent().removeExtra(EXTRA_DRAFT_TITLE);
+            getIntent().removeExtra(EXTRA_DRAFT_BODY);
+            openEditorDialog(draft, JournalNoteItem.TYPE_JOURNAL, true);
+        }
+    }
+
+    private void launchExportBackup() {
+        String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, "focus-backup-" + date + ".json");
+        try {
+            startActivityForResult(intent, REQ_EXPORT_BACKUP);
+        } catch (Exception e) {
+            Toast.makeText(this, "No file picker available", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_EXPORT_BACKUP && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                String json = FocusBackupEngine.exportToJson(prefs, System.currentTimeMillis());
+                if (os != null) {
+                    os.write(json.getBytes(StandardCharsets.UTF_8));
+                    os.flush();
+                }
+                Toast.makeText(this, "Backup exported successfully", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     @Override

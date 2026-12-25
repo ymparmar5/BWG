@@ -31,6 +31,8 @@ import androidx.appcompat.widget.SwitchCompat;
 
 import com.example.focus.automation.AutomationManager;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.BlocklistUpdateEngine;
+import com.example.focus.engine.FocusBackupEngine;
 import com.example.focus.engine.RuleModel;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.engine.UsageTrackerEngine;
@@ -53,16 +55,27 @@ import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.PrivateDnsHelper;
 import com.example.focus.util.ThemeHelper;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executors;
 
 public class SettingsActivity extends AppCompatActivity {
+
+    private static final int REQ_EXPORT_BACKUP = 6201;
+    private static final int REQ_IMPORT_BACKUP = 6202;
+    private static final int REQ_IMPORT_RULE_PACK = 6203;
 
     private FocusPreferences prefs;
     private final Map<String, String> appNameMap = new HashMap<>();
@@ -88,6 +101,7 @@ public class SettingsActivity extends AppCompatActivity {
     private SwitchCompat switchBlockWa;
     private SwitchCompat switchBlockerDebug;
     private TextView statusPrivateDns;
+    private TextView statusBlocklistPack;
 
     // Bedtime
     private SwitchCompat switchBedtime;
@@ -104,6 +118,7 @@ public class SettingsActivity extends AppCompatActivity {
     private SwitchCompat switchAppTimePrompt;
     private TextView textTimeExpiredAction;
     private SwitchCompat switchDisplayClockOverlay;
+    private SwitchCompat switchHapticBreathing;
 
     // Notifications
     private SwitchCompat switchNotifFilter;
@@ -138,6 +153,7 @@ public class SettingsActivity extends AppCompatActivity {
         super.onResume();
         updatePermissionStatuses();
         updatePrivateDnsStatus();
+        updateBlocklistPackStatus();
         updateNotifModeLabel();
         updateBedtimeLabels();
         updateMindfulnessLabel();
@@ -243,7 +259,11 @@ public class SettingsActivity extends AppCompatActivity {
         statusPrivateDns = findViewById(R.id.status_private_dns);
         findViewById(R.id.btn_private_dns_check).setOnClickListener(v -> showPrivateDnsSetupDialog());
         findViewById(R.id.btn_custom_blocked_domains).setOnClickListener(v -> showAddCustomBlockedDomainDialog());
+        statusBlocklistPack = findViewById(R.id.status_blocklist_pack);
+        findViewById(R.id.btn_update_blocklist_https).setOnClickListener(v -> showRulePackHttpsDialog());
+        findViewById(R.id.btn_import_rule_pack).setOnClickListener(v -> openJsonDocument(REQ_IMPORT_RULE_PACK));
         updatePrivateDnsStatus();
+        updateBlocklistPackStatus();
 
         switchBlockerDebug = findViewById(R.id.switch_blocker_debug);
         switchBlockerDebug.setChecked(prefs.isBlockerDebugMode());
@@ -299,7 +319,14 @@ public class SettingsActivity extends AppCompatActivity {
 
         textTimeExpiredAction = findViewById(R.id.text_time_expired_action);
         findViewById(R.id.btn_time_expired_action).setOnClickListener(v -> showTimeExpiredActionDialog());
+        switchHapticBreathing = findViewById(R.id.switch_haptic_breathing);
+        switchHapticBreathing.setChecked(prefs.isHapticBreathingEnabled());
+        switchHapticBreathing.setOnCheckedChangeListener((btn, isChecked) -> prefs.setHapticBreathingEnabled(isChecked));
         updateMindfulSessionLabels();
+
+        // 9. Backup & Restore
+        findViewById(R.id.btn_export_backup).setOnClickListener(v -> launchExportBackup());
+        findViewById(R.id.btn_import_backup).setOnClickListener(v -> openJsonDocument(REQ_IMPORT_BACKUP));
 
         // 6. Usage Limits & Schedules
         findViewById(R.id.btn_manage_limits).setOnClickListener(v ->
@@ -515,6 +542,161 @@ public class SettingsActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void updateBlocklistPackStatus() {
+        if (statusBlocklistPack == null) return;
+        int ver = prefs.getDynamicBlocklistVersion();
+        int count = prefs.getDynamicBlocklistDomains().size();
+        long updatedAt = prefs.getDynamicBlocklistUpdatedAt();
+        if (ver <= 0 && count == 0) {
+            statusBlocklistPack.setText("Built-in 18+ list active. Tap to set HTTPS update URL.");
+        } else {
+            String when = updatedAt > 0L
+                    ? new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(new Date(updatedAt))
+                    : "imported";
+            statusBlocklistPack.setText("Pack v" + ver + " · " + count + " extra domains (" + when + ")");
+        }
+    }
+
+    private void showRulePackHttpsDialog() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(48, 16, 48, 8);
+
+        EditText urlInput = new EditText(this);
+        urlInput.setHint("https://example.com/focus-blocklist.json");
+        urlInput.setText(prefs.getBlocklistFeedUrl());
+        urlInput.setTextColor(prefs.isDarkMode() ? Color.WHITE : 0xFF111111);
+        urlInput.setHintTextColor(getResources().getColor(R.color.gray_muted));
+        layout.addView(urlInput);
+
+        EditText shaInput = new EditText(this);
+        shaInput.setHint("Optional pinned SHA-256 checksum (hex)");
+        shaInput.setText(prefs.getBlocklistPinnedSha256());
+        shaInput.setTextColor(prefs.isDarkMode() ? Color.WHITE : 0xFF111111);
+        shaInput.setHintTextColor(getResources().getColor(R.color.gray_muted));
+        layout.addView(shaInput);
+
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("HTTPS Blocklist Rule Updates")
+                .setMessage("Additively merges new 18+ domains (HTTPS only, optional SHA-256 integrity pin). Cannot remove built-in rules.")
+                .setView(layout)
+                .setPositiveButton("Save & Sync", (d, w) -> {
+                    String url = urlInput.getText().toString().trim();
+                    String sha = shaInput.getText().toString().trim();
+                    prefs.setBlocklistFeedUrl(url);
+                    prefs.setBlocklistPinnedSha256(sha);
+                    if (url.isEmpty()) {
+                        Toast.makeText(this, "Enter an HTTPS URL first", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Toast.makeText(this, "Checking for rule updates...", Toast.LENGTH_SHORT).show();
+                    Executors.newSingleThreadExecutor().execute(() -> {
+                        try {
+                            String json = BlocklistUpdateEngine.fetchHttpsText(url);
+                            BlocklistUpdateEngine.UpdateResult res =
+                                    BlocklistUpdateEngine.applyRulePackJson(prefs, json, sha);
+                            runOnUiThread(() -> {
+                                updateBlocklistPackStatus();
+                                Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                            });
+                        } catch (Exception e) {
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    "Update failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void launchExportBackup() {
+        String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, "focus-backup-" + date + ".json");
+        try {
+            startActivityForResult(intent, REQ_EXPORT_BACKUP);
+        } catch (Exception e) {
+            Toast.makeText(this, "No file picker available", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openJsonDocument(int reqCode) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain"});
+        try {
+            startActivityForResult(intent, reqCode);
+        } catch (Exception e) {
+            Toast.makeText(this, "No file picker available", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private String readTextFromUri(Uri uri) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(getContentResolver().openInputStream(uri), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+
+        if (requestCode == REQ_EXPORT_BACKUP) {
+            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                String json = FocusBackupEngine.exportToJson(prefs, System.currentTimeMillis());
+                if (os != null) {
+                    os.write(json.getBytes(StandardCharsets.UTF_8));
+                    os.flush();
+                }
+                Toast.makeText(this, "Backup exported successfully", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        } else if (requestCode == REQ_IMPORT_BACKUP) {
+            try {
+                String json = readTextFromUri(uri);
+                new AlertDialog.Builder(this, getDialogTheme())
+                        .setTitle("Import Backup")
+                        .setMessage("Merge with existing entries or replace Journal/Notes/Tasks/Profiles?\n(18+ safety blocks are always additive.)")
+                        .setPositiveButton("Merge", (d, w) -> {
+                            FocusBackupEngine.ImportResult res = FocusBackupEngine.applyBackup(prefs, json, false);
+                            Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                            if (res.success) recreate();
+                        })
+                        .setNeutralButton("Replace", (d, w) -> {
+                            FocusBackupEngine.ImportResult res = FocusBackupEngine.applyBackup(prefs, json, true);
+                            Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                            if (res.success) recreate();
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not read backup: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        } else if (requestCode == REQ_IMPORT_RULE_PACK) {
+            try {
+                String json = readTextFromUri(uri);
+                BlocklistUpdateEngine.UpdateResult res =
+                        BlocklistUpdateEngine.applyRulePackJson(prefs, json, prefs.getBlocklistPinnedSha256());
+                updateBlocklistPackStatus();
+                Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not read rule pack: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void updatePermissionStatuses() {

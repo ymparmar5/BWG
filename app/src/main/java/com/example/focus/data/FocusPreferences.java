@@ -99,6 +99,14 @@ public class FocusPreferences {
     private static final String KEY_BLOCKED_NOTIFS = "blocked_notifs_count";
     private static final String KEY_ADULT_BLOCKER_ENABLED = "adult_site_blocker_enabled";
     private static final String KEY_CUSTOM_BLOCKED_DOMAINS = "custom_blocked_domains_set";
+    private static final String KEY_DYNAMIC_BLOCKLIST_SET = "dynamic_blocklist_domains_set";
+    private static final String KEY_DYNAMIC_BLOCKLIST_VERSION = "dynamic_blocklist_version";
+    private static final String KEY_DYNAMIC_BLOCKLIST_UPDATED_AT = "dynamic_blocklist_updated_at";
+    private static final String KEY_BLOCKLIST_FEED_URL = "blocklist_feed_url";
+    private static final String KEY_BLOCKLIST_PINNED_SHA256 = "blocklist_pinned_sha256";
+    private static final String KEY_ACTIVE_FOCUS_PRESET = "active_focus_preset";
+    private static final String KEY_PRESET_SNAPSHOT_JSON = "preset_snapshot_json";
+    private static final String KEY_HAPTIC_BREATHING_ENABLED = "haptic_breathing_enabled";
     private static final String KEY_WA_REPLY_CONFIG = "wa_auto_reply_config_json";
     private static final String KEY_WA_RECENT_SENDERS = "wa_recent_senders_json";
     private static final String KEY_WA_REPLY_LOGS = "wa_reply_logs_json";
@@ -1052,6 +1060,75 @@ public class FocusPreferences {
         Set<String> set = getCustomBlockedDomains();
         set.add(clean);
         prefs.edit().putStringSet(KEY_CUSTOM_BLOCKED_DOMAINS, set).apply();
+    }
+
+    // --- DYNAMIC ADDITIVE BLOCKLIST RULE PACK ---
+    public synchronized Set<String> getDynamicBlocklistDomains() {
+        return new HashSet<>(prefs.getStringSet(KEY_DYNAMIC_BLOCKLIST_SET, new HashSet<>()));
+    }
+
+    public int getDynamicBlocklistVersion() {
+        return prefs.getInt(KEY_DYNAMIC_BLOCKLIST_VERSION, 0);
+    }
+
+    public long getDynamicBlocklistUpdatedAt() {
+        return prefs.getLong(KEY_DYNAMIC_BLOCKLIST_UPDATED_AT, 0L);
+    }
+
+    public synchronized void setDynamicBlocklist(int version, long updatedAt, Set<String> domains) {
+        prefs.edit()
+                .putInt(KEY_DYNAMIC_BLOCKLIST_VERSION, version)
+                .putLong(KEY_DYNAMIC_BLOCKLIST_UPDATED_AT, updatedAt)
+                .putStringSet(KEY_DYNAMIC_BLOCKLIST_SET, domains != null ? new HashSet<>(domains) : new HashSet<>())
+                .apply();
+    }
+
+    public String getBlocklistFeedUrl() {
+        return prefs.getString(KEY_BLOCKLIST_FEED_URL, "");
+    }
+
+    public void setBlocklistFeedUrl(String url) {
+        prefs.edit().putString(KEY_BLOCKLIST_FEED_URL, url != null ? url.trim() : "").apply();
+    }
+
+    public String getBlocklistPinnedSha256() {
+        return prefs.getString(KEY_BLOCKLIST_PINNED_SHA256, "");
+    }
+
+    public void setBlocklistPinnedSha256(String sha256) {
+        prefs.edit().putString(KEY_BLOCKLIST_PINNED_SHA256, sha256 != null ? sha256.trim().toLowerCase(java.util.Locale.US) : "").apply();
+    }
+
+    public synchronized Set<String> getAllExtraBlockedEntries() {
+        Set<String> merged = getCustomBlockedDomains();
+        merged.addAll(getDynamicBlocklistDomains());
+        return merged;
+    }
+
+    // --- FOCUS MODE PRESETS ---
+    public int getActiveFocusPreset() {
+        return prefs.getInt(KEY_ACTIVE_FOCUS_PRESET, 0);
+    }
+
+    public void setActiveFocusPreset(int preset) {
+        prefs.edit().putInt(KEY_ACTIVE_FOCUS_PRESET, preset).apply();
+    }
+
+    public String getPresetSnapshotJson() {
+        return prefs.getString(KEY_PRESET_SNAPSHOT_JSON, "");
+    }
+
+    public void setPresetSnapshotJson(String json) {
+        prefs.edit().putString(KEY_PRESET_SNAPSHOT_JSON, json != null ? json : "").apply();
+    }
+
+    // --- HAPTIC BREATHING ---
+    public boolean isHapticBreathingEnabled() {
+        return prefs.getBoolean(KEY_HAPTIC_BREATHING_ENABLED, true);
+    }
+
+    public void setHapticBreathingEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_HAPTIC_BREATHING_ENABLED, enabled).apply();
     }
 
     // --- BLOCK PROFILES (NAMED BLOCKS, PERIODS & SCHEDULES) ---
