@@ -34,7 +34,7 @@ public class FocusAccessibilityService extends AccessibilityService {
 
     public static final String TAG = "FOCUS_INSPECTOR";
     private static final long ACTION_DEBOUNCE_MS = 1200;
-    private static final long SCAN_THROTTLE_MS = 350; // Max ~3 scans/sec to preserve battery & CPU
+    private static final long SCAN_THROTTLE_MS = 200; // Fast response inside YT/IG/WA only; bypassed for all other apps
 
     private static WeakReference<FocusAccessibilityService> instanceRef;
     private FocusPreferences prefs;
@@ -127,14 +127,19 @@ public class FocusAccessibilityService extends AccessibilityService {
         int eventType = event.getEventType();
         long now = SystemClock.elapsedRealtime();
 
-        // FAST PATH: For window content changes (scrolls, text typing, animations),
-        // completely bypass processing unless it is an active content-blocking target.
+        // FAST PATH: For content/click/selection events, completely bypass processing
+        // unless it is an active content-blocking target.
         if (eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             if (!isContentInspectionTarget(packageName)) {
                 return; // Zero CPU/RAM overhead for 99% of apps on the phone
             }
             if (now - lastContentScanTime < SCAN_THROTTLE_MS) {
-                return; // Throttle scans to max 3/sec to eliminate frame drops & battery drain
+                return;
+            }
+        } else if (eventType == AccessibilityEvent.TYPE_VIEW_CLICKED
+                || eventType == AccessibilityEvent.TYPE_VIEW_SELECTED) {
+            if (!isContentInspectionTarget(packageName)) {
+                return;
             }
         }
 
@@ -282,17 +287,26 @@ public class FocusAccessibilityService extends AccessibilityService {
         if ("com.instagram.android".equals(packageName) && !prefs.isBlockInstagramReelsEnabled()) {
             return;
         }
-        if ("com.whatsapp".equals(packageName) && !prefs.isBlockWhatsAppStatusEnabled()) {
-            return;
-        }
-
-        Map<String, RuleModel> rulesMap = prefs.getRulesMap();
-        RuleModel rule = rulesMap.get(packageName);
-        if (rule == null) {
+        if (("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName))
+                && !prefs.isBlockWhatsAppStatusEnabled()) {
             return;
         }
 
         if (now - lastActionTime < ACTION_DEBOUNCE_MS) {
+            return;
+        }
+
+        // Fast class-name check (catches WhatsApp StatusPlaybackActivity, Instagram ClipsViewer, etc. instantly)
+        RuleMatcherEngine.MatchResult classHit = RuleMatcherEngine.checkEventClassName(packageName, event.getClassName());
+        if (classHit.isBlocked) {
+            handleShortContentBlocked(packageName, classHit.matchedPattern, now);
+            return;
+        }
+
+        Map<String, RuleModel> rulesMap = prefs.getRulesMap();
+        String ruleKey = "com.whatsapp.w4b".equals(packageName) ? "com.whatsapp" : packageName;
+        RuleModel rule = rulesMap.get(ruleKey);
+        if (rule == null) {
             return;
         }
 
@@ -306,43 +320,48 @@ public class FocusAccessibilityService extends AccessibilityService {
         } : null;
 
         try {
-            RuleMatcherEngine.MatchResult result = RuleMatcherEngine.evaluateAccessibilityNode(root, rule, inspector);
+            RuleMatcherEngine.MatchResult result = RuleMatcherEngine.evaluateAccessibilityNode(root, packageName, rule, inspector);
             if (result.isBlocked) {
-                Log.w(TAG, "Content blocked in " + packageName + " by rule: " + result.matchedPattern);
-
-                String counterTarget = null;
-                String featureName = "Distraction";
-                if ("com.google.android.youtube".equals(packageName)) {
-                    counterTarget = DashboardStore.TARGET_YT_SHORTS;
-                    featureName = "YouTube Shorts";
-                } else if ("com.instagram.android".equals(packageName)) {
-                    counterTarget = DashboardStore.TARGET_IG_REELS;
-                    featureName = "Instagram Reels";
-                } else if ("com.whatsapp".equals(packageName)) {
-                    counterTarget = DashboardStore.TARGET_WA_STATUS;
-                    featureName = "WhatsApp Status";
-                }
-
-                lastActionTime = now;
-                if (counterTarget != null) {
-                    DashboardStore.getInstance(this).incrementBlockedCount(counterTarget);
-                }
-                prefs.incrementBlockedAppLaunchesCount();
-                performGlobalAction(GLOBAL_ACTION_HOME);
-
-                final String closedLabel = featureName;
-                mainHandler.post(() -> Toast.makeText(getApplicationContext(),
-                        closedLabel + " closed", Toast.LENGTH_SHORT).show());
+                handleShortContentBlocked(packageName, result.matchedPattern, now);
             }
         } finally {
             root.recycle();
         }
     }
 
+    private void handleShortContentBlocked(String packageName, String matchedPattern, long now) {
+        Log.w(TAG, "Content blocked in " + packageName + " by rule: " + matchedPattern);
+
+        String counterTarget = null;
+        String featureName = "Distraction";
+        if ("com.google.android.youtube".equals(packageName)) {
+            counterTarget = DashboardStore.TARGET_YT_SHORTS;
+            featureName = "YouTube Shorts";
+        } else if ("com.instagram.android".equals(packageName)) {
+            counterTarget = DashboardStore.TARGET_IG_REELS;
+            featureName = "Instagram Reels";
+        } else if ("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName)) {
+            counterTarget = DashboardStore.TARGET_WA_STATUS;
+            featureName = "WhatsApp Status";
+        }
+
+        lastActionTime = now;
+        if (counterTarget != null) {
+            DashboardStore.getInstance(this).incrementBlockedCount(counterTarget);
+        }
+        prefs.incrementBlockedAppLaunchesCount();
+        performGlobalAction(GLOBAL_ACTION_HOME);
+
+        final String closedLabel = featureName;
+        mainHandler.post(() -> Toast.makeText(getApplicationContext(),
+                closedLabel + " closed", Toast.LENGTH_SHORT).show());
+    }
+
     private boolean isContentInspectionTarget(String packageName) {
         if ("com.google.android.youtube".equals(packageName) && prefs.isBlockYouTubeShortsEnabled()) return true;
         if ("com.instagram.android".equals(packageName) && prefs.isBlockInstagramReelsEnabled()) return true;
-        if ("com.whatsapp".equals(packageName) && prefs.isBlockWhatsAppStatusEnabled()) return true;
+        if (("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName))
+                && prefs.isBlockWhatsAppStatusEnabled()) return true;
         if (prefs.isAdultBlockerEnabled() && WebBlockerEngine.isBrowserPackage(packageName)) return true;
         return false;
     }

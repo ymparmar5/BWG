@@ -1,12 +1,18 @@
 package com.example.focus.engine;
 
+import android.graphics.Rect;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class RuleMatcherEngine {
+
+    private static final int MAX_SCAN_DEPTH = 60;
+    private static final int MIN_VISIBLE_WIDTH_PX = 60;
+    private static final int MIN_VISIBLE_HEIGHT_PX = 4;
 
     /**
      * Testable node abstraction for unit tests.
@@ -57,34 +63,42 @@ public class RuleMatcherEngine {
     }
 
     /**
+     * Fast class-name check for AccessibilityEvent.getClassName() before touching the node tree.
+     */
+    public static MatchResult checkEventClassName(String packageName, CharSequence className) {
+        if (packageName == null || className == null) return MatchResult.pass();
+        String cls = className.toString().toLowerCase(Locale.US);
+
+        if ("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName)) {
+            if (cls.contains("statusplaybackactivity") || cls.contains("statusplayback")) {
+                return MatchResult.block("Activity: " + className);
+            }
+        } else if ("com.instagram.android".equals(packageName)) {
+            if (cls.contains("clipsviewer") || cls.contains("reelsviewer")) {
+                return MatchResult.block("Activity: " + className);
+            }
+        } else if ("com.google.android.youtube".equals(packageName)) {
+            if (cls.contains("reelwatchactivity") || cls.contains("shortsactivity")) {
+                return MatchResult.block("Activity: " + className);
+            }
+        }
+        return MatchResult.pass();
+    }
+
+    /**
      * Pure testable evaluation method on InspectableNode tree.
+     * Checks explicit Shorts/Reels/Status signals first so always-present nav chrome
+     * (like Instagram's feed_tab or YouTube's watch_while_layout) cannot bypass blocking.
      */
     public static MatchResult evaluateNode(InspectableNode root, RuleModel rule, InspectorCallback inspector) {
         if (root == null || rule == null) {
             return MatchResult.pass();
         }
-
-        // Pre-check whitelist across tree to avoid false positives (e.g. standard YouTube watch screen)
-        if (hasWhitelistedNode(root, rule.getWhitelistViewIds())) {
-            return MatchResult.pass();
-        }
-
         return scanInspectableNode(root, rule, 0, inspector);
     }
 
-    private static boolean hasWhitelistedNode(InspectableNode node, Set<String> whitelist) {
-        if (node == null || whitelist == null || whitelist.isEmpty()) return false;
-        if (matchesAnyId(node.viewId, whitelist)) {
-            return true;
-        }
-        for (InspectableNode child : node.children) {
-            if (hasWhitelistedNode(child, whitelist)) return true;
-        }
-        return false;
-    }
-
     private static MatchResult scanInspectableNode(InspectableNode node, RuleModel rule, int depth, InspectorCallback inspector) {
-        if (node == null || depth > 18) return MatchResult.pass();
+        if (node == null || depth > MAX_SCAN_DEPTH) return MatchResult.pass();
 
         if (inspector != null) {
             inspector.onNodeInspected(String.format(
@@ -93,32 +107,35 @@ public class RuleMatcherEngine {
             ));
         }
 
-        // 1. Layer 1: Check View ID
+        // 1. View ID match
         if (matchesAnyId(node.viewId, rule.getBlockedViewIds())) {
             return MatchResult.block("ViewId: " + node.viewId);
         }
 
-        // 2. Layer 2: Check Content Description
+        // 2. Specific player-only content description match (case-insensitive substring/exact)
         if (node.contentDescription != null && !node.contentDescription.trim().isEmpty()) {
+            String descLower = node.contentDescription.trim().toLowerCase(Locale.US);
             for (String targetDesc : rule.getBlockedDescriptions()) {
-                if (node.contentDescription.equalsIgnoreCase(targetDesc)) {
-                    return MatchResult.block("Description: " + node.contentDescription);
+                if (targetDesc != null && !targetDesc.trim().isEmpty()) {
+                    String tLower = targetDesc.trim().toLowerCase(Locale.US);
+                    if (descLower.equals(tLower) || (tLower.length() >= 10 && descLower.contains(tLower))) {
+                        return MatchResult.block("Description: " + node.contentDescription);
+                    }
                 }
             }
         }
 
-        // 3. Layer 2: Check Selected Tab Keywords (e.g. selected "Shorts" or "Reels" tab)
+        // 3. Selected navigation tab keyword match (avoids false positives on unselected "Shorts"/"Reels" nav tabs)
         if (node.isSelected) {
             String combined = ((node.contentDescription != null ? node.contentDescription : "") + " " +
-                    (node.text != null ? node.text : "")).trim();
+                    (node.text != null ? node.text : "")).trim().toLowerCase(Locale.US);
             for (String kw : rule.getBlockedTabKeywords()) {
-                if (!combined.isEmpty() && combined.toLowerCase().contains(kw.toLowerCase())) {
+                if (kw != null && !kw.trim().isEmpty() && combined.contains(kw.trim().toLowerCase(Locale.US))) {
                     return MatchResult.block("Active Tab: " + combined);
                 }
             }
         }
 
-        // Scan children
         for (InspectableNode child : node.children) {
             MatchResult childResult = scanInspectableNode(child, rule, depth + 1, inspector);
             if (childResult.isBlocked) {
@@ -130,42 +147,98 @@ public class RuleMatcherEngine {
     }
 
     /**
-     * Android AccessibilityNodeInfo evaluation wrapper.
+     * Backward-compatible overload.
      */
     public static MatchResult evaluateAccessibilityNode(AccessibilityNodeInfo root, RuleModel rule, InspectorCallback inspector) {
+        return evaluateAccessibilityNode(root, rule != null ? rule.getPackageName() : null, rule, inspector);
+    }
+
+    /**
+     * High-reliability Android AccessibilityNodeInfo evaluation:
+     * 1) Fast native findAccessibilityNodeInfosByViewId() lookup at ANY depth (ignores hidden cached fragments)
+     * 2) Fallback recursive scan (up to depth 60) for selected tabs, Shorts/Reels descriptions, and dynamic IDs
+     */
+    public static MatchResult evaluateAccessibilityNode(AccessibilityNodeInfo root,
+                                                        String packageName,
+                                                        RuleModel rule,
+                                                        InspectorCallback inspector) {
         if (root == null || rule == null) {
             return MatchResult.pass();
         }
 
-        // Fast whitelist check
-        if (hasAccessibilityWhitelist(root, rule.getWhitelistViewIds())) {
-            return MatchResult.pass();
+        // Step 1: Fast native ID lookup (reaches depth 30–50+ in <0.5ms)
+        String pkg = (packageName != null && !packageName.isEmpty()) ? packageName : rule.getPackageName();
+        if (pkg != null && !pkg.isEmpty()) {
+            for (String rawId : rule.getBlockedViewIds()) {
+                if (rawId == null || rawId.isEmpty()) continue;
+                String fullId = rawId.contains(":id/") ? rawId : (pkg + ":id/" + rawId);
+                List<AccessibilityNodeInfo> found = null;
+                try {
+                    found = root.findAccessibilityNodeInfosByViewId(fullId);
+                    if (found != null) {
+                        for (AccessibilityNodeInfo node : found) {
+                            if (node != null && isNodeActuallyVisibleOnScreen(node)) {
+                                if (inspector != null) {
+                                    inspector.onNodeInspected("HIT-BY-ID: " + fullId);
+                                }
+                                return MatchResult.block("VisibleViewId: " + rawId);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    recycleList(found);
+                }
+            }
+
+            // Step 2: Check known tab IDs directly for selected state (e.g. Instagram clips_tab)
+            if ("com.instagram.android".equals(pkg)) {
+                if (isViewIdSelectedAndVisible(root, "com.instagram.android:id/clips_tab")) {
+                    return MatchResult.block("SelectedTab: clips_tab");
+                }
+            }
         }
 
-        return scanAccessibilityNode(root, rule, 0, inspector);
+        // Step 3: Deep recursive scan for selected tab labels & Shorts/Reels-only accessibility text
+        return scanAccessibilityNode(root, pkg, rule, 0, inspector);
     }
 
-    private static boolean hasAccessibilityWhitelist(AccessibilityNodeInfo node, Set<String> whitelist) {
-        if (node == null || whitelist == null || whitelist.isEmpty()) return false;
-        String viewId = node.getViewIdResourceName();
-        if (matchesAnyId(viewId, whitelist)) {
-            return true;
-        }
-
-        int count = node.getChildCount();
-        for (int i = 0; i < count; i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) {
-                boolean hit = hasAccessibilityWhitelist(child, whitelist);
-                child.recycle();
-                if (hit) return true;
+    private static boolean isViewIdSelectedAndVisible(AccessibilityNodeInfo root, String fullId) {
+        List<AccessibilityNodeInfo> found = null;
+        try {
+            found = root.findAccessibilityNodeInfosByViewId(fullId);
+            if (found != null) {
+                for (AccessibilityNodeInfo node : found) {
+                    if (node != null && node.isVisibleToUser() && node.isSelected()) {
+                        return true;
+                    }
+                }
             }
+        } catch (Exception ignored) {
+        } finally {
+            recycleList(found);
         }
         return false;
     }
 
-    private static MatchResult scanAccessibilityNode(AccessibilityNodeInfo node, RuleModel rule, int depth, InspectorCallback inspector) {
-        if (node == null || depth > 18) return MatchResult.pass();
+    private static boolean isNodeActuallyVisibleOnScreen(AccessibilityNodeInfo node) {
+        if (!node.isVisibleToUser()) return false;
+        Rect bounds = new Rect();
+        node.getBoundsInScreen(bounds);
+        // Ignore 0x0 hidden cached fragments while still matching thin player bars (e.g. reel_progress_bar)
+        return bounds.width() >= MIN_VISIBLE_WIDTH_PX && bounds.height() >= MIN_VISIBLE_HEIGHT_PX;
+    }
+
+    private static MatchResult scanAccessibilityNode(AccessibilityNodeInfo node,
+                                                     String pkg,
+                                                     RuleModel rule,
+                                                     int depth,
+                                                     InspectorCallback inspector) {
+        if (node == null || depth > MAX_SCAN_DEPTH) return MatchResult.pass();
+
+        if (!node.isVisibleToUser()) {
+            return MatchResult.pass();
+        }
 
         String viewId = node.getViewIdResourceName();
         CharSequence descSeq = node.getContentDescription();
@@ -181,40 +254,80 @@ public class RuleMatcherEngine {
             ));
         }
 
-        if (matchesAnyId(viewId, rule.getBlockedViewIds())) {
-            return MatchResult.block("ViewId: " + viewId);
-        }
-
-        if (desc != null && !desc.isEmpty()) {
-            for (String targetDesc : rule.getBlockedDescriptions()) {
-                if (desc.equalsIgnoreCase(targetDesc)) {
-                    return MatchResult.block("Description: " + desc);
+        // Dynamic view ID check (catches obfuscated/suffixed Shorts/Reels/Status IDs)
+        if (viewId != null && !viewId.isEmpty()) {
+            if (matchesAnyId(viewId, rule.getBlockedViewIds()) && isNodeActuallyVisibleOnScreen(node)) {
+                return MatchResult.block("ViewId: " + viewId);
+            }
+            String idLower = viewId.toLowerCase(Locale.US);
+            if (("com.google.android.youtube".equals(pkg)
+                    && (idLower.contains(":id/reel_player") || idLower.contains(":id/reel_recycler") || idLower.contains(":id/shorts_player")))
+                    || ("com.instagram.android".equals(pkg)
+                    && (idLower.contains(":id/clips_viewer") || idLower.contains(":id/clips_video_container") || idLower.contains(":id/reel_viewer_root")))) {
+                if (isNodeActuallyVisibleOnScreen(node)) {
+                    return MatchResult.block("DynamicViewId: " + viewId);
                 }
             }
         }
 
+        // Unambiguous player-only description match
+        if (desc != null && !desc.isEmpty()) {
+            String descLower = desc.toLowerCase(Locale.US);
+            for (String targetDesc : rule.getBlockedDescriptions()) {
+                if (targetDesc != null && !targetDesc.trim().isEmpty()) {
+                    String tLower = targetDesc.trim().toLowerCase(Locale.US);
+                    if (descLower.equals(tLower) || (tLower.length() >= 10 && descLower.contains(tLower))) {
+                        return MatchResult.block("Description: " + desc);
+                    }
+                }
+            }
+        }
+
+        // Selected tab keyword match (checks both exact description and text)
         if (isSelected) {
-            String combined = ((desc != null ? desc : "") + " " + (text != null ? text : "")).trim();
+            String combined = ((desc != null ? desc : "") + " " + (text != null ? text : "")).trim().toLowerCase(Locale.US);
             for (String kw : rule.getBlockedTabKeywords()) {
-                if (!combined.isEmpty() && combined.toLowerCase().contains(kw.toLowerCase())) {
+                if (kw != null && !kw.trim().isEmpty() && combined.contains(kw.trim().toLowerCase(Locale.US))) {
                     return MatchResult.block("Active Tab: " + combined);
                 }
             }
+        }
+
+        // Catch selected YouTube Shorts / Instagram Reels nav button when selection is on the parent tab container
+        if ("com.google.android.youtube".equals(pkg) && isSelected && desc != null && desc.toLowerCase(Locale.US).startsWith("shorts")) {
+            return MatchResult.block("SelectedShortsTab: " + desc);
+        }
+        if ("com.instagram.android".equals(pkg) && isSelected && desc != null && desc.toLowerCase(Locale.US).startsWith("reels")) {
+            return MatchResult.block("SelectedReelsTab: " + desc);
         }
 
         int count = node.getChildCount();
         for (int i = 0; i < count; i++) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child != null) {
-                MatchResult res = scanAccessibilityNode(child, rule, depth + 1, inspector);
-                child.recycle();
-                if (res.isBlocked) {
-                    return res;
+                try {
+                    MatchResult res = scanAccessibilityNode(child, pkg, rule, depth + 1, inspector);
+                    if (res.isBlocked) {
+                        return res;
+                    }
+                } finally {
+                    child.recycle();
                 }
             }
         }
 
         return MatchResult.pass();
+    }
+
+    private static void recycleList(List<AccessibilityNodeInfo> list) {
+        if (list == null) return;
+        for (AccessibilityNodeInfo node : list) {
+            if (node != null) {
+                try {
+                    node.recycle();
+                } catch (Exception ignored) {}
+            }
+        }
     }
 
     public static boolean matchesAnyId(String fullViewId, Set<String> targetIds) {
@@ -230,4 +343,3 @@ public class RuleMatcherEngine {
         return targetIds.contains(shortId);
     }
 }
-

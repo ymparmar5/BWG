@@ -113,5 +113,60 @@ public class RuleMatcherEngineTest {
         MatchResult res = RuleMatcherEngine.evaluateNode(root, waRule, null);
         Assert.assertFalse("WhatsApp chat screen must NOT be blocked", res.isBlocked);
     }
+
+    @Test
+    public void testInstagramReels_BlockedEvenWhenFeedTabPresent() {
+        RuleModel igRule = defaultRules.get("com.instagram.android");
+        InspectableNode root = new InspectableNode("com.instagram.android:id/root", null, null, "FrameLayout", false);
+        root.addChild(new InspectableNode("com.instagram.android:id/feed_tab", "Home", null, "View", false));
+        root.addChild(new InspectableNode("com.instagram.android:id/clips_viewer_view_pager", null, null, "ViewPager2", false));
+
+        MatchResult res = RuleMatcherEngine.evaluateNode(root, igRule, null);
+        Assert.assertTrue("Instagram Reels MUST be blocked even when bottom feed_tab exists", res.isBlocked);
+    }
+
+    @Test
+    public void testYouTubeShorts_BlockedEvenInsideWatchWhileLayout() {
+        RuleModel ytRule = defaultRules.get("com.google.android.youtube");
+        InspectableNode root = new InspectableNode("com.google.android.youtube:id/watch_while_layout", null, null, "ViewGroup", false);
+        root.addChild(new InspectableNode("com.google.android.youtube:id/reel_player_page_view", null, null, "FrameLayout", false));
+
+        MatchResult res = RuleMatcherEngine.evaluateNode(root, ytRule, null);
+        Assert.assertTrue("YouTube Shorts MUST be blocked even inside watch_while_layout", res.isBlocked);
+    }
+
+    @Test
+    public void testYouTubeHomeFeed_UnselectedShortsTabNotBlocked() {
+        RuleModel ytRule = defaultRules.get("com.google.android.youtube");
+        InspectableNode root = new InspectableNode("com.google.android.youtube:id/main_layout", null, null, "FrameLayout", false);
+        root.addChild(new InspectableNode("com.google.android.youtube:id/tab_item", "Shorts", "Shorts", "Button", false));
+        root.addChild(new InspectableNode("com.google.android.youtube:id/tab_home", "Home", "Home", "Button", true));
+
+        MatchResult res = RuleMatcherEngine.evaluateNode(root, ytRule, null);
+        Assert.assertFalse("Unselected Shorts tab on YouTube Home feed must NOT trigger block", res.isBlocked);
+    }
+
+    @Test
+    public void testInstagramHomeFeed_UnselectedReelsTabNotBlocked() {
+        RuleModel igRule = defaultRules.get("com.instagram.android");
+        InspectableNode root = new InspectableNode("com.instagram.android:id/root", null, null, "FrameLayout", false);
+        root.addChild(new InspectableNode("com.instagram.android:id/clips_tab", "Reels", "Reels", "Button", false));
+        root.addChild(new InspectableNode("com.instagram.android:id/feed_tab", "Home", "Home", "Button", true));
+
+        MatchResult res = RuleMatcherEngine.evaluateNode(root, igRule, null);
+        Assert.assertFalse("Unselected Reels tab on Instagram Home feed must NOT trigger block", res.isBlocked);
+    }
+
+    @Test
+    public void testActivityClassNameDetection() {
+        Assert.assertTrue(RuleMatcherEngine.checkEventClassName(
+                "com.whatsapp", "com.whatsapp.status.playback.StatusPlaybackActivity").isBlocked);
+        Assert.assertTrue(RuleMatcherEngine.checkEventClassName(
+                "com.instagram.android", "com.instagram.clips.viewer.ClipsViewerActivity").isBlocked);
+        Assert.assertTrue(RuleMatcherEngine.checkEventClassName(
+                "com.google.android.youtube", "com.google.android.apps.youtube.app.extensions.reel.watch.activity.ReelWatchActivity").isBlocked);
+        Assert.assertFalse(RuleMatcherEngine.checkEventClassName(
+                "com.google.android.youtube", "com.google.android.apps.youtube.app.watchwhile.WatchWhileActivity").isBlocked);
+    }
 }
 

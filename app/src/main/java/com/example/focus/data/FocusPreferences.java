@@ -54,6 +54,8 @@ public class FocusPreferences {
     private static final String KEY_BLOCK_IG_REELS = "block_instagram_reels";
     private static final String KEY_BLOCK_WA_STATUS = "block_whatsapp_status";
     private static final String KEY_RULES_JSON = "blocker_rules_json";
+    private static final String KEY_RULES_VERSION = "blocker_rules_version";
+    private static final int CURRENT_RULES_VERSION = 2;
     private static final String KEY_INSPECTOR_BUFFER = "inspector_node_buffer";
     private static final String KEY_DARK_MODE = "pref_dark_mode";
 
@@ -103,6 +105,8 @@ public class FocusPreferences {
     private static final String KEY_POMO_TASK_ID = "pomo_task_id";
     private static final String KEY_POMO_TASK_LABEL = "pomo_task_label";
     private static final String KEY_POMO_CYCLES = "pomo_cycles";
+    private static final String KEY_PRODUCTIVE_APPS = "productive_apps_set";
+    private static final String KEY_UNMARKED_PRODUCTIVE_APPS = "unmarked_productive_apps_set";
 
     // In-memory performance caches to eliminate GC allocations & JSON parsing in hot paths
     private Map<String, RuleModel> cachedRulesMap = null;
@@ -505,39 +509,53 @@ public class FocusPreferences {
     }
 
     private void ensureDefaultRules() {
-        if (TextUtils.isEmpty(getRulesJson())) {
+        int savedVersion = prefs.getInt(KEY_RULES_VERSION, 0);
+        if (TextUtils.isEmpty(getRulesJson()) || savedVersion < CURRENT_RULES_VERSION) {
             resetRulesToDefault();
+            prefs.edit().putInt(KEY_RULES_VERSION, CURRENT_RULES_VERSION).apply();
         }
     }
 
     public static Map<String, RuleModel> getDefaultRulesMap() {
         Map<String, RuleModel> map = new HashMap<>();
 
-        // 1. YouTube Shorts Rules
+        // 1. YouTube Shorts Rules (no bare "Shorts" description or root watch_while_layout whitelist)
         Set<String> ytBlockedIds = new HashSet<>(Arrays.asList(
                 "reel_player_page_view", "reel_recycler", "shorts_container",
                 "reel_player_fragment_container", "reel_watch_fragment_container",
-                "reel_player_view", "shorts_video_player"
+                "reel_player_view", "shorts_video_player",
+                "reel_player_overlay_container", "reel_progress_bar",
+                "reel_player_underlay", "reel_watch_player",
+                "shorts_pivot_button", "reel_dyn_remix",
+                "reel_dyn_comment", "reel_dyn_share",
+                "reel_time_bar", "reel_player_header"
         ));
-        Set<String> ytBlockedDescs = new HashSet<>(Arrays.asList("Shorts", "Shorts player"));
+        Set<String> ytBlockedDescs = new HashSet<>(Arrays.asList(
+                "Shorts player", "Remix this Short", "More actions for this Short",
+                "Next Short", "Previous Short", "Pause Short", "Play Short",
+                "View Shorts", "Use this sound"
+        ));
         Set<String> ytTabKeywords = new HashSet<>(Arrays.asList("Shorts"));
         Set<String> ytWhitelist = new HashSet<>(Arrays.asList(
-                "watch_player", "watch_while_layout", "player_fragment_container",
-                "player_container", "movie_player", "video_title"
+                "watch_player", "movie_player", "video_title"
         ));
         map.put("com.google.android.youtube", new RuleModel("com.google.android.youtube",
                 ytBlockedIds, ytBlockedDescs, ytTabKeywords, ytWhitelist));
 
-        // 2. Instagram Reels Rules
+        // 2. Instagram Reels Rules (removed feed_tab whitelist — feed_tab stays visible even inside Reels!)
         Set<String> igBlockedIds = new HashSet<>(Arrays.asList(
                 "clips_video_container", "clips_viewer_view_pager", "reel_viewer_root",
                 "clips_swipe_refresh_layout", "clips_viewer_root", "clips_viewer_fragment",
-                "reel_viewer_image_view"
+                "reel_viewer_image_view", "clips_media_info_component",
+                "clips_ufi_component", "clips_overlay_container",
+                "clips_viewer_video_layout", "clips_viewer_pager"
         ));
-        Set<String> igBlockedDescs = new HashSet<>(Arrays.asList("Reels", "Reel viewer"));
+        Set<String> igBlockedDescs = new HashSet<>(Arrays.asList(
+                "Reel viewer", "Swipe up for next reel", "Reels video player"
+        ));
         Set<String> igTabKeywords = new HashSet<>(Arrays.asList("Reels", "Reel"));
         Set<String> igWhitelist = new HashSet<>(Arrays.asList(
-                "feed_tab", "direct_inbox", "thread_container", "action_bar_title"
+                "direct_inbox", "thread_container"
         ));
         map.put("com.instagram.android", new RuleModel("com.instagram.android",
                 igBlockedIds, igBlockedDescs, igTabKeywords, igWhitelist));
@@ -547,10 +565,12 @@ public class FocusPreferences {
                 "status_playback_fragment_container", "status_view_pager", "pager_holder",
                 "status_playback_container", "status_playback_fragment", "status_page_container"
         ));
-        Set<String> waBlockedDescs = new HashSet<>(Arrays.asList("Status playback", "Viewing status", "Status tab"));
+        Set<String> waBlockedDescs = new HashSet<>(Arrays.asList(
+                "Status playback", "Viewing status", "Status tab"
+        ));
         Set<String> waTabKeywords = new HashSet<>(Arrays.asList("Status", "Updates"));
         Set<String> waWhitelist = new HashSet<>(Arrays.asList(
-                "conversation_layout", "chat_list", "entry", "send", "chat_title"
+                "conversation_layout", "entry", "send"
         ));
         map.put("com.whatsapp", new RuleModel("com.whatsapp",
                 waBlockedIds, waBlockedDescs, waTabKeywords, waWhitelist));
@@ -1183,6 +1203,36 @@ public class FocusPreferences {
         if (changed) {
             saveTodoList(list);
         }
+    }
+
+    // --- PRODUCTIVE APPS CLASSIFICATION ---
+    public Set<String> getProductiveApps() {
+        return new HashSet<>(prefs.getStringSet(KEY_PRODUCTIVE_APPS, new HashSet<>()));
+    }
+
+    public void setProductiveApps(Set<String> pkgs) {
+        prefs.edit().putStringSet(KEY_PRODUCTIVE_APPS, pkgs != null ? new HashSet<>(pkgs) : new HashSet<>()).apply();
+    }
+
+    public Set<String> getUnmarkedProductiveApps() {
+        return new HashSet<>(prefs.getStringSet(KEY_UNMARKED_PRODUCTIVE_APPS, new HashSet<>()));
+    }
+
+    public void markAppProductive(String packageName, boolean productive) {
+        if (TextUtils.isEmpty(packageName)) return;
+        Set<String> prod = getProductiveApps();
+        Set<String> unmarked = getUnmarkedProductiveApps();
+        if (productive) {
+            prod.add(packageName);
+            unmarked.remove(packageName);
+        } else {
+            prod.remove(packageName);
+            unmarked.add(packageName);
+        }
+        prefs.edit()
+                .putStringSet(KEY_PRODUCTIVE_APPS, prod)
+                .putStringSet(KEY_UNMARKED_PRODUCTIVE_APPS, unmarked)
+                .apply();
     }
 }
 

@@ -11,8 +11,10 @@ import com.example.focus.model.DashboardData.TaskDailySummary;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class DashboardStore extends SQLiteOpenHelper {
 
@@ -136,6 +138,20 @@ public class DashboardStore extends SQLiteOpenHelper {
         }
     }
 
+    public int getBlockedCountRange(String target, String startDayKey, String endDayKey) {
+        if (target == null || startDayKey == null || endDayKey == null) return 0;
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT COALESCE(SUM(" + COL_COUNT + "), 0) FROM " + TABLE_BLOCKED
+                        + " WHERE " + COL_TARGET + " = ? AND " + COL_DAY_KEY + " >= ? AND " + COL_DAY_KEY + " <= ?",
+                new String[]{target, startDayKey, endDayKey});
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        } finally {
+            cursor.close();
+        }
+    }
+
     public synchronized void recordTaskDuration(String taskId, String taskName, long durationMs, long timestampMs) {
         if (taskId == null || taskId.isEmpty() || durationMs <= 0L) return;
         ContentValues values = new ContentValues();
@@ -174,5 +190,50 @@ public class DashboardStore extends SQLiteOpenHelper {
             cursor.close();
         }
         return result;
+    }
+
+    public List<TaskDailySummary> getTaskHistoryRange(String startDayKey, String endDayKey) {
+        List<TaskDailySummary> result = new ArrayList<>();
+        if (startDayKey == null || endDayKey == null) return result;
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT " + COL_TASK_ID + ", " + COL_TASK_NAME + ", SUM(" + COL_DURATION_MS + ") AS total_ms"
+                        + " FROM " + TABLE_TASK_HISTORY
+                        + " WHERE " + COL_DAY_KEY + " >= ? AND " + COL_DAY_KEY + " <= ?"
+                        + " GROUP BY " + COL_TASK_ID + ", " + COL_TASK_NAME
+                        + " ORDER BY total_ms DESC",
+                new String[]{startDayKey, endDayKey});
+        try {
+            while (cursor.moveToNext()) {
+                result.add(new TaskDailySummary(
+                        cursor.getString(0),
+                        cursor.getString(1),
+                        cursor.getLong(2)
+                ));
+            }
+        } finally {
+            cursor.close();
+        }
+        return result;
+    }
+
+    public Map<String, Long> getTaskDailyTotalsMap(String startDayKey, String endDayKey) {
+        Map<String, Long> map = new HashMap<>();
+        if (startDayKey == null || endDayKey == null) return map;
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT " + COL_DAY_KEY + ", SUM(" + COL_DURATION_MS + ") AS total_ms"
+                        + " FROM " + TABLE_TASK_HISTORY
+                        + " WHERE " + COL_DAY_KEY + " >= ? AND " + COL_DAY_KEY + " <= ?"
+                        + " GROUP BY " + COL_DAY_KEY,
+                new String[]{startDayKey, endDayKey});
+        try {
+            while (cursor.moveToNext()) {
+                map.put(cursor.getString(0), cursor.getLong(1));
+            }
+        } finally {
+            cursor.close();
+        }
+        return map;
     }
 }
