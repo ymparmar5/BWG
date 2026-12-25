@@ -15,18 +15,20 @@ public class ShortsReelCounterEngineTest {
         // Entering Shorts feed counts clip #1
         Assert.assertTrue(engine.shouldIncrement(pkg, true, "alice coding tips", false, 1000L));
         // Repeated content event on same clip does NOT double count
-        Assert.assertFalse(engine.shouldIncrement(pkg, true, "alice coding tips", false, 2000L));
+        Assert.assertFalse(engine.shouldIncrement(pkg, true, "alice coding tips", false, 1500L));
         Assert.assertFalse(engine.shouldIncrement(pkg, true, "alice coding tips", false, 5000L));
-        // Too-fast flicker with different fp is debounced
-        Assert.assertFalse(engine.shouldIncrement(pkg, true, "bob workout routine", false, 5200L));
-        // Genuine swipe to clip #2 after debounce counts
-        Assert.assertTrue(engine.shouldIncrement(pkg, true, "bob workout routine", true, 6500L));
+        // Too-fast flicker with different fp (< 1400ms since clip #1 at 1000L) is debounced
+        ShortsReelCounterEngine engine2 = new ShortsReelCounterEngine();
+        Assert.assertTrue(engine2.shouldIncrement(pkg, true, "alice coding tips", false, 1000L));
+        Assert.assertFalse(engine2.shouldIncrement(pkg, true, "bob workout routine", false, 1800L));
+        // Genuine swipe to clip #2 after debounce (>= 1400ms) counts
+        Assert.assertTrue(engine2.shouldIncrement(pkg, true, "bob workout routine", true, 3000L));
         // Brief leave and re-enter same clip within 4s does NOT double count
-        Assert.assertFalse(engine.shouldIncrement(pkg, false, "", false, 7000L));
-        Assert.assertFalse(engine.shouldIncrement(pkg, true, "bob workout routine", false, 8000L));
-        // Re-entering later counts again
-        Assert.assertFalse(engine.shouldIncrement(pkg, false, "", false, 9000L));
-        Assert.assertTrue(engine.shouldIncrement(pkg, true, "charlie chess puzzle", false, 12000L));
+        Assert.assertFalse(engine2.shouldIncrement(pkg, false, "", false, 3500L));
+        Assert.assertFalse(engine2.shouldIncrement(pkg, true, "bob workout routine", false, 4500L));
+        // Re-entering with a new clip counts
+        Assert.assertFalse(engine2.shouldIncrement(pkg, false, "", false, 5500L));
+        Assert.assertTrue(engine2.shouldIncrement(pkg, true, "charlie chess puzzle", false, 6500L));
     }
 
     @Test
