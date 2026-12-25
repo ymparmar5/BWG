@@ -117,6 +117,13 @@
             android:theme="@style/Theme.FocusLauncher" />
 
         <activity
+            android:name=".ui.AchievementsActivity"
+            android:exported="false"
+            android:label="Points &amp; Achievements"
+            android:theme="@style/Theme.FocusLauncher"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.WhatsAppAutoReplyActivity"
             android:exported="false"
             android:label="WhatsApp Auto-Replier"

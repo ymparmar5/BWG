@@ -299,6 +299,17 @@
             android:paddingBottom="10dp"
             android:background="?android:attr/selectableItemBackground" />
 
+        <TextView
+            android:id="@+id/btn_open_achievements"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Points, Badges &amp; Gratitude Wins"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
+
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_display_clock_overlay"
             android:layout_width="match_parent"

@@ -25,6 +25,7 @@ import com.example.focus.MainActivity;
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.engine.PointsEngine;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.view.CircularCountdownView;
 import com.example.focus.util.AppHelper;
@@ -319,6 +320,10 @@ public class MindfulDelayActivity extends AppCompatActivity {
     }
 
     private void cancelAndExit() {
+        int earned = PointsEngine.awardUrgeCanceled(prefs);
+        if (earned > 0) {
+            Toast.makeText(this, "+" + earned + " pts · Stayed focused", Toast.LENGTH_SHORT).show();
+        }
         if (returnHomeOnCancel) {
             Intent home = new Intent(this, MainActivity.class);
             home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

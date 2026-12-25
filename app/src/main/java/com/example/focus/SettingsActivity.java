@@ -41,6 +41,7 @@ import com.example.focus.model.AppUsageStat;
 import com.example.focus.model.NotificationDigestItem;
 import com.example.focus.model.TodoItem;
 import com.example.focus.service.FocusAccessibilityService;
+import com.example.focus.ui.AchievementsActivity;
 import com.example.focus.ui.BlockProfileActivity;
 import com.example.focus.ui.BlockedInterceptActivity;
 import com.example.focus.ui.DashboardActivity;
@@ -217,6 +218,8 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(SettingsActivity.this, FocusTasksActivity.class)));
         findViewById(R.id.btn_open_journal_notes).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, JournalNotesActivity.class)));
+        findViewById(R.id.btn_open_achievements).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, AchievementsActivity.class)));
         switchDisplayClockOverlay = findViewById(R.id.switch_display_clock_overlay);
         switchDisplayClockOverlay.setChecked(prefs.isDisplayClockOverlayEnabled());
         switchDisplayClockOverlay.setOnCheckedChangeListener((btn, isChecked) -> {

@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.FocusBackupEngine;
+import com.example.focus.engine.PointsEngine;
 import com.example.focus.model.JournalNoteItem;
 import com.example.focus.util.ThemeHelper;
 
@@ -504,8 +505,9 @@ public class JournalNotesActivity extends AppCompatActivity {
                         target = new JournalNoteItem(type, title, body, selectedMood[0]);
                     }
                     prefs.upsertJournalNote(target);
+                    int pts = (!isEdit && isJournal) ? PointsEngine.awardJournalEntry(prefs) : 0;
                     renderTabsAndList();
-                    Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, pts > 0 ? "Saved (+" + pts + " pts)" : "Saved", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancel", null);
 

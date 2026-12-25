@@ -22,6 +22,7 @@ import com.example.focus.SettingsActivity;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.DailyReflectionEngine;
 import com.example.focus.engine.FocusPresetEngine;
+import com.example.focus.engine.PointsEngine;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.util.ThemeHelper;
 
@@ -236,6 +237,14 @@ public class MenuActivity extends AppCompatActivity {
                 "Daily reflections, moods & quick pinned notes",
                 prefs.getJournalNotes().size() + " saved",
                 () -> startActivity(new Intent(this, JournalNotesActivity.class))
+        ));
+        PointsEngine.LevelInfo lvl = PointsEngine.getLevelInfo(prefs.getTotalPoints());
+        containerPlanner.addView(createMenuRow(
+                R.drawable.ic_flame,
+                "Points, Badges & Gratitude Wins",
+                "Rewards for tasks, focus & milestones (Community ready)",
+                "L" + lvl.level + " · " + lvl.totalPoints,
+                () -> startActivity(new Intent(this, AchievementsActivity.class))
         ));
 
         // Blocking & Automation

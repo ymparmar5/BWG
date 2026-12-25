@@ -2,6 +2,7 @@ package com.example.focus.engine;
 
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.model.BlockProfile;
+import com.example.focus.model.GratitudeWinItem;
 import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.TodoItem;
 
@@ -31,6 +32,7 @@ public class FocusBackupEngine {
         public final List<JournalNoteItem> journalNotes = new ArrayList<>();
         public final List<TodoItem> todos = new ArrayList<>();
         public final List<BlockProfile> blockProfiles = new ArrayList<>();
+        public final List<GratitudeWinItem> gratitudeWins = new ArrayList<>();
         public final List<String> customBlockedDomains = new ArrayList<>();
         public JSONObject homeSettings = new JSONObject();
     }
@@ -82,6 +84,12 @@ public class FocusBackupEngine {
             customDomainsArr.put(d);
         }
         root.put("customBlockedDomains", customDomainsArr);
+
+        JSONArray winsArr = new JSONArray();
+        for (GratitudeWinItem win : prefs.getGratitudeWins()) {
+            winsArr.put(win.toJsonObject());
+        }
+        root.put("gratitudeWins", winsArr);
 
         JSONObject home = new JSONObject();
         home.put("darkMode", prefs.isDarkMode());
@@ -157,6 +165,14 @@ public class FocusBackupEngine {
             }
         }
 
+        JSONArray winsArr = root.optJSONArray("gratitudeWins");
+        if (winsArr != null) {
+            for (int i = 0; i < winsArr.length(); i++) {
+                JSONObject obj = winsArr.optJSONObject(i);
+                if (obj != null) data.gratitudeWins.add(GratitudeWinItem.fromJsonObject(obj));
+            }
+        }
+
         JSONObject home = root.optJSONObject("homeSettings");
         if (home != null) {
             data.homeSettings = home;
@@ -206,6 +222,16 @@ public class FocusBackupEngine {
             // Custom blocked domains are STRICTLY additive (never drop existing blocks)
             for (String domain : data.customBlockedDomains) {
                 prefs.addCustomBlockedDomain(domain);
+            }
+
+            // Gratitude wins
+            if (replaceExisting) {
+                prefs.saveGratitudeWins(data.gratitudeWins);
+            } else {
+                Map<String, GratitudeWinItem> merged = new LinkedHashMap<>();
+                for (GratitudeWinItem cur : prefs.getGratitudeWins()) merged.put(cur.getId(), cur);
+                for (GratitudeWinItem incoming : data.gratitudeWins) merged.put(incoming.getId(), incoming);
+                prefs.saveGratitudeWins(new ArrayList<>(merged.values()));
             }
 
             // Home settings

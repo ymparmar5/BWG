@@ -5,9 +5,11 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 
 import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.engine.PointsEngine;
 import com.example.focus.engine.RuleModel;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.BlockProfile;
+import com.example.focus.model.GratitudeWinItem;
 import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.NotificationDigestItem;
 import com.example.focus.model.TodoItem;
@@ -107,6 +109,15 @@ public class FocusPreferences {
     private static final String KEY_ACTIVE_FOCUS_PRESET = "active_focus_preset";
     private static final String KEY_PRESET_SNAPSHOT_JSON = "preset_snapshot_json";
     private static final String KEY_HAPTIC_BREATHING_ENABLED = "haptic_breathing_enabled";
+
+    private static final String KEY_POINTS_TOTAL = "points_total_all_time";
+    private static final String KEY_POINTS_DAILY_KEY = "points_daily_key";
+    private static final String KEY_POINTS_DAILY_TOTAL = "points_daily_total";
+    private static final String KEY_POINTS_DAILY_COUNTS = "points_daily_counts_json";
+    private static final String KEY_POINTS_WEEK_KEY = "points_week_key";
+    private static final String KEY_POINTS_WEEK_TOTAL = "points_week_total";
+    private static final String KEY_URGES_CANCELED_TOTAL = "urges_canceled_total";
+    private static final String KEY_GRATITUDE_WINS = "gratitude_wins_json";
     private static final String KEY_WA_REPLY_CONFIG = "wa_auto_reply_config_json";
     private static final String KEY_WA_RECENT_SENDERS = "wa_recent_senders_json";
     private static final String KEY_WA_REPLY_LOGS = "wa_reply_logs_json";
@@ -1018,13 +1029,19 @@ public class FocusPreferences {
 
     public synchronized void toggleTodo(String id) {
         List<TodoItem> list = getTodoList();
+        boolean justCompleted = false;
         for (TodoItem item : list) {
             if (item.getId().equals(id)) {
-                item.setCompleted(!item.isCompleted());
+                boolean nextState = !item.isCompleted();
+                item.setCompleted(nextState);
+                justCompleted = nextState;
                 break;
             }
         }
         saveTodoList(list);
+        if (justCompleted) {
+            PointsEngine.awardTaskCompleted(this);
+        }
     }
 
     public synchronized void deleteTodo(String id) {
@@ -1469,6 +1486,9 @@ public class FocusPreferences {
         }
         if (changed) {
             saveTodoList(list);
+            if (completedPomodoro) {
+                PointsEngine.awardPomodoro(this);
+            }
         }
     }
 
@@ -1694,6 +1714,133 @@ public class FocusPreferences {
                 .remove(KEY_SWIPE_LEFT)
                 .remove(KEY_SWIPE_RIGHT)
                 .apply();
+    }
+
+    // --- FOCUS POINTS LEDGER (READY FOR PHASE 2 COMMUNITY LEADERBOARD) ---
+    public int getTotalPoints() {
+        return Math.max(0, prefs.getInt(KEY_POINTS_TOTAL, 0));
+    }
+
+    public int getTodayPoints(String todayKey) {
+        if (todayKey == null) return 0;
+        String saved = prefs.getString(KEY_POINTS_DAILY_KEY, "");
+        return todayKey.equals(saved) ? Math.max(0, prefs.getInt(KEY_POINTS_DAILY_TOTAL, 0)) : 0;
+    }
+
+    public int getWeeklyPoints(String weekKey) {
+        if (weekKey == null) return 0;
+        String saved = prefs.getString(KEY_POINTS_WEEK_KEY, "");
+        return weekKey.equals(saved) ? Math.max(0, prefs.getInt(KEY_POINTS_WEEK_TOTAL, 0)) : 0;
+    }
+
+    public int getDailyActionCount(String todayKey, String actionKey) {
+        if (todayKey == null || actionKey == null) return 0;
+        String saved = prefs.getString(KEY_POINTS_DAILY_KEY, "");
+        if (!todayKey.equals(saved)) return 0;
+        try {
+            JSONObject obj = new JSONObject(prefs.getString(KEY_POINTS_DAILY_COUNTS, "{}"));
+            return obj.optInt(actionKey, 0);
+        } catch (JSONException e) {
+            return 0;
+        }
+    }
+
+    public synchronized void recordPointsAward(String todayKey, String weekKey, String actionKey, int points) {
+        if (points <= 0) return;
+
+        int total = getTotalPoints() + points;
+        int dayTotal = getTodayPoints(todayKey) + points;
+        int weekTotal = getWeeklyPoints(weekKey) + points;
+
+        JSONObject counts;
+        String savedDay = prefs.getString(KEY_POINTS_DAILY_KEY, "");
+        if (todayKey.equals(savedDay)) {
+            try {
+                counts = new JSONObject(prefs.getString(KEY_POINTS_DAILY_COUNTS, "{}"));
+            } catch (JSONException e) {
+                counts = new JSONObject();
+            }
+        } else {
+            counts = new JSONObject();
+        }
+        try {
+            counts.put(actionKey, counts.optInt(actionKey, 0) + 1);
+        } catch (JSONException ignored) {}
+
+        prefs.edit()
+                .putInt(KEY_POINTS_TOTAL, total)
+                .putString(KEY_POINTS_DAILY_KEY, todayKey)
+                .putInt(KEY_POINTS_DAILY_TOTAL, dayTotal)
+                .putString(KEY_POINTS_DAILY_COUNTS, counts.toString())
+                .putString(KEY_POINTS_WEEK_KEY, weekKey)
+                .putInt(KEY_POINTS_WEEK_TOTAL, weekTotal)
+                .apply();
+    }
+
+    public int getTotalUrgesCanceled() {
+        return Math.max(0, prefs.getInt(KEY_URGES_CANCELED_TOTAL, 0));
+    }
+
+    public synchronized void incrementTotalUrgesCanceled() {
+        prefs.edit().putInt(KEY_URGES_CANCELED_TOTAL, getTotalUrgesCanceled() + 1).apply();
+    }
+
+    // --- GRATITUDE & LIFE WINS (PHASE 1 LOCAL, PHASE 2 PUBLIC PROFILE READY) ---
+    public synchronized List<GratitudeWinItem> getGratitudeWins() {
+        List<GratitudeWinItem> list = new ArrayList<>();
+        String raw = prefs.getString(KEY_GRATITUDE_WINS, "[]");
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj != null) {
+                    list.add(GratitudeWinItem.fromJsonObject(obj));
+                }
+            }
+        } catch (JSONException ignored) {}
+        return list;
+    }
+
+    public synchronized void saveGratitudeWins(List<GratitudeWinItem> list) {
+        JSONArray arr = new JSONArray();
+        if (list != null) {
+            for (GratitudeWinItem item : list) {
+                try {
+                    arr.put(item.toJsonObject());
+                } catch (JSONException ignored) {}
+            }
+        }
+        prefs.edit().putString(KEY_GRATITUDE_WINS, arr.toString()).apply();
+    }
+
+    public synchronized void upsertGratitudeWin(GratitudeWinItem item) {
+        if (item == null) return;
+        List<GratitudeWinItem> list = getGratitudeWins();
+        boolean replaced = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getId().equals(item.getId())) {
+                list.set(i, item);
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            list.add(0, item);
+        }
+        saveGratitudeWins(list);
+    }
+
+    public synchronized void deleteGratitudeWin(String id) {
+        if (TextUtils.isEmpty(id)) return;
+        List<GratitudeWinItem> list = getGratitudeWins();
+        Iterator<GratitudeWinItem> it = list.iterator();
+        while (it.hasNext()) {
+            if (it.next().getId().equals(id)) {
+                it.remove();
+                break;
+            }
+        }
+        saveGratitudeWins(list);
     }
 }
 
