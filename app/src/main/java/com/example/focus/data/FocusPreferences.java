@@ -98,6 +98,7 @@ public class FocusPreferences {
     private static final String KEY_BLOCKED_APP_LAUNCHES = "blocked_app_launches_count";
     private static final String KEY_BLOCKED_NOTIFS = "blocked_notifs_count";
     private static final String KEY_ADULT_BLOCKER_ENABLED = "adult_site_blocker_enabled";
+    private static final String KEY_CUSTOM_BLOCKED_DOMAINS = "custom_blocked_domains_set";
     private static final String KEY_WA_REPLY_CONFIG = "wa_auto_reply_config_json";
     private static final String KEY_WA_RECENT_SENDERS = "wa_recent_senders_json";
     private static final String KEY_WA_REPLY_LOGS = "wa_reply_logs_json";
@@ -1030,13 +1031,27 @@ public class FocusPreferences {
         saveTodoList(list);
     }
 
-    // --- ADULT & WEBSITE BLOCKER ---
+    // --- ADULT & WEBSITE BLOCKER (ALWAYS ON — NO DISABLE TOGGLE IN UI) ---
     public boolean isAdultSiteBlockerEnabled() {
-        return prefs.getBoolean(KEY_ADULT_BLOCKER_ENABLED, true);
+        return true;
     }
 
     public void setAdultSiteBlockerEnabled(boolean enabled) {
-        prefs.edit().putBoolean(KEY_ADULT_BLOCKER_ENABLED, enabled).apply();
+        // Strict always-on 18+ safety protection: cannot be disabled.
+        prefs.edit().putBoolean(KEY_ADULT_BLOCKER_ENABLED, true).apply();
+    }
+
+    public synchronized Set<String> getCustomBlockedDomains() {
+        return new HashSet<>(prefs.getStringSet(KEY_CUSTOM_BLOCKED_DOMAINS, new HashSet<>()));
+    }
+
+    public synchronized void addCustomBlockedDomain(String entry) {
+        if (entry == null) return;
+        String clean = entry.trim().toLowerCase(java.util.Locale.US);
+        if (clean.isEmpty()) return;
+        Set<String> set = getCustomBlockedDomains();
+        set.add(clean);
+        prefs.edit().putStringSet(KEY_CUSTOM_BLOCKED_DOMAINS, set).apply();
     }
 
     // --- BLOCK PROFILES (NAMED BLOCKS, PERIODS & SCHEDULES) ---
@@ -1167,13 +1182,14 @@ public class FocusPreferences {
         prefs.edit().putInt(KEY_BLOCKED_NOTIFS, c + 1).apply();
     }
 
-    // --- ADULT & MISLEADING SITE BLOCKER ---
+    // --- ADULT & MISLEADING SITE BLOCKER (ALWAYS ON) ---
     public boolean isAdultBlockerEnabled() {
-        return prefs.getBoolean(KEY_ADULT_BLOCKER_ENABLED, true);
+        return true;
     }
 
     public void setAdultBlockerEnabled(boolean enabled) {
-        prefs.edit().putBoolean(KEY_ADULT_BLOCKER_ENABLED, enabled).apply();
+        // Strict always-on 18+ safety protection: cannot be disabled.
+        prefs.edit().putBoolean(KEY_ADULT_BLOCKER_ENABLED, true).apply();
     }
 
     // --- WHATSAPP AUTO-REPLIER (MCQ & PREDEFINED MESSAGES) ---

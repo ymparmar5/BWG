@@ -50,6 +50,7 @@ import com.example.focus.ui.WeeklyReportActivity;
 import com.example.focus.ui.WhatsAppAutoReplyActivity;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.NotificationHelper;
+import com.example.focus.util.PrivateDnsHelper;
 import com.example.focus.util.ThemeHelper;
 
 import java.util.ArrayList;
@@ -86,7 +87,7 @@ public class SettingsActivity extends AppCompatActivity {
     private SwitchCompat switchBlockIg;
     private SwitchCompat switchBlockWa;
     private SwitchCompat switchBlockerDebug;
-    private SwitchCompat switchBlockAdultSites;
+    private TextView statusPrivateDns;
 
     // Bedtime
     private SwitchCompat switchBedtime;
@@ -136,6 +137,7 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         updatePermissionStatuses();
+        updatePrivateDnsStatus();
         updateNotifModeLabel();
         updateBedtimeLabels();
         updateMindfulnessLabel();
@@ -238,9 +240,10 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(SettingsActivity.this, BlockProfileActivity.class)));
         findViewById(R.id.btn_manage_blocked_apps).setOnClickListener(v -> showManageBlockedAppsDialog());
 
-        switchBlockAdultSites = findViewById(R.id.switch_block_adult_sites);
-        switchBlockAdultSites.setChecked(prefs.isAdultBlockerEnabled());
-        switchBlockAdultSites.setOnCheckedChangeListener((btn, isChecked) -> prefs.setAdultBlockerEnabled(isChecked));
+        statusPrivateDns = findViewById(R.id.status_private_dns);
+        findViewById(R.id.btn_private_dns_check).setOnClickListener(v -> showPrivateDnsSetupDialog());
+        findViewById(R.id.btn_custom_blocked_domains).setOnClickListener(v -> showAddCustomBlockedDomainDialog());
+        updatePrivateDnsStatus();
 
         switchBlockerDebug = findViewById(R.id.switch_blocker_debug);
         switchBlockerDebug.setChecked(prefs.isBlockerDebugMode());
@@ -438,6 +441,80 @@ public class SettingsActivity extends AppCompatActivity {
         if (textDndEnd != null) {
             textDndEnd.setText(String.format(Locale.US, "%02d:%02d", prefs.getDndEndHour(), prefs.getDndEndMinute()));
         }
+    }
+
+    private void updatePrivateDnsStatus() {
+        if (statusPrivateDns == null) return;
+        PrivateDnsHelper.DnsStatus dns = PrivateDnsHelper.getStatus(this);
+        if (dns.isFamilyDnsActive) {
+            statusPrivateDns.setText("[ACTIVE] " + dns.hostname + " (blocks adult sites & forces SafeSearch)");
+            statusPrivateDns.setTextColor(prefs.isDarkMode() ? Color.WHITE : 0xFF111111);
+        } else if (dns.isCustomDnsSet) {
+            statusPrivateDns.setText("[CHECK] Custom DNS active (" + dns.hostname + "). Tap for family filter.");
+            statusPrivateDns.setTextColor(getResources().getColor(R.color.gray_muted));
+        } else {
+            statusPrivateDns.setText("[ACTION REQUIRED] Tap to copy a Family DNS & open Settings");
+            statusPrivateDns.setTextColor(getResources().getColor(R.color.gray_muted));
+        }
+    }
+
+    private void showPrivateDnsSetupDialog() {
+        String[] options = {
+                "AdGuard Family (Recommended — ads + adult + SafeSearch)\n" + PrivateDnsHelper.DNS_ADGUARD_FAMILY,
+                "CleanBrowsing Adult Filter (strict 18+ + SafeSearch)\n" + PrivateDnsHelper.DNS_CLEANBROWSING_ADULT,
+                "Cloudflare for Families (adult + malware)\n" + PrivateDnsHelper.DNS_CLOUDFLARE_FAMILY,
+                "OpenDNS FamilyShield\n" + PrivateDnsHelper.DNS_OPENDNS_FAMILY
+        };
+        String[] hosts = {
+                PrivateDnsHelper.DNS_ADGUARD_FAMILY,
+                PrivateDnsHelper.DNS_CLEANBROWSING_ADULT,
+                PrivateDnsHelper.DNS_CLOUDFLARE_FAMILY,
+                PrivateDnsHelper.DNS_OPENDNS_FAMILY
+        };
+
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("Enable System-Wide Family Private DNS")
+                .setItems(options, (d, which) -> PrivateDnsHelper.copyHostnameAndOpenSettings(this, hosts[which]))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showAddCustomBlockedDomainDialog() {
+        Set<String> current = prefs.getCustomBlockedDomains();
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(48, 16, 48, 8);
+
+        if (!current.isEmpty()) {
+            TextView existingTv = new TextView(this);
+            List<String> sorted = new ArrayList<>(current);
+            Collections.sort(sorted);
+            existingTv.setText("Added (" + sorted.size() + "): " + TextUtils.join(", ", sorted));
+            existingTv.setTextSize(12);
+            existingTv.setTextColor(getResources().getColor(R.color.gray_muted));
+            existingTv.setPadding(0, 0, 0, 16);
+            layout.addView(existingTv);
+        }
+
+        EditText input = new EditText(this);
+        input.setHint("Domain or keyword (e.g. example.com)");
+        input.setTextColor(prefs.isDarkMode() ? Color.WHITE : 0xFF111111);
+        input.setHintTextColor(getResources().getColor(R.color.gray_muted));
+        layout.addView(input);
+
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("Add Blocked Site / Keyword")
+                .setMessage("Add extra domains or keywords to block permanently (built-in 18+ list cannot be removed).")
+                .setView(layout)
+                .setPositiveButton("Add", (d, w) -> {
+                    String val = input.getText().toString().trim();
+                    if (!val.isEmpty()) {
+                        prefs.addCustomBlockedDomain(val);
+                        Toast.makeText(this, "Added to permanent blocklist", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void updatePermissionStatuses() {

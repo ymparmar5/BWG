@@ -423,15 +423,63 @@
             android:paddingBottom="10dp"
             android:background="?android:attr/selectableItemBackground" />
 
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_block_adult_sites"
+        <LinearLayout
+            android:id="@+id/card_adult_blocker_always_on"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Block Adult &amp; Misleading Sites on Chrome"
+            android:orientation="vertical"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="18+ Adult, Porn, Image &amp; GIF Blocker"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="[ALWAYS ON] Strict protection across 25+ browsers &amp; in-app WebViews. Cannot be disabled."
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_private_dns_check"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Family Private DNS (System-Wide SafeSearch)"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/status_private_dns"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Checking..."
+                android:textColor="?android:attr/textColorSecondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btn_custom_blocked_domains"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Add Custom Blocked Sites / Keywords"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="16sp"
             android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
+            android:paddingBottom="10dp"
+            android:background="?android:attr/selectableItemBackground" />
 
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/switch_blocker_debug"

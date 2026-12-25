@@ -326,22 +326,25 @@ public class FocusAccessibilityService extends AccessibilityService {
         // Record content scan timestamp to enforce rate-limiting
         lastContentScanTime = now;
 
-        // 6. Adult & Misleading Site Blocker for Browsers (Chrome, Firefox, etc.)
-        if (prefs.isAdultBlockerEnabled() && WebBlockerEngine.isBrowserPackage(packageName)) {
+        // 6. Always-On 18+ Adult, Image/GIF Search, Dating & Gambling Blocker (Browsers + In-App WebViews)
+        if (WebBlockerEngine.shouldInspectForAdultContent(packageName)) {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root != null) {
                 try {
                     String detectedUrl = WebBlockerEngine.extractBrowserUrl(root);
-                    if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl)) {
+                    java.util.Set<String> customDomains = prefs.getCustomBlockedDomains();
+                    if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl, customDomains)) {
                         prefs.incrementBlockedAppLaunchesCount();
+                        String category = WebBlockerEngine.getMatchedCategory(detectedUrl, customDomains);
                         performGlobalAction(GLOBAL_ACTION_BACK);
                         launchTakeoverScreen(
-                                "Browser Protection",
-                                "Site Blocked: " + WebBlockerEngine.getMatchedCategory(detectedUrl),
-                                "Access to adult content, misleading ads, and adult dating sites is blocked.",
-                                "Stay Focused & Mindful",
-                                "Safe Browsing Active",
-                                false
+                                "Safe Browsing Protection",
+                                "Blocked: " + category,
+                                "18+ sites, explicit images/GIFs, adult dating, and gambling content are always blocked.",
+                                "Stay Focused & Safe",
+                                "Always-On 18+ Protection",
+                                false,
+                                0L
                         );
                         return;
                     }
@@ -494,7 +497,7 @@ public class FocusAccessibilityService extends AccessibilityService {
         if ("com.instagram.android".equals(packageName)) return true;
         if (("com.whatsapp".equals(packageName) || "com.whatsapp.w4b".equals(packageName))
                 && prefs.isBlockerEnabled() && prefs.isBlockWhatsAppStatusEnabled()) return true;
-        if (prefs.isAdultBlockerEnabled() && WebBlockerEngine.isBrowserPackage(packageName)) return true;
+        if (WebBlockerEngine.shouldInspectForAdultContent(packageName)) return true;
         return false;
     }
 
