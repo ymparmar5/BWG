@@ -1,10 +1,10 @@
 package com.example.focus.util;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.os.Build;
 import android.view.Window;
 
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.example.focus.R;
@@ -16,7 +16,10 @@ public class ThemeHelper {
 
         Window window = activity.getWindow();
         if (window != null) {
-            int bg = isDarkMode ? Color.BLACK : Color.WHITE;
+            int bg = ContextCompat.getColor(
+                    activity,
+                    isDarkMode ? R.color.theme_bg_dark : R.color.theme_bg_light
+            );
             window.getDecorView().setBackgroundColor(bg);
 
             WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(window, window.getDecorView());
@@ -30,4 +33,3 @@ public class ThemeHelper {
         }
     }
 }
-

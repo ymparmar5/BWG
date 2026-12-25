@@ -1,11 +1,7 @@
 package com.example.focus.ui;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CountDownTimer;
@@ -19,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.focus.MainActivity;
@@ -28,6 +25,7 @@ import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.PointsEngine;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.view.CircularCountdownView;
+import com.example.focus.ui.view.GlassShimmerCardLayout;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.ThemeHelper;
 
@@ -49,6 +47,7 @@ public class MindfulDelayActivity extends AppCompatActivity {
     private boolean countdownDone = false;
 
     private CountDownTimer countDownTimer;
+    private GlassShimmerCardLayout shimmerCard;
     private CircularCountdownView progressRing;
     private TextView promptSubtitle;
     private Button btnProceed;
@@ -71,6 +70,7 @@ public class MindfulDelayActivity extends AppCompatActivity {
         askTime = getIntent().getBooleanExtra(EXTRA_ASK_TIME, prefs.isAppTimePromptEnabled());
         returnHomeOnCancel = getIntent().getBooleanExtra(EXTRA_RETURN_HOME_ON_CANCEL, false);
 
+        shimmerCard = findViewById(R.id.card_mindful_pause);
         TextView labelView = findViewById(R.id.mindful_target_app);
         progressRing = findViewById(R.id.mindful_progress_ring);
         promptSubtitle = findViewById(R.id.mindful_prompt_subtitle);
@@ -82,10 +82,6 @@ public class MindfulDelayActivity extends AppCompatActivity {
         labelView.setText(targetLabel != null ? targetLabel : targetPackage);
         progressRing.setDarkMode(isDarkMode);
 
-        int cancelBg = isDarkMode ? Color.WHITE : Color.BLACK;
-        int cancelText = isDarkMode ? Color.BLACK : Color.WHITE;
-        btnCancel.setBackgroundTintList(ColorStateList.valueOf(cancelBg));
-        btnCancel.setTextColor(cancelText);
         btnCancel.setOnClickListener(v -> cancelAndExit());
 
         // Time Selection Chips
@@ -191,20 +187,20 @@ public class MindfulDelayActivity extends AppCompatActivity {
         });
     }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (shimmerCard != null) {
+            shimmerCard.startShimmer();
+        }
     }
 
-    private GradientDrawable makeChipBg(boolean selected) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(6));
-        if (selected) {
-            gd.setColor(isDarkMode ? Color.WHITE : 0xFF111111);
-        } else {
-            gd.setColor(isDarkMode ? 0xFF141414 : 0xFFF3F3F3);
-            gd.setStroke(dp(1), isDarkMode ? 0xFF333333 : 0xFFD5D5D5);
+    @Override
+    protected void onPause() {
+        if (shimmerCard != null) {
+            shimmerCard.stopShimmer();
         }
-        return gd;
+        super.onPause();
     }
 
     private void selectMinutes(int minutes) {
@@ -232,32 +228,25 @@ public class MindfulDelayActivity extends AppCompatActivity {
 
     private void styleChip(TextView chip, boolean selected) {
         if (chip == null) return;
-        chip.setBackground(makeChipBg(selected));
-        if (selected) {
-            chip.setTextColor(isDarkMode ? Color.BLACK : Color.WHITE);
-        } else {
-            chip.setTextColor(isDarkMode ? Color.WHITE : 0xFF111111);
-        }
+        chip.setSelected(selected);
     }
 
     private void showCustomMinutesDialog() {
-        int dialogTheme = isDarkMode
-                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
-                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        int padH = getResources().getDimensionPixelSize(R.dimen.space_lg);
+        int padTop = getResources().getDimensionPixelSize(R.dimen.space_sm);
+        int padBottom = getResources().getDimensionPixelSize(R.dimen.space_xs);
 
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setHint("Minutes (1 – 240)");
         input.setText(String.valueOf(selectedMinutes));
         input.setSelectAllOnFocus(true);
-        input.setTextColor(isDarkMode ? Color.WHITE : 0xFF111111);
-        input.setHintTextColor(0xFF888888);
 
         LinearLayout container = new LinearLayout(this);
-        container.setPadding(dp(20), dp(12), dp(20), dp(4));
+        container.setPadding(padH, padTop, padH, padBottom);
         container.addView(input);
 
-        new AlertDialog.Builder(this, dialogTheme)
+        new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
                 .setTitle("Custom App Time")
                 .setMessage("How many minutes do you want to spend?")
                 .setView(container)
@@ -281,20 +270,12 @@ public class MindfulDelayActivity extends AppCompatActivity {
     private void disableProceedButton(int delaySeconds) {
         countdownDone = false;
         btnProceed.setEnabled(false);
-        int bg = isDarkMode ? 0xFF1A1A1A : 0xFFE0E0E0;
-        int txt = isDarkMode ? 0xFF777777 : 0xFF999999;
-        btnProceed.setBackgroundTintList(ColorStateList.valueOf(bg));
-        btnProceed.setTextColor(txt);
         btnProceed.setText("Pause (" + delaySeconds + "s)...");
     }
 
     private void enableProceedButton() {
         countdownDone = true;
         btnProceed.setEnabled(true);
-        int bg = isDarkMode ? 0xFF2D2D2D : 0xFFD0D0D0;
-        int txt = isDarkMode ? Color.WHITE : Color.BLACK;
-        btnProceed.setBackgroundTintList(ColorStateList.valueOf(bg));
-        btnProceed.setTextColor(txt);
         updateProceedLabel();
     }
 
@@ -340,6 +321,9 @@ public class MindfulDelayActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (shimmerCard != null) {
+            shimmerCard.stopShimmer();
+        }
         if (countDownTimer != null) {
             countDownTimer.cancel();
         }

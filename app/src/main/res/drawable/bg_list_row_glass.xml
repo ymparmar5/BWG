@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/focusSurfacePressedColor" />
+            <corners android:radius="@dimen/list_row_corner_radius" />
+            <stroke
+                android:width="@dimen/glass_border_width"
+                android:color="?attr/focusBorderBrightColor" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/focusSurfaceColor" />
+            <corners android:radius="@dimen/list_row_corner_radius" />
+            <stroke
+                android:width="@dimen/glass_border_focus_width"
+                android:color="?attr/focusBorderFocusColor" />
+        </shape>
+    </item>
+    <item android:state_hovered="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/focusSurfaceHoverColor" />
+            <corners android:radius="@dimen/list_row_corner_radius" />
+            <stroke
+                android:width="@dimen/glass_border_width"
+                android:color="?attr/focusBorderColor" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/focusSurfaceColor" />
+            <corners android:radius="@dimen/list_row_corner_radius" />
+            <stroke
+                android:width="@dimen/glass_border_width"
+                android:color="?attr/focusBorderColor" />
+        </shape>
+    </item>
+</selector>

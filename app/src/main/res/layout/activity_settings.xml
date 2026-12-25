@@ -1,1061 +1,1591 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:paddingStart="18dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="12dp">
 
+    <!-- Fixed Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingTop="36dp"
-        android:paddingBottom="48dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="12dp">
+
+        <ImageView
+            android:id="@+id/btn_settings_back"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:padding="6dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tag="settings_icon" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
             android:text="Focus Settings"
             android:textColor="?android:attr/textColorPrimary"
-            android:textSize="26sp"
-            android:fontFamily="sans-serif-medium"
-            android:layout_marginBottom="24dp" />
+            android:textSize="22sp" />
 
-        <!-- 1. PERMISSIONS DASHBOARD -->
         <TextView
+            android:id="@+id/tv_settings_perm_pill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="PERMISSIONS HEALTH DASHBOARD"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <LinearLayout
-            android:id="@+id/btn_perm_launcher"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Default Launcher"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_perm_launcher"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Apps → Default apps → Home app → Focus"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_perm_accessibility"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Accessibility Service (Content Blocker)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_perm_accessibility"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Accessibility → Downloaded apps / Installed apps → Focus → Allow"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_perm_overlay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Display Over Other Apps (Instant Takeover Screen)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_perm_overlay"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Apps → Special app access → Display over other apps → Focus → Allow"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_perm_usage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Usage Access (App Usage Limits)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_perm_usage"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Apps → Special app access → Usage access → Focus → Allow"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_perm_notif"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Notification Access (Filter)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_perm_notif"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Apps → Special app access → Notification access → Focus → Allow"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_perm_dnd"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Do Not Disturb Access (Night Automation)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_perm_dnd"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Apps → Special app access → Do Not Disturb access → Focus → Allow"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_perm_battery"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Ignore Battery Optimization (OEM Survival)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_perm_battery"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Apps → Focus → Battery → Unrestricted"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 2. HOME SCREEN & THEME -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="HOME SCREEN &amp; APPEARANCE"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_dark_mode"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Dark Mode (AMOLED Black vs Clean Light)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_auto_launch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Auto-Launch Exact Search Match"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <TextView
-            android:id="@+id/btn_open_home_customization"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Customize Home Screen (Layout, Clock, Brain &amp; Gestures)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_manage_favorites"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Manage Favorites (Max 7)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_manage_hidden"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Manage Hidden Apps"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_manage_renamed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Manage Renamed App Aliases"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_manage_todo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Focus Tasks (Pomodoro, Kaizen &amp; Eisenhower Matrix)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_open_journal_notes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Journal &amp; Notes"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_open_achievements"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Points, Badges &amp; Gratitude Wins"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_display_clock_overlay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Show Live Clock Overlay on Display"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <TextView
-            android:id="@+id/btn_open_dashboard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Dashboard (Unlocks, Apps &amp; Charts)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_view_screentime_report"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Weekly Usage &amp; Screen Time Reports"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 3. BLOCKING UI & DISTRACTION CONTROLS -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="BLOCKING UI &amp; DISTRACTION CONTROLS"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_blocker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Master Content Blocker"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_block_yt"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Close YouTube Shorts"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_block_ig"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Close Instagram Reels"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_block_wa"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Close WhatsApp Status"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <TextView
-            android:id="@+id/btn_preview_blocking"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Test &amp; Preview Takeover Screen"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_open_block_profile"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Block App &amp; Schedules (Visual Interface)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_manage_blocked_apps"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Manage Blocked Apps (Full App Blocker)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <LinearLayout
-            android:id="@+id/card_adult_blocker_always_on"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="18+ Adult, Porn, Image &amp; GIF Blocker"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="[ALWAYS ON] Strict protection across 25+ browsers &amp; in-app WebViews. Cannot be disabled."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_private_dns_check"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Family Private DNS (System-Wide SafeSearch)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_private_dns"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Path: Settings → Network &amp; internet → Private DNS → Private DNS provider hostname"
-                android:textColor="@color/gray_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/btn_custom_blocked_domains"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Add Custom Blocked Sites / Keywords"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <LinearLayout
-            android:id="@+id/btn_update_blocklist_https"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Blocklist Rule Updates (HTTPS Feed)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/status_blocklist_pack"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Checking..."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/btn_import_rule_pack"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Import Blocklist Rule Pack (.json)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_blocker_debug"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Live Debug Inspector Mode"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <TextView
-            android:id="@+id/btn_view_inspector_logs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Rule Inspector (View Node IDs)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_edit_json_rules"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="JSON Rule Store Editor"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 4. BEDTIME ("BAD TIME") DOWNTIME SCHEDULE -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="BEDTIME DOWNTIME (NIGHT BLOCKER)"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_bedtime"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Enable Bedtime App Blocker"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <LinearLayout
-            android:id="@+id/btn_bedtime_start"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Bedtime Start (e.g. 22:00)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/text_bedtime_start"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="22:00"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_bedtime_end"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Bedtime End (e.g. 07:00)"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/text_bedtime_end"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="07:00"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 5. MINDFULNESS CONTINUOUS SCREEN TIMER (30 MIN) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="MINDFULNESS CONTINUOUS SCREEN TIMER"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_mindfulness_reminder"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Continuous Screen Time Reminder"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <LinearLayout
-            android:id="@+id/btn_mindfulness_duration"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Reminder Interval"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/text_mindfulness_duration"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Every 30 Minutes"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 5B. MINDFUL DELAY & APP SESSION TIMER -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="MINDFUL DELAY &amp; APP SESSION TIMER"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_global_mindful_delay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Mindful Delay on All Unblocked Apps"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <LinearLayout
-            android:id="@+id/btn_default_mindful_delay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Default Countdown Duration"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/text_default_mindful_delay"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="5 Seconds"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_app_time_prompt"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Ask Intended Time When Opening App"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <LinearLayout
-            android:id="@+id/btn_time_expired_action"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="When App Time Ends"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/text_time_expired_action"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Ask to Extend"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="15sp" />
-        </LinearLayout>
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_haptic_breathing"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Haptic Breathing on Mindful Pause"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 6. APP LIMITS & SCHEDULES -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="USAGE LIMITS &amp; SCHEDULES"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/btn_manage_limits"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Manage App Limits &amp; Schedules"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 7. NOTIFICATION FILTER & SAFETY DIGEST -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="NOTIFICATION FILTER"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_notif_filter"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Enable Notification Filter"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <TextView
-            android:id="@+id/btn_toggle_notif_mode"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Filter Mode: Blocklist"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_manage_notifs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Manage Blocked / Allowed Apps"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_view_safety_digest"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Safety Digest (Last 50 Dismissed)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_open_wa_auto_reply"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="WhatsApp Auto-Replier (MCQ &amp; Presets)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 8. AUTOMATION (DND) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="AUTOMATION (DND SCHEDULE)"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/switch_dnd"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Silent / DND Schedule"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" />
-
-        <LinearLayout
-            android:id="@+id/btn_dnd_start_time"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="DND Start Time"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/text_dnd_start_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="22:00"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btn_dnd_end_time"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="DND End Time"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="16sp" />
-            <TextView
-                android:id="@+id/text_dnd_end_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="07:00"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/focusDividerColor"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- 9. BACKUP & RESTORE -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="BACKUP &amp; RESTORE"
-            android:textColor="?attr/focusSectionHeaderColor"
-            android:textSize="12sp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/btn_export_backup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Export Backup (Journal, Notes, Tasks &amp; Settings)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
-        <TextView
-            android:id="@+id/btn_import_backup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Import Backup (.json)"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:background="?android:attr/selectableItemBackground" />
-
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:text="0 / 7 READY"
+            android:textSize="10sp" />
     </LinearLayout>
-</ScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/focusDividerColor" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/container_settings_root"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="14dp"
+            android:paddingBottom="40dp">
+
+            <!-- 1. PERMISSIONS HEALTH DASHBOARD -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_bw_shield"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="PERMISSIONS CHECKLIST"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_perms"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <!-- Launcher -->
+                <LinearLayout
+                    android:id="@+id/btn_perm_launcher"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_perm_launcher"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Default Launcher"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_perm_launcher"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Apps → Default apps → Home app → Focus"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- Accessibility -->
+                <LinearLayout
+                    android:id="@+id/btn_perm_accessibility"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_perm_accessibility"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Accessibility Service (Content Blocker)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_perm_accessibility"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Accessibility → Downloaded apps / Installed apps → Focus → Allow"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- Overlay -->
+                <LinearLayout
+                    android:id="@+id/btn_perm_overlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_perm_overlay"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Display Over Other Apps (Takeover Screen)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_perm_overlay"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Apps → Special app access → Display over other apps → Focus → Allow"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- Usage Access -->
+                <LinearLayout
+                    android:id="@+id/btn_perm_usage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_perm_usage"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Usage Access (App Usage Limits)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_perm_usage"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Apps → Special app access → Usage access → Focus → Allow"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- Notification Access -->
+                <LinearLayout
+                    android:id="@+id/btn_perm_notif"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_perm_notif"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Notification Access (Filter)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_perm_notif"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Apps → Special app access → Notification access → Focus → Allow"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- DND -->
+                <LinearLayout
+                    android:id="@+id/btn_perm_dnd"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_perm_dnd"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Do Not Disturb Access (Night Automation)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_perm_dnd"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Apps → Special app access → Do Not Disturb access → Focus → Allow"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- Battery -->
+                <LinearLayout
+                    android:id="@+id/btn_perm_battery"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_perm_battery"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Ignore Battery Optimization (OEM Survival)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_perm_battery"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Apps → Focus → Battery → Unrestricted"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/gray_muted"
+                        android:textSize="18sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 2. HOME SCREEN & APPEARANCE -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_bw_home_style"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="HOME SCREEN &amp; APPEARANCE"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_home"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_dark_mode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Dark Mode (AMOLED Black vs Light)"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_auto_launch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Auto-Launch Exact Search Match"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_display_clock_overlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Show Live Clock Overlay on Display"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_open_home_customization"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_home_style" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Customize Home Screen (Clock, Brain &amp; Gestures)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_manage_favorites"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_check" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Manage Favorites (Max 7)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_manage_hidden"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_eye_off" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Hidden Apps Vault" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/tv_settings_hidden_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:text="0 hidden" android:textColor="@color/gray_muted" android:textSize="11sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_manage_renamed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_settings" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Manage Renamed App Aliases" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_manage_todo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_tasks" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Focus Tasks (Pomodoro &amp; Eisenhower Matrix)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_open_journal_notes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_journal" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Journal &amp; Notes" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_open_achievements"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_trophy" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Points, Badges &amp; Gratitude Wins" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_open_dashboard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_dashboard" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Dashboard (Unlocks, Apps &amp; Charts)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_view_screentime_report"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bar_chart" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Weekly Usage &amp; Screen Time Reports" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 3. BLOCKING UI & DISTRACTION CONTROLS -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_bw_block"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="BLOCKING &amp; 18+ SAFETY"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_blocking"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_blocker"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Master Content Blocker"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_block_yt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Close YouTube Shorts"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_block_ig"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Close Instagram Reels"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_block_wa"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Close WhatsApp Status (Optional)"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- Always-on 18+ safety card (no disable toggle, no cooldown) -->
+                <LinearLayout
+                    android:id="@+id/card_adult_blocker_always_on"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_shield" android:tag="settings_icon" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="18+ Adult, Porn, Image &amp; GIF Blocker"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Strict protection across 27 browsers &amp; in-app WebViews. Cannot be disabled."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingStart="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="3dp"
+                        android:tag="settings_pill"
+                        android:text="ALWAYS ON"
+                        android:textSize="9sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <!-- Family Private DNS -->
+                <LinearLayout
+                    android:id="@+id/btn_private_dns_check"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/tick_private_dns"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:gravity="center"
+                        android:text="!"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Family Private DNS (System-Wide SafeSearch)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_private_dns"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Path: Settings → Network &amp; internet → Private DNS → Private DNS provider hostname"
+                            android:textColor="@color/gray_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_open_block_profile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_lock" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:fontFamily="sans-serif-medium" android:text="Block App &amp; Schedules (Visual Interface)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_manage_blocked_apps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_block" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Manage Blocked Apps (Full App Blocker)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_custom_blocked_domains"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_web" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Add Custom Blocked Sites / Keywords" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_update_blocklist_https"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_refresh" android:tag="settings_icon" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Blocklist Rule Updates (HTTPS Feed)"
+                            android:textColor="?android:attr/textColorPrimary"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/status_blocklist_pack"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Checking..."
+                            android:textColor="?android:attr/textColorSecondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_import_rule_pack"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_backup" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Import Blocklist Rule Pack (.json)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_preview_blocking"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_touch" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Test &amp; Preview Takeover Screen" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_blocker_debug"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Live Debug Inspector Mode"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_view_inspector_logs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_settings" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Rule Inspector (View Node IDs)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_edit_json_rules"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_settings" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="JSON Rule Store Editor" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 4. BEDTIME DOWNTIME -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_bw_moon"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="BEDTIME DOWNTIME"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_bedtime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_bedtime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Enable Bedtime App Blocker"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_bedtime_start"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Bedtime Start" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_bedtime_start" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="22:00" android:textSize="13sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_bedtime_end"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Bedtime End" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_bedtime_end" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="07:00" android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 5. MINDFULNESS CONTINUOUS SCREEN TIMER -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_hourglass"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="MINDFULNESS SCREEN TIMER"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_mindfulness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_mindfulness_reminder"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Continuous Screen Time Reminder"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_mindfulness_duration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Reminder Interval" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_mindfulness_duration" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="Every 30 Minutes" android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 5B. MINDFUL DELAY & APP SESSION TIMER -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_clock"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="MINDFUL DELAY &amp; APP SESSION TIMER"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_session"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_global_mindful_delay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Mindful Delay on All Unblocked Apps"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_default_mindful_delay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Default Countdown Duration" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_default_mindful_delay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="5 Seconds" android:textSize="12sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_app_time_prompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Ask Intended Time When Opening App"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_time_expired_action"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="When App Time Ends" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_time_expired_action" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="Ask to Extend" android:textSize="12sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_haptic_breathing"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Haptic Breathing on Mindful Pause"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- 6. USAGE LIMITS & SCHEDULES -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_bw_timetable"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="USAGE LIMITS &amp; SCHEDULES"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_limits"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <LinearLayout
+                    android:id="@+id/btn_manage_limits"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_timetable" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Manage App Limits &amp; Schedules" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 7. NOTIFICATION FILTER -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_bw_notif"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="NOTIFICATION FILTER &amp; AUTO-REPLY"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_notifs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_notif_filter"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Enable Notification Filter"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/row_toggle_notif_mode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_notifications" android:tag="settings_icon" />
+                    <TextView
+                        android:id="@+id/btn_toggle_notif_mode"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="Filter Mode: Blocklist"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_manage_notifs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_notif" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Manage Blocked / Allowed Apps" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_view_safety_digest"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_journal" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Safety Digest (Last 50 Dismissed)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_open_wa_auto_reply"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_whatsapp" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:fontFamily="sans-serif-medium" android:text="WhatsApp Auto-Replier (MCQ &amp; Presets)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 8. AUTOMATION (DND) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_pause"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="AUTOMATION (DND SCHEDULE)"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_dnd"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_dnd"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Silent / DND Schedule"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_dnd_start_time"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="DND Start Time" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_dnd_start_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="22:00" android:textSize="13sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_dnd_end_time"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="DND End Time" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_dnd_end_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="07:00" android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 9. BACKUP & RESTORE -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_bw_backup"
+                    android:tag="settings_section_icon" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"
+                    android:text="BACKUP &amp; RESTORE"
+                    android:textColor="?attr/focusSectionHeaderColor"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings_backup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="4dp"
+                android:tag="settings_card">
+
+                <LinearLayout
+                    android:id="@+id/btn_export_backup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_backup" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Export Backup (Journal, Notes, Tasks &amp; Settings)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_import_backup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:src="@drawable/ic_bw_backup" android:tag="settings_icon" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="Import Backup (.json)" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/gray_muted" android:textSize="18sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

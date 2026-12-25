@@ -4,10 +4,10 @@
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground"
     android:fitsSystemWindows="true"
-    android:paddingStart="24dp"
-    android:paddingEnd="24dp"
-    android:paddingTop="28dp"
-    android:paddingBottom="28dp">
+    android:paddingStart="@dimen/space_xl"
+    android:paddingTop="@dimen/space_2xl"
+    android:paddingEnd="@dimen/space_xl"
+    android:paddingBottom="@dimen/space_xl">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -20,170 +20,154 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
             android:gravity="center"
-            android:paddingBottom="16dp">
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/space_lg">
 
-            <TextView
-                android:id="@+id/mindful_target_app"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="App"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="22sp"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.03"
-                android:layout_marginBottom="18dp" />
-
-            <!-- Smooth Decreasing Circular Countdown Ring -->
-            <com.example.focus.ui.view.CircularCountdownView
-                android:id="@+id/mindful_progress_ring"
-                android:layout_width="180dp"
-                android:layout_height="180dp"
-                android:layout_marginBottom="16dp" />
-
-            <TextView
-                android:id="@+id/mindful_prompt_subtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Take a mindful breath before opening."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="14sp"
-                android:gravity="center"
-                android:fontFamily="sans-serif-light"
-                android:layout_marginBottom="24dp" />
-
-            <!-- Intended Time Prompt -->
-            <LinearLayout
-                android:id="@+id/time_prompt_section"
+            <!-- Glass Pause Card with tilt-driven shimmer -->
+            <com.example.focus.ui.view.GlassShimmerCardLayout
+                android:id="@+id/card_mindful_pause"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:padding="@dimen/space_xl">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="HOW MUCH TIME DO YOU WANT TO SPEND?"
-                    android:textColor="?attr/focusSectionHeaderColor"
-                    android:textSize="11sp"
-                    android:letterSpacing="0.1"
-                    android:fontFamily="sans-serif-medium"
+                    android:layout_marginBottom="@dimen/space_xs"
+                    android:text="MINDFUL PAUSE"
+                    android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
+
+                <TextView
+                    android:id="@+id/mindful_target_app"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_lg"
                     android:gravity="center"
-                    android:layout_marginBottom="12dp" />
+                    android:letterSpacing="0.02"
+                    android:text="App"
+                    android:textAppearance="@style/TextAppearance.Focus.Title" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="8dp">
-
-                    <TextView
-                        android:id="@+id/chip_time_2m"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:text="2m"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginEnd="6dp" />
-
-                    <TextView
-                        android:id="@+id/chip_time_5m"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:text="5m"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginEnd="6dp" />
-
-                    <TextView
-                        android:id="@+id/chip_time_10m"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:text="10m"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginEnd="6dp" />
-
-                    <TextView
-                        android:id="@+id/chip_time_15m"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:text="15m"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:clickable="true"
-                        android:focusable="true" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="10dp">
-
-                    <TextView
-                        android:id="@+id/chip_time_30m"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:text="30m"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginEnd="6dp" />
-
-                    <TextView
-                        android:id="@+id/chip_time_60m"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:text="60m"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_marginEnd="6dp" />
-
-                    <TextView
-                        android:id="@+id/chip_time_custom"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="2"
-                        android:gravity="center"
-                        android:text="Custom Minutes"
-                        android:textSize="13sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:clickable="true"
-                        android:focusable="true" />
-                </LinearLayout>
+                <!-- Circular Decreasing Countdown Ring -->
+                <com.example.focus.ui.view.CircularCountdownView
+                    android:id="@+id/mindful_progress_ring"
+                    android:layout_width="@dimen/progress_ring_size"
+                    android:layout_height="@dimen/progress_ring_size"
+                    android:layout_marginBottom="@dimen/space_md" />
 
                 <TextView
-                    android:id="@+id/tv_timeout_behavior_hint"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/mindful_prompt_subtitle"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="When time ends: Ask to extend"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="11sp"
-                    android:gravity="center" />
-            </LinearLayout>
+                    android:layout_marginBottom="@dimen/space_xl"
+                    android:gravity="center"
+                    android:text="Take a mindful breath before opening."
+                    android:textAppearance="@style/TextAppearance.Focus.BodySecondary" />
+
+                <!-- Intended Time Prompt -->
+                <LinearLayout
+                    android:id="@+id/time_prompt_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_sm"
+                        android:gravity="center"
+                        android:text="HOW MUCH TIME DO YOU WANT TO SPEND?"
+                        android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_xs"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/chip_time_2m"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:layout_weight="1"
+                            android:text="2m" />
+
+                        <TextView
+                            android:id="@+id/chip_time_5m"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:layout_weight="1"
+                            android:text="5m" />
+
+                        <TextView
+                            android:id="@+id/chip_time_10m"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:layout_weight="1"
+                            android:text="10m" />
+
+                        <TextView
+                            android:id="@+id/chip_time_15m"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="15m" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_sm"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/chip_time_30m"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:layout_weight="1"
+                            android:text="30m" />
+
+                        <TextView
+                            android:id="@+id/chip_time_60m"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:layout_weight="1"
+                            android:text="60m" />
+
+                        <TextView
+                            android:id="@+id/chip_time_custom"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="2"
+                            android:text="Custom Minutes" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_timeout_behavior_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="When time ends: Ask to extend"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+            </com.example.focus.ui.view.GlassShimmerCardLayout>
 
         </LinearLayout>
     </ScrollView>
@@ -193,27 +177,24 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingTop="@dimen/space_sm">
 
         <Button
             android:id="@+id/btn_cancel_focus"
+            style="@style/Widget.Focus.Button.Primary"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Cancel &amp; Stay Focused"
-            android:textSize="15sp"
-            android:fontFamily="sans-serif-medium"
-            android:textAllCaps="false"
-            android:layout_marginBottom="10dp" />
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="Cancel &amp; Stay Focused" />
 
         <Button
             android:id="@+id/btn_proceed"
+            style="@style/Widget.Focus.Button.Secondary"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:text="Wait..."
-            android:textSize="15sp"
-            android:fontFamily="sans-serif-medium"
-            android:textAllCaps="false"
-            android:enabled="false" />
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="Wait..." />
     </LinearLayout>
 
 </RelativeLayout>

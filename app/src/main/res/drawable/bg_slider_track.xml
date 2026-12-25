@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background" android:gravity="center_vertical">
+        <shape android:shape="rectangle">
+            <size android:height="6dp" />
+            <corners android:radius="@dimen/pill_corner_radius" />
+            <solid android:color="?attr/focusSliderTrackColor" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress" android:gravity="center_vertical">
+        <clip>
+            <shape android:shape="rectangle">
+                <size android:height="6dp" />
+                <corners android:radius="@dimen/pill_corner_radius" />
+                <solid android:color="?attr/focusSliderProgressColor" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

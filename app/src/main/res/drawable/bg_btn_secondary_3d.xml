@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Disabled -->
+    <item android:state_enabled="false">
+        <layer-list>
+            <item android:top="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonDisabledEdgeColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryBackingColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonDisabledFillColor" />
+                    <stroke
+                        android:width="@dimen/glass_border_width"
+                        android:color="?attr/focusBorderColor" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <!-- Pressed: face moves down 5dp and edge shrinks to 1dp -->
+    <item android:state_pressed="true">
+        <layer-list>
+            <item android:top="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryEdgeColor" />
+                </shape>
+            </item>
+            <item
+                android:top="@dimen/button_press_offset"
+                android:bottom="@dimen/button_edge_pressed">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryBackingColor" />
+                </shape>
+            </item>
+            <item
+                android:top="@dimen/button_press_offset"
+                android:bottom="@dimen/button_edge_pressed">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusSurfacePressedColor" />
+                    <stroke
+                        android:width="@dimen/glass_border_width"
+                        android:color="?attr/focusButtonSecondaryBorderColor" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <!-- Focused -->
+    <item android:state_focused="true">
+        <layer-list>
+            <item android:top="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryEdgeColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryBackingColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryFillColor" />
+                    <stroke
+                        android:width="@dimen/glass_border_focus_width"
+                        android:color="?attr/focusBorderFocusColor" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <!-- Hovered -->
+    <item android:state_hovered="true">
+        <layer-list>
+            <item android:top="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryEdgeColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryBackingColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryHoverColor" />
+                    <stroke
+                        android:width="@dimen/glass_border_width"
+                        android:color="?attr/focusButtonSecondaryBorderColor" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <!-- Default -->
+    <item>
+        <layer-list>
+            <item android:top="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryEdgeColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryBackingColor" />
+                </shape>
+            </item>
+            <item android:bottom="@dimen/button_edge_height">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/pill_corner_radius" />
+                    <solid android:color="?attr/focusButtonSecondaryFillColor" />
+                    <stroke
+                        android:width="@dimen/glass_border_width"
+                        android:color="?attr/focusButtonSecondaryBorderColor" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

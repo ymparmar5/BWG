@@ -124,6 +124,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.HiddenAppsActivity"
+            android:exported="false"
+            android:label="Hidden Apps"
+            android:theme="@style/Theme.FocusLauncher"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.WhatsAppAutoReplyActivity"
             android:exported="false"
             android:label="WhatsApp Auto-Replier"

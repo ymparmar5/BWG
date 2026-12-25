@@ -1,19 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Base monochrome palette (no accent colors) -->
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
     <color name="white_translucent">#B3FFFFFF</color>
+    <color name="transparent">#00000000</color>
+
+    <!-- Legacy names kept for untouched screens until Phase 2 migration -->
     <color name="gray_muted">#777777</color>
     <color name="gray_dark">#1A1A1A</color>
     <color name="gray_border">#2E2E2E</color>
 
-    <!-- Theme Colors -->
-    <color name="theme_bg_dark">#000000</color>
+    <!-- Dark theme tokens (flat #0D0D0D, translucent glass surfaces) -->
+    <color name="theme_bg_dark">#0D0D0D</color>
+    <color name="theme_surface_dark">#1AFFFFFF</color>
+    <color name="theme_surface_pressed_dark">#29FFFFFF</color>
+    <color name="theme_surface_hover_dark">#24FFFFFF</color>
+    <color name="theme_dialog_surface_dark">#1C1C1C</color>
+    <color name="theme_border_dark">#47FFFFFF</color>
+    <color name="theme_border_bright_dark">#73FFFFFF</color>
+    <color name="theme_border_focus_dark">#FFFFFF</color>
     <color name="theme_text_dark">#FFFFFF</color>
     <color name="theme_subtext_dark">#B3FFFFFF</color>
-    <color name="theme_divider_dark">#1E1E1E</color>
+    <color name="theme_text_disabled_dark">#999999</color>
+    <color name="theme_divider_dark">#29FFFFFF</color>
 
-    <color name="theme_bg_light">#FFFFFF</color>
+    <!-- Dark buttons & interactive controls -->
+    <color name="btn_primary_face_dark">#FFFFFF</color>
+    <color name="btn_primary_hover_dark">#F0F0F0</color>
+    <color name="btn_primary_border_dark">#FFFFFF</color>
+    <color name="btn_primary_edge_dark">#8A8A8A</color>
+    <color name="btn_primary_text_dark">#111111</color>
+
+    <color name="btn_secondary_edge_dark">#3D3D3D</color>
+    <color name="btn_disabled_fill_dark">#14FFFFFF</color>
+    <color name="btn_disabled_edge_dark">#2A2A2A</color>
+
+    <color name="chip_selected_fill_dark">#FFFFFF</color>
+    <color name="chip_selected_text_dark">#111111</color>
+    <color name="input_fill_dark">#14FFFFFF</color>
+    <color name="switch_track_off_dark">#2EFFFFFF</color>
+    <color name="switch_track_on_dark">#80FFFFFF</color>
+    <color name="switch_thumb_off_dark">#B3FFFFFF</color>
+    <color name="switch_thumb_on_dark">#FFFFFF</color>
+    <color name="slider_track_dark">#33FFFFFF</color>
+    <color name="slider_progress_dark">#FFFFFF</color>
+    <color name="ring_track_dark">#2EFFFFFF</color>
+    <color name="ring_progress_dark">#FFFFFF</color>
+    <color name="shimmer_band_dark">#24FFFFFF</color>
+
+    <!-- Light theme tokens (flat #F2F2F2, crisp white surfaces, gray borders) -->
+    <color name="theme_bg_light">#F2F2F2</color>
+    <color name="theme_surface_light">#FFFFFF</color>
+    <color name="theme_surface_pressed_light">#EAEAEA</color>
+    <color name="theme_surface_hover_light">#F7F7F7</color>
+    <color name="theme_dialog_surface_light">#FFFFFF</color>
+    <color name="theme_border_light">#CFCFCF</color>
+    <color name="theme_border_bright_light">#9E9E9E</color>
+    <color name="theme_border_focus_light">#111111</color>
     <color name="theme_text_light">#111111</color>
-    <color name="theme_subtext_light">#777777</color>
-    <color name="theme_divider_light">#E0E0E0</color>
+    <color name="theme_subtext_light">#595959</color>
+    <color name="theme_text_disabled_light">#6B6B6B</color>
+    <color name="theme_divider_light">#DCDCDC</color>
+
+    <!-- Light buttons & interactive controls -->
+    <color name="btn_primary_face_light">#FFFFFF</color>
+    <color name="btn_primary_hover_light">#F8F8F8</color>
+    <color name="btn_primary_border_light">#CFCFCF</color>
+    <color name="btn_primary_edge_light">#8A8A8A</color>
+    <color name="btn_primary_text_light">#111111</color>
+
+    <color name="btn_secondary_edge_light">#C2C2C2</color>
+    <color name="btn_disabled_fill_light">#E5E5E5</color>
+    <color name="btn_disabled_edge_light">#C9C9C9</color>
+
+    <color name="chip_selected_fill_light">#111111</color>
+    <color name="chip_selected_text_light">#FFFFFF</color>
+    <color name="input_fill_light">#FFFFFF</color>
+    <color name="switch_track_off_light">#D4D4D4</color>
+    <color name="switch_track_on_light">#595959</color>
+    <color name="switch_thumb_off_light">#FFFFFF</color>
+    <color name="switch_thumb_on_light">#111111</color>
+    <color name="slider_track_light">#D6D6D6</color>
+    <color name="slider_progress_light">#111111</color>
+    <color name="ring_track_light">#D8D8D8</color>
+    <color name="ring_progress_light">#111111</color>
+    <color name="shimmer_band_light">#12000000</color>
 </resources>

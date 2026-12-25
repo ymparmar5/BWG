@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,6 +22,7 @@ import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -46,6 +48,7 @@ import com.example.focus.ui.BlockProfileActivity;
 import com.example.focus.ui.BlockedInterceptActivity;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.HiddenAppsActivity;
 import com.example.focus.ui.HomeCustomizationActivity;
 import com.example.focus.ui.JournalNotesActivity;
 import com.example.focus.ui.NotificationBlockActivity;
@@ -79,8 +82,18 @@ public class SettingsActivity extends AppCompatActivity {
     private static final int REQ_IMPORT_RULE_PACK = 6203;
 
     private FocusPreferences prefs;
+    private boolean isDarkMode;
+    private int colorBg;
+    private int colorCard;
+    private int colorPrimary;
+    private int colorMuted;
+    private int colorDivider;
     private final Map<String, String> appNameMap = new HashMap<>();
     private List<AppItem> installedApps = new ArrayList<>();
+
+    // Header & Counts
+    private TextView tvPermPill;
+    private TextView tvHiddenCount;
 
     // Permissions
     private TextView statusLauncher;
@@ -90,6 +103,14 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView statusNotif;
     private TextView statusDnd;
     private TextView statusBattery;
+    private TextView tickLauncher;
+    private TextView tickAccessibility;
+    private TextView tickOverlay;
+    private TextView tickUsage;
+    private TextView tickNotif;
+    private TextView tickDnd;
+    private TextView tickBattery;
+    private TextView tickPrivateDns;
 
     // Home & Appearance
     private SwitchCompat switchDarkMode;
@@ -141,9 +162,16 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         prefs = new FocusPreferences(this);
-        ThemeHelper.applyTheme(this, prefs.isDarkMode());
+        isDarkMode = prefs.isDarkMode();
+        ThemeHelper.applyTheme(this, isDarkMode);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+
+        colorBg = isDarkMode ? Color.BLACK : Color.WHITE;
+        colorCard = isDarkMode ? 0xFF0E0E0E : 0xFFF6F6F6;
+        colorPrimary = isDarkMode ? Color.WHITE : 0xFF111111;
+        colorMuted = isDarkMode ? 0xFF999999 : 0xFF666666;
+        colorDivider = isDarkMode ? 0xFF2E2E2E : 0xFFDCDCDC;
 
         loadAppList();
         initViews();
@@ -152,9 +180,14 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (isDarkMode != prefs.isDarkMode()) {
+            recreate();
+            return;
+        }
         updatePermissionStatuses();
         updatePrivateDnsStatus();
         updateBlocklistPackStatus();
+        updateHiddenCountLabel();
         updateNotifModeLabel();
         updateBedtimeLabels();
         updateMindfulnessLabel();
@@ -176,6 +209,10 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void initViews() {
+        findViewById(R.id.btn_settings_back).setOnClickListener(v -> finish());
+        tvPermPill = findViewById(R.id.tv_settings_perm_pill);
+        tvHiddenCount = findViewById(R.id.tv_settings_hidden_count);
+
         // 1. Permissions
         statusLauncher = findViewById(R.id.status_perm_launcher);
         statusAccessibility = findViewById(R.id.status_perm_accessibility);
@@ -184,6 +221,14 @@ public class SettingsActivity extends AppCompatActivity {
         statusNotif = findViewById(R.id.status_perm_notif);
         statusDnd = findViewById(R.id.status_perm_dnd);
         statusBattery = findViewById(R.id.status_perm_battery);
+        tickLauncher = findViewById(R.id.tick_perm_launcher);
+        tickAccessibility = findViewById(R.id.tick_perm_accessibility);
+        tickOverlay = findViewById(R.id.tick_perm_overlay);
+        tickUsage = findViewById(R.id.tick_perm_usage);
+        tickNotif = findViewById(R.id.tick_perm_notif);
+        tickDnd = findViewById(R.id.tick_perm_dnd);
+        tickBattery = findViewById(R.id.tick_perm_battery);
+        tickPrivateDns = findViewById(R.id.tick_private_dns);
 
         findViewById(R.id.btn_perm_launcher).setOnClickListener(v -> requestDefaultLauncher());
         findViewById(R.id.btn_perm_accessibility).setOnClickListener(v -> openAccessibilitySettingsExact());
@@ -214,7 +259,8 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btn_open_home_customization).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, HomeCustomizationActivity.class)));
         findViewById(R.id.btn_manage_favorites).setOnClickListener(v -> showManageFavoritesDialog());
-        findViewById(R.id.btn_manage_hidden).setOnClickListener(v -> showManageHiddenAppsDialog());
+        findViewById(R.id.btn_manage_hidden).setOnClickListener(v ->
+                startActivity(new Intent(SettingsActivity.this, HiddenAppsActivity.class)));
         findViewById(R.id.btn_manage_renamed).setOnClickListener(v -> showManageRenamedAppsDialog());
         findViewById(R.id.btn_manage_todo).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, FocusTasksActivity.class)));
@@ -343,13 +389,15 @@ public class SettingsActivity extends AppCompatActivity {
         switchNotifFilter.setOnCheckedChangeListener((btn, isChecked) -> prefs.setNotificationFilterEnabled(isChecked));
 
         textNotifMode = findViewById(R.id.btn_toggle_notif_mode);
-        textNotifMode.setOnClickListener(v -> {
+        View.OnClickListener toggleNotifModeListener = v -> {
             int current = prefs.getNotificationFilterMode();
             int next = current == FocusPreferences.NOTIF_MODE_BLOCKLIST ?
                     FocusPreferences.NOTIF_MODE_STRICT_ALLOWLIST : FocusPreferences.NOTIF_MODE_BLOCKLIST;
             prefs.setNotificationFilterMode(next);
             updateNotifModeLabel();
-        });
+        };
+        textNotifMode.setOnClickListener(toggleNotifModeListener);
+        findViewById(R.id.row_toggle_notif_mode).setOnClickListener(toggleNotifModeListener);
 
         findViewById(R.id.btn_manage_notifs).setOnClickListener(v ->
                 startActivity(new Intent(SettingsActivity.this, NotificationBlockActivity.class)));
@@ -390,6 +438,71 @@ public class SettingsActivity extends AppCompatActivity {
                 AutomationManager.scheduleAlarms(this);
             }, prefs.getDndEndHour(), prefs.getDndEndMinute(), true).show();
         });
+
+        applySettingsChrome(getWindow().getDecorView());
+        updateHiddenCountLabel();
+    }
+
+    private void updateHiddenCountLabel() {
+        if (tvHiddenCount != null) {
+            tvHiddenCount.setText(prefs.getHiddenApps().size() + " hidden");
+        }
+    }
+
+    private void applySettingsChrome(View view) {
+        if (view == null) return;
+        Object tag = view.getTag();
+        if ("settings_card".equals(tag)) {
+            view.setBackground(makeBorderedBox(colorCard, 10));
+        } else if ("settings_icon".equals(tag) && view instanceof ImageView) {
+            ((ImageView) view).setColorFilter(colorPrimary);
+        } else if ("settings_section_icon".equals(tag) && view instanceof ImageView) {
+            ((ImageView) view).setColorFilter(colorMuted);
+        } else if ("settings_pill".equals(tag) && view instanceof TextView) {
+            view.setBackground(makeFilledBox(12));
+            ((TextView) view).setTextColor(colorBg);
+        } else if ("settings_value_pill".equals(tag) && view instanceof TextView) {
+            view.setBackground(makeBorderedBox(colorBg, 6));
+            ((TextView) view).setTextColor(colorPrimary);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                applySettingsChrome(vg.getChildAt(i));
+            }
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable makeBorderedBox(int bgColor, int radiusDp) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(bgColor);
+        gd.setCornerRadius(dp(radiusDp));
+        gd.setStroke(dp(1), colorDivider);
+        return gd;
+    }
+
+    private GradientDrawable makeFilledBox(int radiusDp) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(colorPrimary);
+        gd.setCornerRadius(dp(radiusDp));
+        return gd;
+    }
+
+    private void styleTickBox(TextView tick, boolean ok) {
+        if (tick == null) return;
+        if (ok) {
+            tick.setText("✓");
+            tick.setTextColor(colorBg);
+            tick.setBackground(makeFilledBox(6));
+        } else {
+            tick.setText("!");
+            tick.setTextColor(colorPrimary);
+            tick.setBackground(makeBorderedBox(colorBg, 6));
+        }
     }
 
     private void updateBedtimeLabels() {
@@ -478,15 +591,16 @@ public class SettingsActivity extends AppCompatActivity {
     private void updatePrivateDnsStatus() {
         if (statusPrivateDns == null) return;
         PrivateDnsHelper.DnsStatus dns = PrivateDnsHelper.getStatus(this);
+        styleTickBox(tickPrivateDns, dns.isFamilyDnsActive);
         if (dns.isFamilyDnsActive) {
-            statusPrivateDns.setText("[ACTIVE] " + dns.hostname + " (blocks adult sites & forces SafeSearch)");
-            statusPrivateDns.setTextColor(prefs.isDarkMode() ? Color.WHITE : 0xFF111111);
+            statusPrivateDns.setText("Active · " + dns.hostname + " (adult filter + SafeSearch)");
+            statusPrivateDns.setTextColor(colorPrimary);
         } else if (dns.isCustomDnsSet) {
-            statusPrivateDns.setText("[CHECK] Custom DNS active (" + dns.hostname + "). Tap for family filter.");
-            statusPrivateDns.setTextColor(getResources().getColor(R.color.gray_muted));
+            statusPrivateDns.setText("Custom DNS active (" + dns.hostname + "). Tap for family filter.");
+            statusPrivateDns.setTextColor(colorMuted);
         } else {
-            statusPrivateDns.setText("[ACTION REQUIRED] Tap to copy a Family DNS & open Settings");
-            statusPrivateDns.setTextColor(getResources().getColor(R.color.gray_muted));
+            statusPrivateDns.setText("Action required · Tap to copy Family DNS & open Settings");
+            statusPrivateDns.setTextColor(colorMuted);
         }
     }
 
@@ -705,20 +819,41 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void updatePermissionStatuses() {
-        setPermStatus(statusLauncher, isDefaultLauncher(), "Granted", "Tap to set as default");
-        setPermStatus(statusAccessibility, isAccessibilityServiceEnabled(), "Granted", "Tap to enable in Settings");
-        setPermStatus(statusOverlay, hasOverlayPermission(), "Granted", "Tap to grant Display Over Other Apps");
-        setPermStatus(statusUsage, UsageTrackerEngine.hasUsageAccessPermission(this), "Granted", "Tap to enable in Settings");
-        setPermStatus(statusNotif, NotificationHelper.hasNotificationListenerPermission(this), "Granted", "Tap to enable in Settings");
-        setPermStatus(statusDnd, AutomationManager.hasDndPermission(this), "Granted", "Tap to enable in Settings");
-        setPermStatus(statusBattery, isIgnoringBatteryOptimizations(), "Ignoring Optimizations", "Tap to disable optimization");
+        boolean pLauncher = isDefaultLauncher();
+        boolean pAcc = isAccessibilityServiceEnabled();
+        boolean pOverlay = hasOverlayPermission();
+        boolean pUsage = UsageTrackerEngine.hasUsageAccessPermission(this);
+        boolean pNotif = NotificationHelper.hasNotificationListenerPermission(this);
+        boolean pDnd = AutomationManager.hasDndPermission(this);
+        boolean pBattery = isIgnoringBatteryOptimizations();
+
+        setPermStatus(statusLauncher, tickLauncher, pLauncher, "Default home active", "Tap to set as default");
+        setPermStatus(statusAccessibility, tickAccessibility, pAcc, "Service active", "Tap to enable in Settings");
+        setPermStatus(statusOverlay, tickOverlay, pOverlay, "Overlay allowed", "Tap to grant Display Over Other Apps");
+        setPermStatus(statusUsage, tickUsage, pUsage, "Access enabled", "Tap to enable in Settings");
+        setPermStatus(statusNotif, tickNotif, pNotif, "Access enabled", "Tap to enable in Settings");
+        setPermStatus(statusDnd, tickDnd, pDnd, "Access enabled", "Tap to enable in Settings");
+        setPermStatus(statusBattery, tickBattery, pBattery, "Unrestricted", "Tap to disable optimization");
+
+        int ready = (pLauncher ? 1 : 0) + (pAcc ? 1 : 0) + (pOverlay ? 1 : 0)
+                + (pUsage ? 1 : 0) + (pNotif ? 1 : 0) + (pDnd ? 1 : 0) + (pBattery ? 1 : 0);
+        if (tvPermPill != null) {
+            tvPermPill.setText(ready + " / 7 READY");
+            if (ready == 7) {
+                tvPermPill.setBackground(makeFilledBox(12));
+                tvPermPill.setTextColor(colorBg);
+            } else {
+                tvPermPill.setBackground(makeBorderedBox(colorCard, 12));
+                tvPermPill.setTextColor(colorPrimary);
+            }
+        }
     }
 
-    private void setPermStatus(TextView view, boolean granted, String textGranted, String textMissing) {
+    private void setPermStatus(TextView view, TextView tick, boolean granted, String textGranted, String textMissing) {
+        styleTickBox(tick, granted);
         if (view == null) return;
-        view.setText(granted ? "[GRANTED] " + textGranted : "[ACTION REQUIRED] " + textMissing);
-        int grantedColor = prefs.isDarkMode() ? Color.WHITE : 0xFF111111;
-        view.setTextColor(granted ? grantedColor : getResources().getColor(R.color.gray_muted));
+        view.setText(granted ? "Granted · " + textGranted : "Required · " + textMissing);
+        view.setTextColor(granted ? colorPrimary : colorMuted);
     }
 
     private boolean isDefaultLauncher() {

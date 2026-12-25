@@ -1,6 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Legacy compatibility attrs -->
     <attr name="focusDividerColor" format="color" />
     <attr name="focusSectionHeaderColor" format="color" />
-</resources>
 
+    <!-- Core monochrome glass surface & border tokens -->
+    <attr name="focusBackgroundColor" format="color" />
+    <attr name="focusSurfaceColor" format="color" />
+    <attr name="focusSurfacePressedColor" format="color" />
+    <attr name="focusSurfaceHoverColor" format="color" />
+    <attr name="focusDialogSurfaceColor" format="color" />
+    <attr name="focusBorderColor" format="color" />
+    <attr name="focusBorderBrightColor" format="color" />
+    <attr name="focusBorderFocusColor" format="color" />
+    <attr name="focusTextDisabledColor" format="color" />
+
+    <!-- Tactile pill buttons -->
+    <attr name="focusButtonPrimaryFaceColor" format="color" />
+    <attr name="focusButtonPrimaryHoverColor" format="color" />
+    <attr name="focusButtonPrimaryBorderColor" format="color" />
+    <attr name="focusButtonPrimaryEdgeColor" format="color" />
+    <attr name="focusButtonPrimaryTextColor" format="color" />
+
+    <attr name="focusButtonSecondaryBackingColor" format="color" />
+    <attr name="focusButtonSecondaryFillColor" format="color" />
+    <attr name="focusButtonSecondaryHoverColor" format="color" />
+    <attr name="focusButtonSecondaryBorderColor" format="color" />
+    <attr name="focusButtonSecondaryEdgeColor" format="color" />
+
+    <attr name="focusButtonDisabledFillColor" format="color" />
+    <attr name="focusButtonDisabledEdgeColor" format="color" />
+
+    <!-- Chips, inputs, switches, checkboxes, sliders -->
+    <attr name="focusChipSelectedFillColor" format="color" />
+    <attr name="focusChipSelectedTextColor" format="color" />
+    <attr name="focusInputFillColor" format="color" />
+    <attr name="focusSwitchTrackOffColor" format="color" />
+    <attr name="focusSwitchTrackOnColor" format="color" />
+    <attr name="focusSwitchThumbOffColor" format="color" />
+    <attr name="focusSwitchThumbOnColor" format="color" />
+    <attr name="focusSliderTrackColor" format="color" />
+    <attr name="focusSliderProgressColor" format="color" />
+
+    <!-- Progress ring & card shimmer -->
+    <attr name="focusRingTrackColor" format="color" />
+    <attr name="focusRingProgressColor" format="color" />
+    <attr name="focusShimmerColor" format="color" />
+</resources>

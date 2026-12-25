@@ -61,6 +61,7 @@ import com.example.focus.model.BlockProfile;
 import com.example.focus.model.TodoItem;
 import com.example.focus.ui.DashboardActivity;
 import com.example.focus.ui.FocusTasksActivity;
+import com.example.focus.ui.HiddenAppsActivity;
 import com.example.focus.ui.HomeCustomizationActivity;
 import com.example.focus.ui.JournalNotesActivity;
 import com.example.focus.ui.MenuActivity;
@@ -105,6 +106,8 @@ public class MainActivity extends AppCompatActivity {
     private ImageView btnTodo;
     private ImageView btnJournal;
     private ImageView btnPhone;
+    private ImageView iconDrawerHidden;
+    private TextView tvDrawerHiddenLabel;
     private final Handler homeRefreshHandler = new Handler(Looper.getMainLooper());
     private Runnable homeRefreshRunnable;
     private long lastUsageSummaryRefreshMs = 0L;
@@ -415,6 +418,8 @@ public class MainActivity extends AppCompatActivity {
         if (btnTodo != null) btnTodo.setColorFilter(textPrimary);
         if (btnJournal != null) btnJournal.setColorFilter(textPrimary);
         if (btnPhone != null) btnPhone.setColorFilter(textPrimary);
+        if (iconDrawerHidden != null) iconDrawerHidden.setColorFilter(textSecondary);
+        if (tvDrawerHiddenLabel != null) tvDrawerHiddenLabel.setTextColor(textSecondary);
 
         if (searchInput != null) {
             searchInput.setTextColor(textPrimary);
@@ -525,6 +530,12 @@ public class MainActivity extends AppCompatActivity {
         btnTodo = findViewById(R.id.btn_todo);
         btnJournal = findViewById(R.id.btn_journal);
         btnPhone = findViewById(R.id.btn_phone);
+        iconDrawerHidden = findViewById(R.id.icon_drawer_hidden);
+        tvDrawerHiddenLabel = findViewById(R.id.tv_drawer_hidden_label);
+        findViewById(R.id.btn_drawer_hidden_apps).setOnClickListener(v -> {
+            closeDrawer();
+            startActivity(new Intent(MainActivity.this, HiddenAppsActivity.class));
+        });
 
         brainContainer.setOnClickListener(v -> showBrainInfoDialog());
         homeLayout.setOnLongClickListener(v -> {
@@ -985,17 +996,25 @@ public class MainActivity extends AppCompatActivity {
         }
         drawerAdapter.setApps(visibleDrawerApps);
 
-        // Load Favorites (respects customized max count)
+        // Load Favorites (respects customized max count and hides hidden apps)
         int maxFavs = prefs.getHomeMaxFavorites();
         List<String> favoritePkgs = prefs.getFavorites();
         List<AppItem> favoriteApps = new ArrayList<>();
         for (String pkg : favoritePkgs) {
+            if (hiddenPackages.contains(pkg)) continue;
             AppItem app = appMap.get(pkg);
             if (app != null && favoriteApps.size() < maxFavs) {
                 favoriteApps.add(app);
             }
         }
         favoritesAdapter.setFavorites(favoriteApps);
+
+        if (tvDrawerHiddenLabel != null) {
+            int hiddenCount = hiddenPackages.size();
+            tvDrawerHiddenLabel.setText(hiddenCount > 0
+                    ? "Hidden Apps (" + hiddenCount + ")"
+                    : "Hidden Apps");
+        }
     }
 
     private void showAppManagementDialog(AppItem app) {
@@ -1060,7 +1079,8 @@ public class MainActivity extends AppCompatActivity {
     private void showFavoriteOptionsDialog(AppItem app) {
         CharSequence[] options = new CharSequence[]{
                 getString(R.string.remove_from_favorites),
-                getString(R.string.rename_app)
+                getString(R.string.rename_app),
+                getString(R.string.hide_app)
         };
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -1071,6 +1091,10 @@ public class MainActivity extends AppCompatActivity {
                         loadApps();
                     } else if (which == 1) {
                         showRenameAppDialog(app);
+                    } else if (which == 2) {
+                        prefs.hideApp(app.getPackageName());
+                        loadApps();
+                        Toast.makeText(this, app.getDisplayLabel() + " moved to Hidden Apps", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .show();
