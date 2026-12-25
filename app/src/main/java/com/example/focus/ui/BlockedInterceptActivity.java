@@ -124,6 +124,7 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         tvQuoteAuthor = findViewById(R.id.tv_quote_author);
         View extendContainer = findViewById(R.id.extend_container);
         Button btnRedirectTask = findViewById(R.id.btn_redirect_task);
+        Button btnEmergencyExit = findViewById(R.id.btn_emergency_exit);
         Button btnSecondary = findViewById(R.id.btn_secondary_action);
         Button btnHome = findViewById(R.id.btn_return_home);
 
@@ -201,6 +202,20 @@ public class BlockedInterceptActivity extends AppCompatActivity {
             });
         }
 
+        // Never offer Emergency Exit on always-on 18+ safety blocks
+        boolean isAdultBlock = "Always-On 18+ Protection".equals(unlockTime)
+                || "Safe Browsing Protection".equals(appLabel);
+        if (btnEmergencyExit != null) {
+            if (isAdultBlock) {
+                btnEmergencyExit.setVisibility(View.GONE);
+            } else {
+                btnEmergencyExit.setVisibility(View.VISIBLE);
+                btnEmergencyExit.setBackgroundTintList(ColorStateList.valueOf(secondaryBg));
+                btnEmergencyExit.setTextColor(isDarkMode ? 0xFFE6C2C7 : 0xFF552222);
+                btnEmergencyExit.setOnClickListener(v -> showEmergencyExitDialog());
+            }
+        }
+
         if (isTimeExpired && !TextUtils.isEmpty(targetPackage)) {
             extendContainer.setVisibility(View.VISIBLE);
             int[] btnIds = {R.id.btn_extend_2m, R.id.btn_extend_5m, R.id.btn_extend_10m, R.id.btn_extend_custom};
@@ -263,6 +278,35 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         tvQuoteCategory.setText(quote.getCategory() + "  ·  TAP FOR NEXT");
         tvQuoteText.setText("\u201C" + quote.getText() + "\u201D");
         tvQuoteAuthor.setText(quote.getAttribution());
+    }
+
+    private void showEmergencyExitDialog() {
+        int dialogTheme = isDarkMode
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        String[] options = {"Pause for 5 minutes", "Pause for 10 minutes", "Pause for 15 minutes"};
+        int[] minutes = {5, 10, 15};
+
+        new AlertDialog.Builder(this, dialogTheme)
+                .setTitle("Emergency Exit")
+                .setItems(options, (d, which) -> {
+                    int mins = minutes[which];
+                    prefs.startEmergencyExit(mins);
+                    AppSessionEngine.clearSession(prefs);
+                    FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+                    if (svc != null) {
+                        svc.refreshOverlayState();
+                    }
+                    Toast.makeText(this, "Focus paused for " + mins + "m (auto-resumes; 18+ stays ON)", Toast.LENGTH_LONG).show();
+                    if (!TextUtils.isEmpty(targetPackage)) {
+                        AppHelper.launchPackage(this, targetPackage);
+                        finish();
+                    } else {
+                        returnHome();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void extendAndReopen(int addMinutes) {

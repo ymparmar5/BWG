@@ -219,13 +219,27 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (textActiveSessionHome != null) {
-            AppSessionEngine.AppSession session = prefs.getActiveAppSession();
-            if (session != null && !session.isUnlimited() && now < session.expiresAtWallMs) {
-                String rem = AppSessionEngine.formatRemaining(AppSessionEngine.getRemainingMs(session, now));
-                textActiveSessionHome.setText(session.appLabel + "  ·  " + rem + " left");
+            if (prefs.isEmergencyExitActive()) {
+                long rem = prefs.getEmergencyExitUntilMs() - now;
+                textActiveSessionHome.setText("Emergency Exit  ·  " + UsageTrackerEngine.formatCountdown(rem) + " left  (tap to resume)");
                 textActiveSessionHome.setVisibility(View.VISIBLE);
+                textActiveSessionHome.setOnClickListener(v -> {
+                    prefs.clearEmergencyExit();
+                    FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+                    if (svc != null) svc.refreshOverlayState();
+                    updateHomeTimeSummary(true);
+                    Toast.makeText(MainActivity.this, "Focus resumed", Toast.LENGTH_SHORT).show();
+                });
             } else {
-                textActiveSessionHome.setVisibility(View.GONE);
+                textActiveSessionHome.setOnClickListener(null);
+                AppSessionEngine.AppSession session = prefs.getActiveAppSession();
+                if (session != null && !session.isUnlimited() && now < session.expiresAtWallMs) {
+                    String rem = AppSessionEngine.formatRemaining(AppSessionEngine.getRemainingMs(session, now));
+                    textActiveSessionHome.setText(session.appLabel + "  ·  " + rem + " left");
+                    textActiveSessionHome.setVisibility(View.VISIBLE);
+                } else {
+                    textActiveSessionHome.setVisibility(View.GONE);
+                }
             }
         }
 
@@ -826,6 +840,12 @@ public class MainActivity extends AppCompatActivity {
 
         if ("com.example.focus.settings".equals(app.getPackageName())) {
             startActivity(new Intent(this, SettingsActivity.class));
+            return;
+        }
+
+        // During Emergency Exit, launch apps immediately (18+ browser safety still stays ON in accessibility service)
+        if (prefs.isEmergencyExitActive()) {
+            AppHelper.launchApp(this, app);
             return;
         }
 

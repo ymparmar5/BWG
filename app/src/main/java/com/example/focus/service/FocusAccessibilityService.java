@@ -185,6 +185,42 @@ public class FocusAccessibilityService extends AccessibilityService {
             return;
         }
 
+        // EMERGENCY EXIT: Temporarily pause blockers, timers, delays & overlays (auto-resumes).
+        // Always-on 18+ safety protection stays enforced on browsers & WebViews!
+        if (prefs.isEmergencyExitActive()) {
+            currentForegroundPkg = packageName;
+            cancelSessionExpiryTimer();
+            if (overlayTimeController != null) {
+                overlayTimeController.hide();
+            }
+            if (WebBlockerEngine.shouldInspectForAdultContent(packageName)) {
+                AccessibilityNodeInfo adultRoot = getRootInActiveWindow();
+                if (adultRoot != null) {
+                    try {
+                        String detectedUrl = WebBlockerEngine.extractBrowserUrl(adultRoot);
+                        java.util.Set<String> extraDomains = prefs.getAllExtraBlockedEntries();
+                        if (detectedUrl != null && WebBlockerEngine.isBlockedUrl(detectedUrl, extraDomains)) {
+                            prefs.incrementBlockedAppLaunchesCount();
+                            String category = WebBlockerEngine.getMatchedCategory(detectedUrl, extraDomains);
+                            performGlobalAction(GLOBAL_ACTION_BACK);
+                            launchTakeoverScreen(
+                                    "Safe Browsing Protection",
+                                    "Blocked: " + category,
+                                    "18+ sites, explicit images/GIFs, adult dating, and gambling content are always blocked.",
+                                    "Stay Focused & Safe",
+                                    "Always-On 18+ Protection",
+                                    false,
+                                    0L
+                            );
+                        }
+                    } finally {
+                        adultRoot.recycle();
+                    }
+                }
+            }
+            return;
+        }
+
         // 1. Continuous Screen Time Mindfulness Alert (Evaluated on window changes)
         if (prefs.isMindfulnessReminderEnabled() && eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             long continuousMs = now - continuousSessionStartTime;

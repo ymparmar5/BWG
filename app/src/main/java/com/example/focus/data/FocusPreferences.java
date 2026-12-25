@@ -109,6 +109,7 @@ public class FocusPreferences {
     private static final String KEY_ACTIVE_FOCUS_PRESET = "active_focus_preset";
     private static final String KEY_PRESET_SNAPSHOT_JSON = "preset_snapshot_json";
     private static final String KEY_HAPTIC_BREATHING_ENABLED = "haptic_breathing_enabled";
+    private static final String KEY_EMERGENCY_EXIT_UNTIL_MS = "emergency_exit_until_ms";
 
     private static final String KEY_POINTS_TOTAL = "points_total_all_time";
     private static final String KEY_POINTS_DAILY_KEY = "points_daily_key";
@@ -187,6 +188,13 @@ public class FocusPreferences {
         this.prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         this.ownPackageName = appCtx.getPackageName();
         ensureDefaultRules();
+        // One-time migration: WhatsApp Status blocking is off by default
+        if (!prefs.getBoolean("wa_status_default_off_v1", false)) {
+            prefs.edit()
+                    .putBoolean(KEY_BLOCK_WA_STATUS, false)
+                    .putBoolean("wa_status_default_off_v1", true)
+                    .apply();
+        }
     }
 
     // --- FAVORITES (Max 7) ---
@@ -640,7 +648,7 @@ public class FocusPreferences {
     }
 
     public boolean isBlockWhatsAppStatusEnabled() {
-        return prefs.getBoolean(KEY_BLOCK_WA_STATUS, true);
+        return prefs.getBoolean(KEY_BLOCK_WA_STATUS, false);
     }
 
     public void setBlockWhatsAppStatusEnabled(boolean enabled) {
@@ -1146,6 +1154,35 @@ public class FocusPreferences {
 
     public void setHapticBreathingEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_HAPTIC_BREATHING_ENABLED, enabled).apply();
+    }
+
+    // --- EMERGENCY EXIT (TEMPORARY PAUSE — AUTO-RESUMES, 18+ STAYS ON) ---
+    public static boolean isTimestampActive(long untilMs, long nowMs) {
+        return untilMs > 0L && nowMs < untilMs;
+    }
+
+    public long getEmergencyExitUntilMs() {
+        return prefs.getLong(KEY_EMERGENCY_EXIT_UNTIL_MS, 0L);
+    }
+
+    public boolean isEmergencyExitActive() {
+        long until = getEmergencyExitUntilMs();
+        long now = System.currentTimeMillis();
+        if (until > 0L && now >= until) {
+            prefs.edit().putLong(KEY_EMERGENCY_EXIT_UNTIL_MS, 0L).apply();
+            return false;
+        }
+        return isTimestampActive(until, now);
+    }
+
+    public void startEmergencyExit(int minutes) {
+        int safeMinutes = Math.max(1, Math.min(60, minutes));
+        long until = System.currentTimeMillis() + (safeMinutes * 60_000L);
+        prefs.edit().putLong(KEY_EMERGENCY_EXIT_UNTIL_MS, until).apply();
+    }
+
+    public void clearEmergencyExit() {
+        prefs.edit().putLong(KEY_EMERGENCY_EXIT_UNTIL_MS, 0L).apply();
     }
 
     // --- BLOCK PROFILES (NAMED BLOCKS, PERIODS & SCHEDULES) ---

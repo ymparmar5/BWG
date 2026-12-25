@@ -43,6 +43,7 @@ public class MenuActivity extends AppCompatActivity {
     private SwitchCompat switchIg;
     private SwitchCompat switchWa;
     private TextView tvPresetSubtitle;
+    private TextView btnEmergencyExit;
     private TextView tvReflectionStats;
     private TextView tvReflectionSub;
     private DailyReflectionEngine.ReflectionSummary latestReflection;
@@ -78,6 +79,10 @@ public class MenuActivity extends AppCompatActivity {
         switchWa.setOnCheckedChangeListener((b, checked) -> prefs.setBlockWhatsAppStatusEnabled(checked));
 
         tvPresetSubtitle = findViewById(R.id.tv_preset_subtitle);
+        btnEmergencyExit = findViewById(R.id.btn_menu_emergency_exit);
+        btnEmergencyExit.setBackground(makeBorderedBox());
+        btnEmergencyExit.setTextColor(isDarkMode ? 0xFFE6C2C7 : 0xFF662222);
+        btnEmergencyExit.setOnClickListener(v -> onEmergencyExitClicked());
         findViewById(R.id.chip_preset_normal).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_NORMAL));
         findViewById(R.id.chip_preset_study).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_STUDY));
         findViewById(R.id.chip_preset_deep).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_DEEP_WORK));
@@ -194,8 +199,53 @@ public class MenuActivity extends AppCompatActivity {
         }
         syncQuickSwitches();
         renderPresetStrip();
+        renderEmergencyExitButton();
         renderReflectionCard();
         populateMenuItems();
+    }
+
+    private void renderEmergencyExitButton() {
+        if (btnEmergencyExit == null) return;
+        if (prefs.isEmergencyExitActive()) {
+            long rem = prefs.getEmergencyExitUntilMs() - System.currentTimeMillis();
+            btnEmergencyExit.setBackground(makeFilledBox());
+            btnEmergencyExit.setTextColor(colorBg);
+            btnEmergencyExit.setText("EMERGENCY EXIT ACTIVE ("
+                    + com.example.focus.engine.UsageTrackerEngine.formatCountdown(rem)
+                    + ")  ·  TAP TO RESUME");
+        } else {
+            btnEmergencyExit.setBackground(makeBorderedBox());
+            btnEmergencyExit.setTextColor(isDarkMode ? 0xFFE6C2C7 : 0xFF662222);
+            btnEmergencyExit.setText("EMERGENCY EXIT  ·  Pause Focus (5–15m)");
+        }
+    }
+
+    private void onEmergencyExitClicked() {
+        if (prefs.isEmergencyExitActive()) {
+            prefs.clearEmergencyExit();
+            FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+            if (svc != null) svc.refreshOverlayState();
+            renderEmergencyExitButton();
+            Toast.makeText(this, "Focus resumed", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int dialogTheme = isDarkMode
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        String[] options = {"Pause for 5 minutes", "Pause for 10 minutes", "Pause for 15 minutes"};
+        int[] minutes = {5, 10, 15};
+        new AlertDialog.Builder(this, dialogTheme)
+                .setTitle("Emergency Exit")
+                .setMessage("Temporarily pauses blockers, mindful delays, notifications & overlays. Auto-resumes when time ends. 18+ safety stays ON.")
+                .setItems(options, (d, which) -> {
+                    prefs.startEmergencyExit(minutes[which]);
+                    FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+                    if (svc != null) svc.refreshOverlayState();
+                    renderEmergencyExitButton();
+                    Toast.makeText(this, "Focus paused for " + minutes[which] + "m", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void syncQuickSwitches() {

@@ -101,8 +101,8 @@ public class OverlayTimeController {
 
         boolean ownApp = appContext.getPackageName().equals(foregroundPkg);
         boolean isPaymentApp = AppSessionEngine.isPaymentOrBankingApp(foregroundPkg);
-        if (ownApp || isPaymentApp) {
-            // Never draw any overlay over payment / UPI / banking apps (Android tapjacking protection)
+        if (ownApp || isPaymentApp || prefs.isEmergencyExitActive()) {
+            // Never draw any overlay over Focus, payment/UPI/banking apps, or during Emergency Exit
             hide();
             return;
         }

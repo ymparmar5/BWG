@@ -35,6 +35,11 @@ public class FocusNotificationListenerService extends NotificationListenerServic
             Log.e(TAG, "WhatsApp auto-reply evaluation failed", e);
         }
 
+        // During Emergency Exit, allow urgent OTPs/calls/notifications normally
+        if (prefs.isEmergencyExitActive()) {
+            return;
+        }
+
         boolean shouldDismiss = NotificationFilterEngine.evaluateStatusBarNotification(sbn, prefs, getPackageName());
         if (shouldDismiss) {
             Notification n = sbn.getNotification();

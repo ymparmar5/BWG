@@ -99,7 +99,7 @@ public class FocusPresetEngine {
             prefs.setBlockerEnabled(true);
             prefs.setBlockYouTubeShortsEnabled(true);
             prefs.setBlockInstagramReelsEnabled(true);
-            prefs.setBlockWhatsAppStatusEnabled(true);
+            prefs.setBlockWhatsAppStatusEnabled(false);
             prefs.setNotificationFilterEnabled(true);
             prefs.setNotificationFilterMode(FocusPreferences.NOTIF_MODE_BLOCKLIST);
             prefs.setNotificationDeliveryMode(FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE);
@@ -110,7 +110,7 @@ public class FocusPresetEngine {
             prefs.setBlockerEnabled(true);
             prefs.setBlockYouTubeShortsEnabled(true);
             prefs.setBlockInstagramReelsEnabled(true);
-            prefs.setBlockWhatsAppStatusEnabled(true);
+            prefs.setBlockWhatsAppStatusEnabled(false);
             prefs.setNotificationFilterEnabled(true);
             prefs.setNotificationFilterMode(FocusPreferences.NOTIF_MODE_STRICT_ALLOWLIST);
             prefs.setNotificationDeliveryMode(FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE);
@@ -121,7 +121,7 @@ public class FocusPresetEngine {
             prefs.setBlockerEnabled(true);
             prefs.setBlockYouTubeShortsEnabled(true);
             prefs.setBlockInstagramReelsEnabled(true);
-            prefs.setBlockWhatsAppStatusEnabled(true);
+            prefs.setBlockWhatsAppStatusEnabled(false);
             prefs.setBedtimeModeEnabled(true);
             prefs.setNotificationFilterEnabled(true);
             prefs.setNotificationFilterMode(FocusPreferences.NOTIF_MODE_STRICT_ALLOWLIST);
