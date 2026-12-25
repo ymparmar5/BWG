@@ -28,6 +28,7 @@ import com.example.focus.ui.view.CircularCountdownView;
 import com.example.focus.ui.view.GlassShimmerCardLayout;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.ThemeHelper;
+import com.example.focus.util.WallpaperHelper;
 
 public class MindfulDelayActivity extends AppCompatActivity {
 
@@ -190,6 +191,7 @@ public class MindfulDelayActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        WallpaperHelper.applyToActivity(this, prefs, true);
         if (shimmerCard != null) {
             shimmerCard.startShimmer();
         }

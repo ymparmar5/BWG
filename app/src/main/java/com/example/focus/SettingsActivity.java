@@ -61,6 +61,7 @@ import com.example.focus.util.AppHelper;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.PrivateDnsHelper;
 import com.example.focus.util.ThemeHelper;
+import com.example.focus.util.WallpaperHelper;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -197,6 +198,7 @@ public class SettingsActivity extends AppCompatActivity {
             recreate();
             return;
         }
+        WallpaperHelper.applyToActivity(this, prefs, true);
         updatePermissionStatuses();
         updatePrivateDnsStatus();
         updateBlocklistPackStatus();
@@ -527,7 +529,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (view == null) return;
         Object tag = view.getTag();
         if ("settings_card".equals(tag)) {
-            view.setBackground(makeBorderedBox(colorCard, 10));
+            view.setBackgroundResource(R.drawable.bg_glass_card);
         } else if ("settings_icon".equals(tag) && view instanceof ImageView) {
             ((ImageView) view).setColorFilter(colorPrimary);
         } else if ("settings_section_icon".equals(tag) && view instanceof ImageView) {

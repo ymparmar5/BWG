@@ -77,6 +77,7 @@ import com.example.focus.util.AppHelper;
 import com.example.focus.util.GestureConfig;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
+import com.example.focus.util.WallpaperHelper;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -343,11 +344,19 @@ public class MainActivity extends AppCompatActivity {
 
         int bgColor = isDark ? prefs.getHomeBgToneDark() : prefs.getHomeBgToneLight();
         int textPrimary = isDark ? Color.WHITE : 0xFF111111;
-        int textSecondary = isDark ? 0xB3FFFFFF : 0xFF666666;
+        int textSecondary = isDark ? 0xB3FFFFFF : 0xFF525252;
 
-        rootLayout.setBackgroundColor(bgColor);
-        homeLayout.setBackgroundColor(bgColor);
-        drawerLayout.setBackgroundColor(bgColor);
+        boolean hasWallpaper = prefs.getWallpaperMode() != FocusPreferences.WALLPAPER_NONE;
+        WallpaperHelper.applyToActivity(this, prefs, false);
+        if (hasWallpaper) {
+            rootLayout.setBackgroundColor(Color.TRANSPARENT);
+            homeLayout.setBackgroundColor(Color.TRANSPARENT);
+            drawerLayout.setBackgroundColor(isDark ? 0xD80D0D0D : 0xE6F2F2F2);
+        } else {
+            rootLayout.setBackgroundColor(bgColor);
+            homeLayout.setBackgroundColor(bgColor);
+            drawerLayout.setBackgroundColor(bgColor);
+        }
 
         if (textClock != null) {
             textClock.setTextColor(textPrimary);

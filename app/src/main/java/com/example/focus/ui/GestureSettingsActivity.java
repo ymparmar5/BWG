@@ -21,6 +21,7 @@ import com.example.focus.model.AppItem;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.GestureConfig;
 import com.example.focus.util.ThemeHelper;
+import com.example.focus.util.WallpaperHelper;
 
 import java.util.List;
 
@@ -77,6 +78,7 @@ public class GestureSettingsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        WallpaperHelper.applyToActivity(this, prefs, true);
         renderRows();
     }
 
@@ -96,9 +98,7 @@ public class GestureSettingsActivity extends AppCompatActivity {
             row.setPadding(padH, padV, padH, padV);
             row.setClickable(true);
             row.setFocusable(true);
-            TypedValue outVal = new TypedValue();
-            getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outVal, true);
-            row.setBackgroundResource(outVal.resourceId);
+            row.setBackgroundResource(R.drawable.bg_glass_row_press);
             row.setOnClickListener(v -> showActionPicker(dir));
 
             TextView arrowBadge = new TextView(this);
@@ -106,7 +106,7 @@ public class GestureSettingsActivity extends AppCompatActivity {
             arrowBadge.setTextColor(primaryColor);
             arrowBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             arrowBadge.setGravity(Gravity.CENTER);
-            arrowBadge.setBackgroundResource(R.drawable.bg_time_pill_glass);
+            arrowBadge.setBackgroundResource(R.drawable.bg_glass_segment);
             int badgeSize = dp(42);
             arrowBadge.setLayoutParams(new LinearLayout.LayoutParams(badgeSize, badgeSize));
             row.addView(arrowBadge);

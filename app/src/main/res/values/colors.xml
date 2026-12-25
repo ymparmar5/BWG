@@ -11,19 +11,19 @@
     <color name="gray_dark">#1A1A1A</color>
     <color name="gray_border">#2E2E2E</color>
 
-    <!-- Dark theme tokens (flat #0D0D0D, translucent glass surfaces) -->
+    <!-- Dark theme tokens (frosted monochrome glass over atmospheric/custom wallpaper) -->
     <color name="theme_bg_dark">#0D0D0D</color>
-    <color name="theme_surface_dark">#1AFFFFFF</color>
-    <color name="theme_surface_pressed_dark">#29FFFFFF</color>
-    <color name="theme_surface_hover_dark">#24FFFFFF</color>
-    <color name="theme_dialog_surface_dark">#1C1C1C</color>
-    <color name="theme_border_dark">#47FFFFFF</color>
-    <color name="theme_border_bright_dark">#73FFFFFF</color>
+    <color name="theme_surface_dark">#24FFFFFF</color>
+    <color name="theme_surface_pressed_dark">#33FFFFFF</color>
+    <color name="theme_surface_hover_dark">#2CFFFFFF</color>
+    <color name="theme_dialog_surface_dark">#E61C1C1C</color>
+    <color name="theme_border_dark">#2EFFFFFF</color>
+    <color name="theme_border_bright_dark">#5CFFFFFF</color>
     <color name="theme_border_focus_dark">#FFFFFF</color>
     <color name="theme_text_dark">#FFFFFF</color>
     <color name="theme_subtext_dark">#B3FFFFFF</color>
     <color name="theme_text_disabled_dark">#999999</color>
-    <color name="theme_divider_dark">#29FFFFFF</color>
+    <color name="theme_divider_dark">#1AFFFFFF</color>
 
     <!-- Dark buttons & interactive controls -->
     <color name="btn_primary_face_dark">#FFFFFF</color>
@@ -49,19 +49,19 @@
     <color name="ring_progress_dark">#FFFFFF</color>
     <color name="shimmer_band_dark">#24FFFFFF</color>
 
-    <!-- Light theme tokens (flat #F2F2F2, crisp white surfaces, gray borders) -->
+    <!-- Light theme tokens (frosted white glass over atmospheric/custom wallpaper) -->
     <color name="theme_bg_light">#F2F2F2</color>
-    <color name="theme_surface_light">#FFFFFF</color>
-    <color name="theme_surface_pressed_light">#EAEAEA</color>
-    <color name="theme_surface_hover_light">#F7F7F7</color>
-    <color name="theme_dialog_surface_light">#FFFFFF</color>
-    <color name="theme_border_light">#CFCFCF</color>
+    <color name="theme_surface_light">#C4FFFFFF</color>
+    <color name="theme_surface_pressed_light">#D8EAEAEA</color>
+    <color name="theme_surface_hover_light">#D8FFFFFF</color>
+    <color name="theme_dialog_surface_light">#F0FFFFFF</color>
+    <color name="theme_border_light">#80FFFFFF</color>
     <color name="theme_border_bright_light">#9E9E9E</color>
     <color name="theme_border_focus_light">#111111</color>
     <color name="theme_text_light">#111111</color>
-    <color name="theme_subtext_light">#595959</color>
+    <color name="theme_subtext_light">#525252</color>
     <color name="theme_text_disabled_light">#6B6B6B</color>
-    <color name="theme_divider_light">#DCDCDC</color>
+    <color name="theme_divider_light">#1F000000</color>
 
     <!-- Light buttons & interactive controls -->
     <color name="btn_primary_face_light">#FFFFFF</color>

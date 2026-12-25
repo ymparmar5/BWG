@@ -31,6 +31,7 @@ import com.example.focus.data.FocusPreferences;
 import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
+import com.example.focus.util.WallpaperHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -104,6 +105,7 @@ public class MeetingRemindersActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        WallpaperHelper.applyToActivity(this, prefs, true);
         renderScreen();
     }
 

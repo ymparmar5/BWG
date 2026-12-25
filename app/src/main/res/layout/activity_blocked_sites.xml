@@ -63,7 +63,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_sm"
         android:layout_marginBottom="@dimen/space_sm"
-        android:text="Blocking a main domain also blocks all subdomains and short links (e.g. m., web., ig.me, fb.watch, wa.me)."
+        android:text="0 blocked"
         android:textAppearance="@style/TextAppearance.Focus.BodySecondary" />
 
     <ScrollView
@@ -118,17 +118,9 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:padding="@dimen/space_md"
-                android:text="No custom domains added.\nTap + Add to block any website."
+                android:text="No custom domains"
                 android:textAppearance="@style/TextAppearance.Focus.BodySecondary"
                 android:visibility="gone" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="Built-in 18+ adult, image/GIF, dating &amp; gambling sites remain permanently blocked and cannot be removed."
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="@dimen/text_caption" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

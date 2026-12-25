@@ -166,6 +166,19 @@ public class FocusPreferences {
     private static final String KEY_HOME_BG_DARK = "home_bg_tone_dark";
     private static final String KEY_HOME_BG_LIGHT = "home_bg_tone_light";
     private static final String KEY_HOME_GREETING = "home_greeting_text";
+    private static final String KEY_WALLPAPER_MODE = "home_wallpaper_mode";
+    private static final String KEY_WALLPAPER_DIM = "home_wallpaper_dim";
+    private static final String KEY_WALLPAPER_VERSION = "home_wallpaper_version";
+
+    public static final int WALLPAPER_NONE = 0;
+    public static final int WALLPAPER_MIST = 1;
+    public static final int WALLPAPER_DUNES = 2;
+    public static final int WALLPAPER_ECLIPSE = 3;
+    public static final int WALLPAPER_CUSTOM = 4;
+
+    public static final int WALLPAPER_DIM_SOFT = 0;
+    public static final int WALLPAPER_DIM_BALANCED = 1;
+    public static final int WALLPAPER_DIM_DEEP = 2;
 
     public static final int ALIGN_LEFT = 0;
     public static final int ALIGN_CENTER = 1;
@@ -1854,6 +1867,33 @@ public class FocusPreferences {
         prefs.edit().putString(KEY_HOME_GREETING, greeting != null ? greeting.trim() : "").apply();
     }
 
+    // --- WALLPAPER & GLASS BACKGROUND ---
+    public int getWallpaperMode() {
+        return prefs.getInt(KEY_WALLPAPER_MODE, WALLPAPER_MIST);
+    }
+
+    public void setWallpaperMode(int mode) {
+        int safe = (mode >= WALLPAPER_NONE && mode <= WALLPAPER_CUSTOM) ? mode : WALLPAPER_MIST;
+        prefs.edit().putInt(KEY_WALLPAPER_MODE, safe).apply();
+    }
+
+    public int getWallpaperDim() {
+        return prefs.getInt(KEY_WALLPAPER_DIM, WALLPAPER_DIM_BALANCED);
+    }
+
+    public void setWallpaperDim(int dim) {
+        int safe = (dim >= WALLPAPER_DIM_SOFT && dim <= WALLPAPER_DIM_DEEP) ? dim : WALLPAPER_DIM_BALANCED;
+        prefs.edit().putInt(KEY_WALLPAPER_DIM, safe).apply();
+    }
+
+    public long getWallpaperVersion() {
+        return prefs.getLong(KEY_WALLPAPER_VERSION, 0L);
+    }
+
+    public void bumpWallpaperVersion() {
+        prefs.edit().putLong(KEY_WALLPAPER_VERSION, System.currentTimeMillis()).apply();
+    }
+
     public void resetHomeCustomizationToDefault() {
         prefs.edit()
                 .remove(KEY_HOME_ALIGNMENT)
@@ -1870,6 +1910,8 @@ public class FocusPreferences {
                 .remove(KEY_HOME_BG_DARK)
                 .remove(KEY_HOME_BG_LIGHT)
                 .remove(KEY_HOME_GREETING)
+                .remove(KEY_WALLPAPER_MODE)
+                .remove(KEY_WALLPAPER_DIM)
                 .remove(KEY_SWIPE_LEFT)
                 .remove(KEY_SWIPE_RIGHT)
                 .apply();

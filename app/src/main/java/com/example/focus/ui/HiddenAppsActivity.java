@@ -26,6 +26,7 @@ import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.model.AppItem;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.ThemeHelper;
+import com.example.focus.util.WallpaperHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -106,6 +107,7 @@ public class HiddenAppsActivity extends AppCompatActivity {
             recreate();
             return;
         }
+        WallpaperHelper.applyToActivity(this, prefs, true);
         installedApps = AppHelper.getInstalledApps(this, prefs);
         renderList();
     }

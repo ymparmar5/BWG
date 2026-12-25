@@ -23,6 +23,7 @@ import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.WebBlockerEngine;
 import com.example.focus.util.ThemeHelper;
+import com.example.focus.util.WallpaperHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -85,6 +86,7 @@ public class BlockedSitesActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        WallpaperHelper.applyToActivity(this, prefs, true);
         renderLists();
     }
 
@@ -95,7 +97,7 @@ public class BlockedSitesActivity extends AppCompatActivity {
             normalizedBlocked.add(WebBlockerEngine.normalizeDomainInput(s));
         }
 
-        tvSummary.setText(normalizedBlocked.size() + " site(s) blocked. Blocking a main domain also blocks subdomains & short links (m., web., ig.me, fb.watch, wa.me).");
+        tvSummary.setText(normalizedBlocked.size() + " blocked");
 
         // 1. Popular site checklist
         containerPopular.removeAllViews();
@@ -147,11 +149,6 @@ public class BlockedSitesActivity extends AppCompatActivity {
             col.addView(titleTv);
 
             String sub = domain;
-            if (!aliases.isEmpty()) {
-                List<String> sortedAliases = new ArrayList<>(aliases);
-                Collections.sort(sortedAliases);
-                sub = domain + "  ·  also blocks " + TextUtils.join(", ", sortedAliases);
-            }
             TextView subTv = new TextView(this);
             subTv.setText(sub);
             subTv.setTextColor(secondaryColor);
@@ -225,7 +222,7 @@ public class BlockedSitesActivity extends AppCompatActivity {
         for (String s : prefs.getCustomBlockedDomains()) {
             normalized.add(WebBlockerEngine.normalizeDomainInput(s));
         }
-        tvSummary.setText(normalized.size() + " site(s) blocked. Blocking a main domain also blocks subdomains & short links (m., web., ig.me, fb.watch, wa.me).");
+        tvSummary.setText(normalized.size() + " blocked");
     }
 
     private void showAddSiteDialog() {

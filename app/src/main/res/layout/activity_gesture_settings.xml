@@ -63,13 +63,6 @@
             android:paddingBottom="@dimen/space_2xl">
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_md"
-                android:text="Choose what happens when you swipe on the Home screen. Double-tap always locks the screen when Accessibility is active."
-                android:textAppearance="@style/TextAppearance.Focus.BodySecondary" />
-
-            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/space_xs"
