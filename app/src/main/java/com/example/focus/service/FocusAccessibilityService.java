@@ -175,6 +175,16 @@ public class FocusAccessibilityService extends AccessibilityService {
             continuousSessionStartTime = now;
         }
 
+        // FAST PATH: Never interfere with GPay, UPI, wallet, or banking apps (hide overlays immediately)
+        if (AppSessionEngine.isPaymentOrBankingApp(packageName)) {
+            currentForegroundPkg = packageName;
+            cancelSessionExpiryTimer();
+            if (overlayTimeController != null) {
+                overlayTimeController.hide();
+            }
+            return;
+        }
+
         // 1. Continuous Screen Time Mindfulness Alert (Evaluated on window changes)
         if (prefs.isMindfulnessReminderEnabled() && eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             long continuousMs = now - continuousSessionStartTime;

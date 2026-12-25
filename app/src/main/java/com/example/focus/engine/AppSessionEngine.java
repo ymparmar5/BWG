@@ -142,6 +142,55 @@ public class AppSessionEngine {
         }
     }
 
+    /**
+     * Returns true for Google Pay, UPI, wallet, and banking apps so Focus NEVER shows
+     * a mindful delay, bedtime block, mindfulness popup, or floating overlay over payments.
+     */
+    public static boolean isPaymentOrBankingApp(String packageName) {
+        if (packageName == null || packageName.trim().isEmpty()) return false;
+        String lower = packageName.toLowerCase(Locale.US);
+
+        // Explicit well-known payment & UPI packages
+        if (lower.equals("com.google.android.apps.nbu.paisa.user")   // Google Pay (India)
+                || lower.equals("com.google.android.apps.walletnfcrel") // Google Wallet / GPay
+                || lower.equals("com.phonepe.app")
+                || lower.equals("com.phonepe.app.business")
+                || lower.equals("net.one97.paytm")
+                || lower.equals("com.paytm.business")
+                || lower.equals("in.org.npci.upiapp")                // BHIM UPI
+                || lower.equals("in.amazon.mshop.android.shopping")  // Amazon Pay
+                || lower.equals("com.dreamplug.androidapp")          // CRED
+                || lower.equals("com.mobikwik_new")
+                || lower.equals("com.freecharge.android")
+                || lower.equals("com.fampay.in")
+                || lower.equals("com.naviapp")
+                || lower.equals("com.sliceit.android")
+                || lower.equals("money.jupiter")
+                || lower.equals("com.epifi.paisa")
+                || lower.equals("com.paypal.android.p2pmobile")
+                || lower.equals("com.venmo")
+                || lower.equals("com.squareup.cash")
+                || lower.equals("com.sbi.lotusintouch")              // YONO SBI
+                || lower.equals("com.snapwork.hdfc")                 // HDFC Bank
+                || lower.equals("com.csam.icici.bank.imobile")       // iMobile ICICI
+                || lower.equals("com.axis.mobile")                   // Axis Mobile
+                || lower.equals("com.msf.kbank.mobile")) {           // Kotak
+            return true;
+        }
+
+        // Safe package-segment heuristics for other UPI / banking apps
+        return lower.contains(".paisa")
+                || lower.contains(".upi")
+                || lower.contains(".paytm")
+                || lower.contains(".phonepe")
+                || lower.contains(".bhim")
+                || lower.contains("netbanking")
+                || lower.contains("mobilebanking")
+                || lower.contains(".bank.")
+                || lower.endsWith(".bank")
+                || lower.contains(".yono");
+    }
+
     public static boolean isExemptFromDefaultMindfulDelay(String packageName, String ownPackageName) {
         if (packageName == null || packageName.trim().isEmpty()) return true;
         if (packageName.equals(ownPackageName)) return true;
@@ -149,6 +198,7 @@ public class AppSessionEngine {
         if ("android".equals(packageName)) return true;
         if ("com.android.systemui".equals(packageName)) return true;
         if ("com.android.settings".equals(packageName)) return true;
+        if (isPaymentOrBankingApp(packageName)) return true;
         String lower = packageName.toLowerCase(Locale.US);
         return lower.contains("incallui")
                 || lower.contains("telecom")

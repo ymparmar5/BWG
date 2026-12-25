@@ -60,4 +60,20 @@ public class AppSessionEngineTest {
         Assert.assertFalse(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.instagram.android", "com.example.focus"));
         Assert.assertFalse(AppSessionEngine.isExemptFromDefaultMindfulDelay("com.google.android.youtube", "com.example.focus"));
     }
+
+    @Test
+    public void testPaymentAndBankingAppsExempted() {
+        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.google.android.apps.nbu.paisa.user"));
+        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.google.android.apps.walletnfcrel"));
+        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.phonepe.app"));
+        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("net.one97.paytm"));
+        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("in.org.npci.upiapp"));
+        Assert.assertTrue(AppSessionEngine.isPaymentOrBankingApp("com.paypal.android.p2pmobile"));
+        Assert.assertTrue(AppSessionEngine.isExemptFromDefaultMindfulDelay(
+                "com.google.android.apps.nbu.paisa.user", "com.example.focus"));
+
+        Assert.assertFalse(AppSessionEngine.isPaymentOrBankingApp("com.instagram.android"));
+        Assert.assertFalse(AppSessionEngine.isPaymentOrBankingApp("com.google.android.youtube"));
+        Assert.assertFalse(AppSessionEngine.isPaymentOrBankingApp("com.android.chrome"));
+    }
 }

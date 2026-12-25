@@ -100,6 +100,12 @@ public class OverlayTimeController {
         }
 
         boolean ownApp = appContext.getPackageName().equals(foregroundPkg);
+        boolean isPaymentApp = AppSessionEngine.isPaymentOrBankingApp(foregroundPkg);
+        if (ownApp || isPaymentApp) {
+            // Never draw any overlay over payment / UPI / banking apps (Android tapjacking protection)
+            hide();
+            return;
+        }
         AppSessionEngine.AppSession session = prefs.getActiveAppSession();
         long now = System.currentTimeMillis();
         boolean hasTimedSession = !foregroundPkg.isEmpty()
