@@ -9,6 +9,7 @@ import com.example.focus.engine.BehaviorInsightsEngine;
 import com.example.focus.engine.DailyRhythmEngine;
 import com.example.focus.engine.NotificationBatchEngine;
 import com.example.focus.engine.PointsEngine;
+import com.example.focus.engine.SubscriptionEngine;
 import com.example.focus.engine.RuleModel;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.BlockProfile;
@@ -123,6 +124,7 @@ public class FocusPreferences {
     private static final String KEY_BEDTIME_WIND_DOWN_MIN = "bedtime_wind_down_min";
     private static final String KEY_ACTIVE_EXPERIMENT_JSON = "active_experiment_json";
     private static final String KEY_AMBIENT_NOISE_MODE = "ambient_noise_mode";
+    private static final String KEY_SUBSCRIPTION_STATE_JSON = "subscription_state_json";
     private static final String KEY_BLOCKED_APP_LAUNCHES = "blocked_app_launches_count";
     private static final String KEY_BLOCKED_NOTIFS = "blocked_notifs_count";
     private static final String KEY_ADULT_BLOCKER_ENABLED = "adult_site_blocker_enabled";
@@ -1644,6 +1646,27 @@ public class FocusPreferences {
 
     public void setAmbientNoiseMode(int mode) {
         prefs.edit().putInt(KEY_AMBIENT_NOISE_MODE, Math.max(0, Math.min(2, mode))).apply();
+    }
+
+    // --- STATIC SUBSCRIPTION & UNIQUE USERNAME (READY TO SWAP TO BACKEND) ---
+    public String getSubscriptionStateJson() {
+        return prefs.getString(KEY_SUBSCRIPTION_STATE_JSON, "");
+    }
+
+    public void setSubscriptionStateJson(String json) {
+        prefs.edit().putString(KEY_SUBSCRIPTION_STATE_JSON, json != null ? json : "").apply();
+    }
+
+    public void clearSubscriptionState() {
+        prefs.edit().remove(KEY_SUBSCRIPTION_STATE_JSON).apply();
+    }
+
+    public SubscriptionEngine.SubscriptionState getSubscriptionState() {
+        return SubscriptionEngine.SubscriptionState.fromJson(getSubscriptionStateJson());
+    }
+
+    public boolean isPaidUser() {
+        return getSubscriptionState().isActive(System.currentTimeMillis());
     }
 
     // --- BLOCKED METRICS (FOR WEEKLY REPORTS) ---

@@ -23,6 +23,7 @@ import com.example.focus.R;
 import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.PointsEngine;
+import com.example.focus.engine.SubscriptionEngine;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.AchievementBadge;
 import com.example.focus.model.GratitudeWinItem;
@@ -138,7 +139,11 @@ public class AchievementsActivity extends AppCompatActivity {
         int weekPts = prefs.getWeeklyPoints(week);
         PointsEngine.LevelInfo lvl = PointsEngine.getLevelInfo(total);
 
-        tvLevelTitle.setText("LVL " + lvl.level + "  ·  " + lvl.title.toUpperCase());
+        SubscriptionEngine.SubscriptionState sub = prefs.getSubscriptionState();
+        String handleSuffix = sub.isActive(now) && !sub.username.isEmpty()
+                ? "  ·  " + sub.getDisplayHandle()
+                : "";
+        tvLevelTitle.setText("LVL " + lvl.level + "  ·  " + lvl.title.toUpperCase() + handleSuffix);
         tvPointsTotal.setText(total + " pts");
         String graceNote = prefs.isGraceDayUsedThisWeek() ? "grace used this wk" : "1 grace day ready";
         tvPointsBreakdown.setText("Today: " + todayPts + "  ·  Week: " + weekPts

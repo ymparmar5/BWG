@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:overScrollMode="never"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/container_subscription_root"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingBottom="@dimen/space_2xl">
+
+        <!-- Status Summary -->
+        <TextView
+            android:id="@+id/tv_sub_status_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="CURRENT PLAN"
+            android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
+
+        <TextView
+            android:id="@+id/tv_sub_status_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2xs"
+            android:text="Free Plan"
+            android:textAppearance="@style/TextAppearance.Focus.Title" />
+
+        <TextView
+            android:id="@+id/tv_sub_status_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2xs"
+            android:text="Complete payment below to unlock Paid status and get your unique username."
+            android:textAppearance="@style/TextAppearance.Focus.BodySecondary" />
+
+        <!-- Paid View: Generated Username -->
+        <LinearLayout
+            android:id="@+id/section_sub_paid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/divider_thickness"
+                android:background="?attr/focusDividerColor" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
+                android:text="YOUR UNIQUE USERNAME"
+                android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
+
+            <TextView
+                android:id="@+id/tv_sub_username"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:background="@drawable/bg_flat_row_press"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="monospace"
+                android:paddingTop="@dimen/space_sm"
+                android:paddingBottom="@dimen/space_sm"
+                android:text="@focus_user"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="22sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tap username to copy. This static handle is ready to move to the backend later."
+                android:textAppearance="@style/TextAppearance.Focus.BodySecondary" />
+
+            <TextView
+                android:id="@+id/tv_sub_validity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:text="Lifetime access"
+                android:textAppearance="@style/TextAppearance.Focus.Body" />
+
+            <Button
+                android:id="@+id/btn_sub_reset_free"
+                style="@style/Widget.Focus.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                android:text="Reset to Free (Test Mode)" />
+        </LinearLayout>
+
+        <!-- Unpaid View: Plan Selector & Static Payment Button -->
+        <LinearLayout
+            android:id="@+id/section_sub_plans"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:orientation="vertical">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/divider_thickness"
+                android:background="?attr/focusDividerColor" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
+                android:layout_marginBottom="@dimen/space_xs"
+                android:text="CHOOSE A PLAN"
+                android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
+
+            <LinearLayout
+                android:id="@+id/container_sub_plan_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/btn_sub_complete_payment"
+                style="@style/Widget.Focus.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
+                android:text="Complete Payment (Demo)" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                android:gravity="center"
+                android:text="Static test mode — tapping marks payment complete locally and generates your unique username."
+                android:textAppearance="@style/TextAppearance.Focus.BodySecondary" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

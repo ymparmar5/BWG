@@ -311,109 +311,134 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
 
                     <com.example.focus.ui.view.MonochromePieChartView
                         android:id="@+id/pie_chart_usage"
-                        android:layout_width="156dp"
-                        android:layout_height="156dp" />
+                        android:layout_width="148dp"
+                        android:layout_height="148dp"
+                        android:layout_marginBottom="12dp" />
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
 
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
 
-                            <View
-                                android:id="@+id/swatch_productive"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp" />
-
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:text="Productive"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tv_legend_productive"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="18dp"
-                            android:layout_marginBottom="10dp"
-                            android:text="0m (0%)"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11sp" />
+                                <View
+                                    android:id="@+id/swatch_productive"
+                                    android:layout_width="10dp"
+                                    android:layout_height="10dp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:text="Study"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_legend_productive"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:gravity="center"
+                                android:text="0m (0%)"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
 
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
 
-                            <View
-                                android:id="@+id/swatch_other"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp" />
-
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:text="Other Apps"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tv_legend_other"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="18dp"
-                            android:layout_marginBottom="10dp"
-                            android:text="0m (0%)"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11sp" />
+                                <View
+                                    android:id="@+id/swatch_other"
+                                    android:layout_width="10dp"
+                                    android:layout_height="10dp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:text="Other"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_legend_other"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:gravity="center"
+                                android:text="0m (0%)"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
 
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
 
-                            <View
-                                android:id="@+id/swatch_distracting"
-                                android:layout_width="10dp"
-                                android:layout_height="10dp" />
-
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:text="Distracting"
-                                android:textColor="?android:attr/textColorPrimary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tv_legend_distracting"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="18dp"
-                            android:text="0m (0%)"
-                            android:textColor="?android:attr/textColorSecondary"
-                            android:textSize="11sp" />
+                                <View
+                                    android:id="@+id/swatch_distracting"
+                                    android:layout_width="10dp"
+                                    android:layout_height="10dp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:text="Distract"
+                                    android:textColor="?android:attr/textColorPrimary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_legend_distracting"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:gravity="center"
+                                android:text="0m (0%)"
+                                android:textColor="?android:attr/textColorSecondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 

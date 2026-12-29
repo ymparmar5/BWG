@@ -172,6 +172,12 @@
             android:label="7-Day Experiments"
             android:theme="@style/Theme.FocusLauncher" />
 
+        <activity
+            android:name=".ui.SubscriptionActivity"
+            android:exported="false"
+            android:label="Subscription"
+            android:theme="@style/Theme.FocusLauncher" />
+
         <service
             android:name=".service.FocusAccessibilityService"
             android:exported="true"

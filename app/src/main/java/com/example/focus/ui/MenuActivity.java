@@ -29,6 +29,7 @@ import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.DailyReflectionEngine;
 import com.example.focus.engine.FocusPresetEngine;
 import com.example.focus.engine.PointsEngine;
+import com.example.focus.engine.SubscriptionEngine;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.service.FocusAccessibilityService;
@@ -271,6 +272,15 @@ public class MenuActivity extends AppCompatActivity {
                     () -> startActivity(new Intent(this, SelfExperimentActivity.class)), false);
 
         } else {
+            addSectionLabel("ACCOUNT");
+            SubscriptionEngine.SubscriptionState sub = prefs.getSubscriptionState();
+            String subValue = sub.isActive(System.currentTimeMillis())
+                    ? "Paid · " + sub.getDisplayHandle()
+                    : "Free · Upgrade";
+            addRow(R.drawable.ic_bw_trophy, "Subscription & Username",
+                    subValue,
+                    () -> startActivity(new Intent(this, SubscriptionActivity.class)), false);
+
             addSectionLabel("SETUP & APPEARANCE");
             int req = countRequiredPermissions();
             int all = countReadyPermissions();

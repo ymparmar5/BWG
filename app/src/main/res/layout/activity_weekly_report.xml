@@ -346,10 +346,11 @@
                     <View
                         android:id="@+id/bar_view_mon"
                         android:layout_width="14dp"
-                        android:layout_height="60dp"
+                        android:layout_height="8dp"
                         android:background="#2E3830" />
 
                     <TextView
+                        android:id="@+id/label_bar_mon"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -373,10 +374,11 @@
                     <View
                         android:id="@+id/bar_view_tue"
                         android:layout_width="14dp"
-                        android:layout_height="80dp"
+                        android:layout_height="8dp"
                         android:background="#2E3830" />
 
                     <TextView
+                        android:id="@+id/label_bar_tue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -400,10 +402,11 @@
                     <View
                         android:id="@+id/bar_view_wed"
                         android:layout_width="14dp"
-                        android:layout_height="95dp"
+                        android:layout_height="8dp"
                         android:background="#2E3830" />
 
                     <TextView
+                        android:id="@+id/label_bar_wed"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -427,10 +430,11 @@
                     <View
                         android:id="@+id/bar_view_thu"
                         android:layout_width="14dp"
-                        android:layout_height="70dp"
+                        android:layout_height="8dp"
                         android:background="#2E3830" />
 
                     <TextView
+                        android:id="@+id/label_bar_thu"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -454,10 +458,11 @@
                     <View
                         android:id="@+id/bar_view_fri"
                         android:layout_width="14dp"
-                        android:layout_height="110dp"
+                        android:layout_height="8dp"
                         android:background="#2E3830" />
 
                     <TextView
+                        android:id="@+id/label_bar_fri"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -481,10 +486,11 @@
                     <View
                         android:id="@+id/bar_view_sat"
                         android:layout_width="14dp"
-                        android:layout_height="50dp"
+                        android:layout_height="8dp"
                         android:background="#2E3830" />
 
                     <TextView
+                        android:id="@+id/label_bar_sat"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -508,10 +514,11 @@
                     <View
                         android:id="@+id/bar_view_sun"
                         android:layout_width="14dp"
-                        android:layout_height="65dp"
+                        android:layout_height="8dp"
                         android:background="#A4E0B1" />
 
                     <TextView
+                        android:id="@+id/label_bar_sun"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"

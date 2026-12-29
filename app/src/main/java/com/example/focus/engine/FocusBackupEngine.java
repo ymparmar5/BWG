@@ -39,6 +39,7 @@ public class FocusBackupEngine {
         public final List<String> hiddenApps = new ArrayList<>();
         public final List<String> favorites = new ArrayList<>();
         public String activeExperimentJson = "";
+        public String subscriptionStateJson = "";
         public JSONObject homeSettings = new JSONObject();
     }
 
@@ -101,6 +102,7 @@ public class FocusBackupEngine {
         root.put("hiddenApps", new JSONArray(prefs.getHiddenApps()));
         root.put("favorites", new JSONArray(prefs.getFavorites()));
         root.put("activeExperimentJson", prefs.getActiveExperimentJson());
+        root.put("subscriptionStateJson", prefs.getSubscriptionStateJson());
 
         JSONObject home = new JSONObject();
         home.put("darkMode", prefs.isDarkMode());
@@ -197,6 +199,7 @@ public class FocusBackupEngine {
         readStringList(root.optJSONArray("hiddenApps"), data.hiddenApps);
         readStringList(root.optJSONArray("favorites"), data.favorites);
         data.activeExperimentJson = root.optString("activeExperimentJson", "");
+        data.subscriptionStateJson = root.optString("subscriptionStateJson", "");
 
         JSONObject home = root.optJSONObject("homeSettings");
         if (home != null) {
@@ -312,6 +315,9 @@ public class FocusBackupEngine {
             }
             if (!data.activeExperimentJson.isEmpty() || replaceExisting) {
                 prefs.setActiveExperimentJson(data.activeExperimentJson);
+            }
+            if (!data.subscriptionStateJson.isEmpty() || replaceExisting) {
+                prefs.setSubscriptionStateJson(data.subscriptionStateJson);
             }
 
             // Guarantee always-on 18+ protection stays enforced

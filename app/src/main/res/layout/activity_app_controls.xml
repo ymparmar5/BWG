@@ -15,53 +15,76 @@
         android:hint="Search apps"
         android:singleLine="true" />
 
-    <LinearLayout
-        style="@style/Widget.Focus.Segment"
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_sm"
-        android:layout_marginBottom="@dimen/space_xs">
+        android:layout_marginBottom="@dimen/space_xs"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
 
-        <TextView
-            android:id="@+id/filter_apps_all"
-            style="@style/Widget.Focus.SegmentItem"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="All" />
+        <LinearLayout
+            style="@style/Widget.Focus.Segment"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
 
-        <TextView
-            android:id="@+id/filter_apps_blocked"
-            style="@style/Widget.Focus.SegmentItem"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Blocked" />
+            <TextView
+                android:id="@+id/filter_apps_all"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingEnd="@dimen/space_sm"
+                android:text="All" />
 
-        <TextView
-            android:id="@+id/filter_apps_paused"
-            style="@style/Widget.Focus.SegmentItem"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Paused" />
+            <TextView
+                android:id="@+id/filter_apps_blocked"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingEnd="@dimen/space_sm"
+                android:text="Blocked" />
 
-        <TextView
-            android:id="@+id/filter_apps_study"
-            style="@style/Widget.Focus.SegmentItem"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Study" />
+            <TextView
+                android:id="@+id/filter_apps_paused"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingEnd="@dimen/space_sm"
+                android:text="Paused" />
 
-        <TextView
-            android:id="@+id/filter_apps_hidden"
-            style="@style/Widget.Focus.SegmentItem"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Hidden" />
-    </LinearLayout>
+            <TextView
+                android:id="@+id/filter_apps_study"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingEnd="@dimen/space_sm"
+                android:text="Study" />
+
+            <TextView
+                android:id="@+id/filter_apps_hidden"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingStart="@dimen/space_sm"
+                android:paddingEnd="@dimen/space_sm"
+                android:text="Hidden" />
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <ScrollView
         android:layout_width="match_parent"

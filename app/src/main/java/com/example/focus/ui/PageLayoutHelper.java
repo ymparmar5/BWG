@@ -64,6 +64,20 @@ public final class PageLayoutHelper {
             LayoutInflater.from(activity).inflate(bodyLayoutRes, container, true);
         }
 
+        // Keep content comfortably centered on tablets / wide landscape screens (>640dp).
+        int screenWidthDp = activity.getResources().getConfiguration().screenWidthDp;
+        if (screenWidthDp >= 640) {
+            float density = activity.getResources().getDisplayMetrics().density;
+            int maxWidthPx = Math.round(600f * density);
+            int padH = Math.max(0, (Math.round(screenWidthDp * density) - maxWidthPx) / 2);
+            View header = activity.findViewById(R.id.page_header);
+            if (header != null) {
+                header.setPadding(padH + header.getPaddingStart(), header.getPaddingTop(),
+                        padH + header.getPaddingEnd(), header.getPaddingBottom());
+            }
+            container.setPadding(padH, container.getPaddingTop(), padH, container.getPaddingBottom());
+        }
+
         return new PageLayoutHelper(back, titleTv, actionTv, container);
     }
 

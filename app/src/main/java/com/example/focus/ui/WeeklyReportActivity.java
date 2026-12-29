@@ -86,12 +86,14 @@ public class WeeklyReportActivity extends AppCompatActivity {
         Executors.newSingleThreadExecutor().execute(() -> {
             DashboardData weekData = DashboardDataProvider.loadDashboardDataForRange(WeeklyReportActivity.this, 7);
             long weekTotalSec = weekData.getTotalMobileMs() / 1000L;
-            int dayCount = Math.max(1, weekData.getPeriodDays().size());
+            List<DashboardData.DailyUsage> days = weekData.getPeriodDays();
+            int dayCount = Math.max(1, days.size());
             long dailyAvgSec = weekTotalSec / dayCount;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 tvTotalUsage.setText(UsageTrackerEngine.formatDuration(weekTotalSec));
                 tvDailyAverage.setText(UsageTrackerEngine.formatDuration(dailyAvgSec));
+                renderRealWeeklyBars(days);
             });
         });
 
@@ -197,14 +199,70 @@ public class WeeklyReportActivity extends AppCompatActivity {
         rightCol.addView(tvUsage);
 
         TextView tvTrend = new TextView(this);
-        tvTrend.setText(index % 2 == 0 ? "▼ 14m" : "▲ 28m");
-        tvTrend.setTextColor(index % 2 == 0 ? Color.parseColor("#A4E0B1") : Color.parseColor("#FF8A80"));
+        tvTrend.setText(stat.getPercentage() + "%");
+        tvTrend.setTextColor(Color.parseColor("#A4E0B1"));
         tvTrend.setTextSize(11);
         rightCol.addView(tvTrend);
 
         row.addView(rightCol);
 
         return row;
+    }
+
+    private void renderRealWeeklyBars(List<DashboardData.DailyUsage> days) {
+        if (days == null || days.isEmpty()) return;
+        int[] colIds = {
+                R.id.col_bar_mon, R.id.col_bar_tue, R.id.col_bar_wed,
+                R.id.col_bar_thu, R.id.col_bar_fri, R.id.col_bar_sat, R.id.col_bar_sun
+        };
+        int[] barIds = {
+                R.id.bar_view_mon, R.id.bar_view_tue, R.id.bar_view_wed,
+                R.id.bar_view_thu, R.id.bar_view_fri, R.id.bar_view_sat, R.id.bar_view_sun
+        };
+        int[] labelIds = {
+                R.id.label_bar_mon, R.id.label_bar_tue, R.id.label_bar_wed,
+                R.id.label_bar_thu, R.id.label_bar_fri, R.id.label_bar_sat, R.id.label_bar_sun
+        };
+        long maxMs = 1L;
+        for (DashboardData.DailyUsage d : days) {
+            if (d.getTotalUsageMs() > maxMs) maxMs = d.getTotalUsageMs();
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int maxHeightPx = Math.round(115f * density);
+        int minHeightPx = Math.round(6f * density);
+        SimpleDateFormat shortDay = new SimpleDateFormat("EEEEE", Locale.US);
+        SimpleDateFormat fullDay = new SimpleDateFormat("EEE, dd MMM", Locale.US);
+
+        int count = Math.min(7, days.size());
+        for (int i = 0; i < count; i++) {
+            final DashboardData.DailyUsage d = days.get(i);
+            final boolean isToday = (i == count - 1);
+            View bar = findViewById(barIds[i]);
+            TextView lbl = findViewById(labelIds[i]);
+            View col = findViewById(colIds[i]);
+
+            if (bar != null) {
+                int h = d.getTotalUsageMs() > 0L
+                        ? Math.max(minHeightPx, Math.round((d.getTotalUsageMs() / (float) maxMs) * maxHeightPx))
+                        : minHeightPx;
+                bar.getLayoutParams().height = h;
+                bar.requestLayout();
+                bar.setBackgroundColor(Color.parseColor(isToday ? "#A4E0B1" : "#2E3830"));
+            }
+            if (lbl != null) {
+                lbl.setText(isToday ? "T" : shortDay.format(new java.util.Date(d.getDayStartMs())).toUpperCase(Locale.US));
+                lbl.setTextColor(Color.parseColor(isToday ? "#A4E0B1" : "#CAD5CD"));
+            }
+            if (col != null) {
+                final String detail = fullDay.format(new java.util.Date(d.getDayStartMs()))
+                        + " · Total " + UsageTrackerEngine.formatDuration(d.getTotalUsageMs() / 1000L)
+                        + " · Study " + UsageTrackerEngine.formatDuration(d.getProductiveUsageMs() / 1000L);
+                col.setOnClickListener(v -> tvBarDetail.setText(detail));
+                if (isToday) {
+                    tvBarDetail.setText(detail);
+                }
+            }
+        }
     }
 
     private void setupBarChartListeners() {
