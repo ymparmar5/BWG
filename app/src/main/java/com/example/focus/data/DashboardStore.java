@@ -298,4 +298,25 @@ public class DashboardStore extends SQLiteOpenHelper {
         }
         return map;
     }
+
+    public long getTotalTaskDurationToday() {
+        String today = formatDayKey(System.currentTimeMillis());
+        Map<String, Long> map = getTaskDailyTotalsMap(today, today);
+        Long val = map.get(today);
+        return val != null ? val : 0L;
+    }
+
+    public int getWatchedCountRange(String startDayKey, String endDayKey) {
+        if (startDayKey == null || endDayKey == null) return 0;
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT COALESCE(SUM(" + COL_COUNT + "), 0) FROM " + TABLE_WATCHED
+                        + " WHERE " + COL_DAY_KEY + " >= ? AND " + COL_DAY_KEY + " <= ?",
+                new String[]{startDayKey, endDayKey});
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        } finally {
+            cursor.close();
+        }
+    }
 }

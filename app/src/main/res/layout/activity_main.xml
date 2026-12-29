@@ -117,6 +117,20 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/text_daily_rhythm_home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text=""
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-medium"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- Compact 3D Brain Shorts/Reels Counter (shown when Shorts or Reels are unblocked) -->

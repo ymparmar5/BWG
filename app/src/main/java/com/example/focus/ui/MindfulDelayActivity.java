@@ -22,6 +22,7 @@ import com.example.focus.MainActivity;
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.engine.BehaviorInsightsEngine;
 import com.example.focus.engine.PointsEngine;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.view.CircularCountdownView;
@@ -53,6 +54,8 @@ public class MindfulDelayActivity extends AppCompatActivity {
     private TextView promptSubtitle;
     private Button btnProceed;
     private TextView chip2m, chip5m, chip10m, chip15m, chip30m, chip60m, chipCustom;
+    private TextView chipTrigBored, chipTrigStressed, chipTrigAvoiding, chipTrigHabit, chipTrigNeed;
+    private boolean triggerLogged = false;
     private int lastBreathStage = -1;
 
     @Override
@@ -84,6 +87,20 @@ public class MindfulDelayActivity extends AppCompatActivity {
         progressRing.setDarkMode(isDarkMode);
 
         btnCancel.setOnClickListener(v -> cancelAndExit());
+
+        // Optional 1-tap Trigger Check-In
+        chipTrigBored = findViewById(R.id.chip_trig_bored);
+        chipTrigStressed = findViewById(R.id.chip_trig_stressed);
+        chipTrigAvoiding = findViewById(R.id.chip_trig_avoiding);
+        chipTrigHabit = findViewById(R.id.chip_trig_habit);
+        chipTrigNeed = findViewById(R.id.chip_trig_need);
+        if (chipTrigBored != null) {
+            chipTrigBored.setOnClickListener(v -> onTriggerPicked(chipTrigBored, BehaviorInsightsEngine.TRIGGER_BORED));
+            chipTrigStressed.setOnClickListener(v -> onTriggerPicked(chipTrigStressed, BehaviorInsightsEngine.TRIGGER_STRESSED));
+            chipTrigAvoiding.setOnClickListener(v -> onTriggerPicked(chipTrigAvoiding, BehaviorInsightsEngine.TRIGGER_AVOIDING));
+            chipTrigHabit.setOnClickListener(v -> onTriggerPicked(chipTrigHabit, BehaviorInsightsEngine.TRIGGER_HABIT));
+            chipTrigNeed.setOnClickListener(v -> onTriggerPicked(chipTrigNeed, BehaviorInsightsEngine.TRIGGER_NEED_IT));
+        }
 
         // Time Selection Chips
         if (askTime) {
@@ -203,6 +220,18 @@ public class MindfulDelayActivity extends AppCompatActivity {
             shimmerCard.stopShimmer();
         }
         super.onPause();
+    }
+
+    private void onTriggerPicked(TextView selectedView, String trigger) {
+        if (chipTrigBored != null) chipTrigBored.setSelected(selectedView == chipTrigBored);
+        if (chipTrigStressed != null) chipTrigStressed.setSelected(selectedView == chipTrigStressed);
+        if (chipTrigAvoiding != null) chipTrigAvoiding.setSelected(selectedView == chipTrigAvoiding);
+        if (chipTrigHabit != null) chipTrigHabit.setSelected(selectedView == chipTrigHabit);
+        if (chipTrigNeed != null) chipTrigNeed.setSelected(selectedView == chipTrigNeed);
+        if (!triggerLogged) {
+            triggerLogged = true;
+            prefs.recordUrgeTrigger(targetPackage, trigger, System.currentTimeMillis());
+        }
     }
 
     private void selectMinutes(int minutes) {

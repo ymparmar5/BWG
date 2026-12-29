@@ -1151,6 +1151,42 @@
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Bedtime End" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
                     <TextView android:id="@+id/text_bedtime_end" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="07:00" android:textSize="13sp" />
                 </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_bedtime_wind_down"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Wind-Down Cue (45 min before Bedtime)"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_morning_anchor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="Morning Calm (First 30 min anchor)"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+
+                <LinearLayout
+                    android:id="@+id/btn_morning_anchor_start"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Morning Calm Start" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+                    <TextView android:id="@+id/text_morning_anchor_start" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="10dp" android:paddingTop="4dp" android:paddingEnd="10dp" android:paddingBottom="4dp" android:tag="settings_value_pill" android:text="06:30" android:textSize="13sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 5. MINDFULNESS CONTINUOUS SCREEN TIMER -->

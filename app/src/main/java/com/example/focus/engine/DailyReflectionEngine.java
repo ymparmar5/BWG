@@ -31,6 +31,8 @@ public class DailyReflectionEngine {
         public final int pomodoroCycles;
         public final BrainRotModel.BrainRotState brainState;
         public final boolean alreadyJournaledToday;
+        public final int recoveryMinutes;
+        public final String exitSummary;
 
         public ReflectionSummary(String dateKey,
                                  long screenTimeSeconds,
@@ -42,6 +44,23 @@ public class DailyReflectionEngine {
                                  int tasksTotal,
                                  int pomodoroCycles,
                                  boolean alreadyJournaledToday) {
+            this(dateKey, screenTimeSeconds, unlocks, ytShortsWatched, igReelsWatched,
+                    totalBlockedToday, tasksCompleted, tasksTotal, pomodoroCycles,
+                    alreadyJournaledToday, 0, "");
+        }
+
+        public ReflectionSummary(String dateKey,
+                                 long screenTimeSeconds,
+                                 int unlocks,
+                                 int ytShortsWatched,
+                                 int igReelsWatched,
+                                 int totalBlockedToday,
+                                 int tasksCompleted,
+                                 int tasksTotal,
+                                 int pomodoroCycles,
+                                 boolean alreadyJournaledToday,
+                                 int recoveryMinutes,
+                                 String exitSummary) {
             this.dateKey = dateKey;
             this.screenTimeSeconds = Math.max(0L, screenTimeSeconds);
             this.unlocks = Math.max(0, unlocks);
@@ -54,6 +73,8 @@ public class DailyReflectionEngine {
             this.pomodoroCycles = Math.max(0, pomodoroCycles);
             this.brainState = BrainRotModel.evaluate(this.totalClipsWatched);
             this.alreadyJournaledToday = alreadyJournaledToday;
+            this.recoveryMinutes = Math.max(0, recoveryMinutes);
+            this.exitSummary = exitSummary != null ? exitSummary : "";
         }
 
         public String getHeadlineStats() {
@@ -63,18 +84,26 @@ public class DailyReflectionEngine {
         }
 
         public String buildJournalDraftBody() {
-            return "Today's Snapshot (" + dateKey + ")\n"
-                    + "• Screen time: " + UsageTrackerEngine.formatDuration(screenTimeSeconds)
-                    + " (" + unlocks + " unlocks)\n"
-                    + "• Shorts / Reels watched: " + totalClipsWatched
-                    + " (YT " + ytShortsWatched + ", IG " + igReelsWatched
-                    + " — " + brainState.stageName + ")\n"
-                    + "• Distractions blocked: " + totalBlockedToday + "\n"
-                    + "• Tasks completed: " + tasksCompleted + "/" + tasksTotal
-                    + "  ·  Pomodoros: " + pomodoroCycles + "\n\n"
-                    + "1. One win from today:\n"
-                    + "\n2. What stole my focus:\n"
-                    + "\n3. Tomorrow's #1 priority:\n";
+            StringBuilder sb = new StringBuilder();
+            sb.append("Today's Snapshot (").append(dateKey).append(")\n")
+                    .append("• Screen time: ").append(UsageTrackerEngine.formatDuration(screenTimeSeconds))
+                    .append(" (").append(unlocks).append(" unlocks)\n")
+                    .append("• Shorts / Reels watched: ").append(totalClipsWatched)
+                    .append(" (YT ").append(ytShortsWatched).append(", IG ").append(igReelsWatched)
+                    .append(" — ").append(brainState.stageName).append(")\n")
+                    .append("• Distractions blocked: ").append(totalBlockedToday).append("\n")
+                    .append("• Tasks completed: ").append(tasksCompleted).append("/").append(tasksTotal)
+                    .append("  ·  Pomodoros: ").append(pomodoroCycles).append("\n");
+            if (recoveryMinutes > 0) {
+                sb.append("• Brain recovery focus: ").append(recoveryMinutes).append(" min phone-free\n");
+            }
+            if (!exitSummary.isEmpty()) {
+                sb.append("• Focus pauses: ").append(exitSummary).append("\n");
+            }
+            sb.append("\n1. One win from today:\n")
+                    .append("\n2. What stole my focus:\n")
+                    .append("\n3. Tomorrow's #1 priority:\n");
+            return sb.toString();
         }
     }
 
@@ -106,6 +135,12 @@ public class DailyReflectionEngine {
             }
         }
 
+        long focusMsToday = store.getTotalTaskDurationToday();
+        int recoveryMin = (int) (focusMsToday / 60_000L);
+        String exitSummary = BehaviorInsightsEngine
+                .summarizeExitsForDay(prefs.getEmergencyExitLogsJson(), todayKey)
+                .formatCompact();
+
         return new ReflectionSummary(
                 todayKey,
                 screenSec,
@@ -116,7 +151,9 @@ public class DailyReflectionEngine {
                 done,
                 todos.size(),
                 prefs.getPomodoroCycles(),
-                journaledToday
+                journaledToday,
+                recoveryMin,
+                exitSummary
         );
     }
 }

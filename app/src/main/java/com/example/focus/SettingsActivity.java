@@ -140,10 +140,13 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView statusPrivateDns;
     private TextView statusBlocklistPack;
 
-    // Bedtime
+    // Bedtime & Daily Rhythm
     private SwitchCompat switchBedtime;
     private TextView textBedtimeStart;
     private TextView textBedtimeEnd;
+    private SwitchCompat switchBedtimeWindDown;
+    private SwitchCompat switchMorningAnchor;
+    private TextView textMorningAnchorStart;
 
     // Mindfulness Continuous Timer
     private SwitchCompat switchMindfulness;
@@ -367,6 +370,23 @@ public class SettingsActivity extends AppCompatActivity {
                 updateBedtimeLabels();
             }, prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute(), true).show();
         });
+
+        switchBedtimeWindDown = findViewById(R.id.switch_bedtime_wind_down);
+        switchBedtimeWindDown.setChecked(prefs.isBedtimeWindDownEnabled());
+        switchBedtimeWindDown.setOnCheckedChangeListener((btn, isChecked) -> prefs.setBedtimeWindDownEnabled(isChecked));
+
+        switchMorningAnchor = findViewById(R.id.switch_morning_anchor);
+        switchMorningAnchor.setChecked(prefs.isMorningAnchorEnabled());
+        switchMorningAnchor.setOnCheckedChangeListener((btn, isChecked) -> prefs.setMorningAnchorEnabled(isChecked));
+
+        textMorningAnchorStart = findViewById(R.id.text_morning_anchor_start);
+        findViewById(R.id.btn_morning_anchor_start).setOnClickListener(v -> {
+            new TimePickerDialog(this, getDialogTheme(), (tp, h, m) -> {
+                prefs.setMorningAnchorStartTime(h, m);
+                updateBedtimeLabels();
+            }, prefs.getMorningAnchorStartHour(), prefs.getMorningAnchorStartMinute(), true).show();
+        });
+        updateBedtimeLabels();
 
         // 5. Mindfulness Continuous Screen Timer
         switchMindfulness = findViewById(R.id.switch_mindfulness_reminder);
@@ -665,6 +685,9 @@ public class SettingsActivity extends AppCompatActivity {
         }
         if (textBedtimeEnd != null) {
             textBedtimeEnd.setText(String.format(Locale.US, "%02d:%02d", prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute()));
+        }
+        if (textMorningAnchorStart != null) {
+            textMorningAnchorStart.setText(String.format(Locale.US, "%02d:%02d", prefs.getMorningAnchorStartHour(), prefs.getMorningAnchorStartMinute()));
         }
     }
 

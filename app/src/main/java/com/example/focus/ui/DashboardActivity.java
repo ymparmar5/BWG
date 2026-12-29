@@ -17,7 +17,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.focus.R;
+import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.BehaviorInsightsEngine;
+import com.example.focus.engine.BrainRotModel;
 import com.example.focus.engine.DashboardDataProvider;
 import com.example.focus.model.AppItem;
 import com.example.focus.model.DashboardData;
@@ -80,6 +83,9 @@ public class DashboardActivity extends AppCompatActivity {
     private TextView tvYoutubeSummary;
     private TextView tvInstagramSummary;
     private TextView tvWhatsappStatusBlocked;
+    private TextView tvRecoverySummary;
+    private TextView tvTriggerPeakSummary;
+    private TextView tvTriggerBreakdown;
 
     private TextView tvTaskHistoryHeader;
     private LinearLayout containerTaskHistory;
@@ -175,6 +181,15 @@ public class DashboardActivity extends AppCompatActivity {
         findViewById(R.id.card_trend_chart).setBackground(makeBorderedBox());
         findViewById(R.id.card_unlocks).setBackground(makeBorderedBox());
         findViewById(R.id.card_social).setBackground(makeBorderedBox());
+        findViewById(R.id.card_triggers_recovery).setBackground(makeBorderedBox());
+        tvRecoverySummary = findViewById(R.id.tv_recovery_summary);
+        tvTriggerPeakSummary = findViewById(R.id.tv_trigger_peak_summary);
+        tvTriggerBreakdown = findViewById(R.id.tv_trigger_breakdown);
+        findViewById(R.id.btn_clear_triggers).setOnClickListener(v -> {
+            prefs.clearUrgeTriggerLogs();
+            renderTriggersAndRecovery();
+            Toast.makeText(this, "Trigger log cleared", Toast.LENGTH_SHORT).show();
+        });
 
         View btnEditProductive = findViewById(R.id.btn_edit_productive_apps);
         btnEditProductive.setBackground(makeBorderedBox());
@@ -328,6 +343,8 @@ public class DashboardActivity extends AppCompatActivity {
                 data.getWhatsappStatusBlockedToday(),
                 data.getWhatsappStatusBlockedTotal()));
 
+        renderTriggersAndRecovery();
+
         // Task History
         tvTaskHistoryHeader.setText("TASK HISTORY (" + label + ")");
         renderTaskHistory(data.getTodayTaskHistory());
@@ -335,6 +352,38 @@ public class DashboardActivity extends AppCompatActivity {
         // App list
         tvAppsHeader.setText("APPS (" + label + " · TAP FOR DETAILS)");
         renderAppsList(data.getAppDetails());
+    }
+
+    private void renderTriggersAndRecovery() {
+        DashboardStore store = DashboardStore.getInstance(this);
+        int clipsToday = store.getTotalShortsAndReelsWatchedToday();
+        int recoveryMin = (int) (store.getTotalTaskDurationToday() / 60_000L);
+        BrainRotModel.RecoveryState rec = BrainRotModel.evaluateWithRecovery(clipsToday, recoveryMin);
+        if (tvRecoverySummary != null) {
+            tvRecoverySummary.setText("Recovery focus today: " + recoveryMin + "m"
+                    + "  ·  " + rec.recoveryCredits + " credit" + (rec.recoveryCredits == 1 ? "" : "s")
+                    + "  ·  Clips: " + clipsToday + " (" + rec.base.stageName + ")");
+        }
+
+        BehaviorInsightsEngine.TriggerSummary ts = BehaviorInsightsEngine.summarizeTriggers(
+                prefs.getUrgeTriggerLogsJson(), activeRangeDays, System.currentTimeMillis());
+        if (tvTriggerPeakSummary != null && tvTriggerBreakdown != null) {
+            if (ts.totalCount == 0) {
+                tvTriggerPeakSummary.setText("No urge check-ins logged yet (tap a reason on Mindful Pause).");
+                tvTriggerBreakdown.setText("");
+            } else {
+                tvTriggerPeakSummary.setText("Top trigger: " + ts.topTrigger + " (" + ts.topTriggerCount + "x)"
+                        + "  ·  Peak hour: " + ts.getPeakHourLabel());
+                StringBuilder sb = new StringBuilder();
+                for (java.util.Map.Entry<String, Integer> e : ts.countsByTrigger.entrySet()) {
+                    if (e.getValue() > 0) {
+                        if (sb.length() > 0) sb.append(" · ");
+                        sb.append(e.getKey()).append(": ").append(e.getValue());
+                    }
+                }
+                tvTriggerBreakdown.setText(sb.toString());
+            }
+        }
     }
 
     private void renderTrendChart(final DashboardData data, String rangeLabel) {

@@ -5,6 +5,9 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 
 import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.engine.BehaviorInsightsEngine;
+import com.example.focus.engine.DailyRhythmEngine;
+import com.example.focus.engine.NotificationBatchEngine;
 import com.example.focus.engine.PointsEngine;
 import com.example.focus.engine.RuleModel;
 import com.example.focus.engine.ScheduleBlock;
@@ -102,6 +105,24 @@ public class FocusPreferences {
     private static final String KEY_BLOCK_PROFILES = "block_profiles_json_array";
     private static final String KEY_KAIZEN_STREAK = "kaizen_streak_days";
     private static final String KEY_KAIZEN_LAST_DATE = "kaizen_last_date";
+    private static final String KEY_KAIZEN_GRACE_WEEK = "kaizen_grace_used_week";
+
+    // Science-backed modifications & daily rhythm keys (all opt-in / local)
+    private static final String KEY_GLOBAL_IF_THEN_PLAN = "global_if_then_plan";
+    private static final String KEY_PER_APP_IF_THEN_JSON = "per_app_if_then_json";
+    private static final String KEY_URGE_TRIGGER_LOGS_JSON = "urge_trigger_logs_json";
+    private static final String KEY_EMERGENCY_EXIT_LOGS_JSON = "emergency_exit_logs_json";
+    private static final String KEY_NOTIF_BATCH_ENABLED = "notif_batch_enabled";
+    private static final String KEY_NOTIF_BATCH_TIMES = "notif_batch_times";
+    private static final String KEY_NOTIF_BATCH_QUEUE_JSON = "notif_batch_queue_json";
+    private static final String KEY_MORNING_ANCHOR_ENABLED = "morning_anchor_enabled";
+    private static final String KEY_MORNING_ANCHOR_START_H = "morning_anchor_start_h";
+    private static final String KEY_MORNING_ANCHOR_START_M = "morning_anchor_start_m";
+    private static final String KEY_MORNING_ANCHOR_DURATION = "morning_anchor_duration_min";
+    private static final String KEY_BEDTIME_WIND_DOWN_ENABLED = "bedtime_wind_down_enabled";
+    private static final String KEY_BEDTIME_WIND_DOWN_MIN = "bedtime_wind_down_min";
+    private static final String KEY_ACTIVE_EXPERIMENT_JSON = "active_experiment_json";
+    private static final String KEY_AMBIENT_NOISE_MODE = "ambient_noise_mode";
     private static final String KEY_BLOCKED_APP_LAUNCHES = "blocked_app_launches_count";
     private static final String KEY_BLOCKED_NOTIFS = "blocked_notifs_count";
     private static final String KEY_ADULT_BLOCKER_ENABLED = "adult_site_blocker_enabled";
@@ -1410,23 +1431,219 @@ public class FocusPreferences {
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(now);
         String todayKey = cal.get(Calendar.YEAR) + "-" + cal.get(Calendar.DAY_OF_YEAR);
+        String weekKey = PointsEngine.getWeekKey(now);
 
         cal.add(Calendar.DAY_OF_YEAR, -1);
         String yesterdayKey = cal.get(Calendar.YEAR) + "-" + cal.get(Calendar.DAY_OF_YEAR);
 
-        String lastDate = prefs.getString(KEY_KAIZEN_LAST_DATE, "");
-        int streak = getKaizenStreak();
+        cal.add(Calendar.DAY_OF_YEAR, -1);
+        String twoDaysAgoKey = cal.get(Calendar.YEAR) + "-" + cal.get(Calendar.DAY_OF_YEAR);
 
-        if (yesterdayKey.equals(lastDate)) {
-            streak++;
-        } else {
-            streak = 1;
-        }
+        String lastDate = prefs.getString(KEY_KAIZEN_LAST_DATE, "");
+        String graceWeek = prefs.getString(KEY_KAIZEN_GRACE_WEEK, "");
+        PointsEngine.StreakResult res = PointsEngine.evaluateStreakWithGrace(
+                lastDate, getKaizenStreak(), graceWeek,
+                todayKey, yesterdayKey, twoDaysAgoKey, weekKey
+        );
 
         prefs.edit()
                 .putString(KEY_KAIZEN_LAST_DATE, todayKey)
-                .putInt(KEY_KAIZEN_STREAK, streak)
+                .putInt(KEY_KAIZEN_STREAK, res.newStreak)
+                .putString(KEY_KAIZEN_GRACE_WEEK, res.graceUsedWeekKey)
                 .apply();
+    }
+
+    public boolean isGraceDayUsedThisWeek() {
+        String currentWeek = PointsEngine.getWeekKey(System.currentTimeMillis());
+        return currentWeek.equals(prefs.getString(KEY_KAIZEN_GRACE_WEEK, ""));
+    }
+
+    // --- IF-THEN REPLACEMENT PLANS ---
+    public String getGlobalIfThenPlan() {
+        return prefs.getString(KEY_GLOBAL_IF_THEN_PLAN, "");
+    }
+
+    public void setGlobalIfThenPlan(String plan) {
+        prefs.edit().putString(KEY_GLOBAL_IF_THEN_PLAN, plan != null ? plan.trim() : "").apply();
+    }
+
+    public String getIfThenPlanForPackage(String packageName) {
+        if (TextUtils.isEmpty(packageName)) return "";
+        try {
+            JSONObject obj = new JSONObject(prefs.getString(KEY_PER_APP_IF_THEN_JSON, "{}"));
+            return obj.optString(packageName, "");
+        } catch (JSONException e) {
+            return "";
+        }
+    }
+
+    public void setIfThenPlanForPackage(String packageName, String plan) {
+        if (TextUtils.isEmpty(packageName)) return;
+        try {
+            JSONObject obj = new JSONObject(prefs.getString(KEY_PER_APP_IF_THEN_JSON, "{}"));
+            if (plan == null || plan.trim().isEmpty()) {
+                obj.remove(packageName);
+            } else {
+                obj.put(packageName, plan.trim());
+            }
+            prefs.edit().putString(KEY_PER_APP_IF_THEN_JSON, obj.toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
+    public String resolveIfThenPlan(String packageName) {
+        String appSpecific = getIfThenPlanForPackage(packageName);
+        if (!appSpecific.isEmpty()) return appSpecific;
+        return getGlobalIfThenPlan();
+    }
+
+    // --- URGE TRIGGER CHECK-IN LOGS (LOCAL RING BUFFER) ---
+    public synchronized void recordUrgeTrigger(String packageName, String trigger, long nowMs) {
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_URGE_TRIGGER_LOGS_JSON, "[]"));
+            JSONArray next = new JSONArray();
+            next.put(BehaviorInsightsEngine.buildTriggerEntry(packageName, trigger, nowMs));
+            int limit = Math.min(arr.length(), 199);
+            for (int i = 0; i < limit; i++) {
+                next.put(arr.get(i));
+            }
+            prefs.edit().putString(KEY_URGE_TRIGGER_LOGS_JSON, next.toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
+    public String getUrgeTriggerLogsJson() {
+        return prefs.getString(KEY_URGE_TRIGGER_LOGS_JSON, "[]");
+    }
+
+    public void clearUrgeTriggerLogs() {
+        prefs.edit().putString(KEY_URGE_TRIGGER_LOGS_JSON, "[]").apply();
+    }
+
+    // --- EMERGENCY EXIT REASON LOGS (LOCAL RING BUFFER) ---
+    public synchronized void recordEmergencyExitReason(int minutes, String reason, long nowMs) {
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_EMERGENCY_EXIT_LOGS_JSON, "[]"));
+            JSONArray next = new JSONArray();
+            next.put(BehaviorInsightsEngine.buildExitEntry(minutes, reason, nowMs));
+            int limit = Math.min(arr.length(), 99);
+            for (int i = 0; i < limit; i++) {
+                next.put(arr.get(i));
+            }
+            prefs.edit().putString(KEY_EMERGENCY_EXIT_LOGS_JSON, next.toString()).apply();
+        } catch (JSONException ignored) {}
+    }
+
+    public String getEmergencyExitLogsJson() {
+        return prefs.getString(KEY_EMERGENCY_EXIT_LOGS_JSON, "[]");
+    }
+
+    // --- NOTIFICATION BATCHING WINDOWS (OPT-IN, OFF BY DEFAULT) ---
+    public boolean isNotifBatchEnabled() {
+        return prefs.getBoolean(KEY_NOTIF_BATCH_ENABLED, false);
+    }
+
+    public void setNotifBatchEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_NOTIF_BATCH_ENABLED, enabled).apply();
+    }
+
+    public String getNotifBatchTimes() {
+        return prefs.getString(KEY_NOTIF_BATCH_TIMES, NotificationBatchEngine.DEFAULT_BATCH_TIMES);
+    }
+
+    public void setNotifBatchTimes(String rawTimes) {
+        List<Integer> parsed = NotificationBatchEngine.parseBatchTimes(rawTimes);
+        prefs.edit().putString(KEY_NOTIF_BATCH_TIMES, NotificationBatchEngine.formatBatchTimes(parsed)).apply();
+    }
+
+    public synchronized void queueBatchedNotification(NotificationBatchEngine.QueuedItem item) {
+        if (item == null) return;
+        List<NotificationBatchEngine.QueuedItem> list =
+                NotificationBatchEngine.parseQueue(prefs.getString(KEY_NOTIF_BATCH_QUEUE_JSON, "[]"));
+        list.add(item);
+        if (list.size() > 80) {
+            list = list.subList(list.size() - 80, list.size());
+        }
+        prefs.edit().putString(KEY_NOTIF_BATCH_QUEUE_JSON, NotificationBatchEngine.serializeQueue(list)).apply();
+    }
+
+    public synchronized List<NotificationBatchEngine.QueuedItem> popBatchedNotifications() {
+        List<NotificationBatchEngine.QueuedItem> list =
+                NotificationBatchEngine.parseQueue(prefs.getString(KEY_NOTIF_BATCH_QUEUE_JSON, "[]"));
+        prefs.edit().putString(KEY_NOTIF_BATCH_QUEUE_JSON, "[]").apply();
+        return list;
+    }
+
+    public int getBatchedNotificationCount() {
+        return NotificationBatchEngine.parseQueue(prefs.getString(KEY_NOTIF_BATCH_QUEUE_JSON, "[]")).size();
+    }
+
+    // --- DAILY RHYTHM: MORNING ANCHOR & BEDTIME WIND-DOWN (OPT-IN) ---
+    public boolean isMorningAnchorEnabled() {
+        return prefs.getBoolean(KEY_MORNING_ANCHOR_ENABLED, false);
+    }
+
+    public void setMorningAnchorEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_MORNING_ANCHOR_ENABLED, enabled).apply();
+    }
+
+    public int getMorningAnchorStartHour() {
+        return prefs.getInt(KEY_MORNING_ANCHOR_START_H, DailyRhythmEngine.DEFAULT_MORNING_HOUR);
+    }
+
+    public int getMorningAnchorStartMinute() {
+        return prefs.getInt(KEY_MORNING_ANCHOR_START_M, DailyRhythmEngine.DEFAULT_MORNING_MINUTE);
+    }
+
+    public void setMorningAnchorStartTime(int hour, int minute) {
+        prefs.edit()
+                .putInt(KEY_MORNING_ANCHOR_START_H, Math.max(0, Math.min(23, hour)))
+                .putInt(KEY_MORNING_ANCHOR_START_M, Math.max(0, Math.min(59, minute)))
+                .apply();
+    }
+
+    public int getMorningAnchorDurationMinutes() {
+        return prefs.getInt(KEY_MORNING_ANCHOR_DURATION, DailyRhythmEngine.DEFAULT_MORNING_DURATION_MIN);
+    }
+
+    public void setMorningAnchorDurationMinutes(int minutes) {
+        prefs.edit().putInt(KEY_MORNING_ANCHOR_DURATION, Math.max(10, Math.min(120, minutes))).apply();
+    }
+
+    public boolean isBedtimeWindDownEnabled() {
+        return prefs.getBoolean(KEY_BEDTIME_WIND_DOWN_ENABLED, false);
+    }
+
+    public void setBedtimeWindDownEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_BEDTIME_WIND_DOWN_ENABLED, enabled).apply();
+    }
+
+    public int getBedtimeWindDownMinutes() {
+        return prefs.getInt(KEY_BEDTIME_WIND_DOWN_MIN, DailyRhythmEngine.DEFAULT_WIND_DOWN_MINUTES);
+    }
+
+    public void setBedtimeWindDownMinutes(int minutes) {
+        prefs.edit().putInt(KEY_BEDTIME_WIND_DOWN_MIN, Math.max(15, Math.min(120, minutes))).apply();
+    }
+
+    // --- 7-DAY SELF-EXPERIMENT ---
+    public String getActiveExperimentJson() {
+        return prefs.getString(KEY_ACTIVE_EXPERIMENT_JSON, "");
+    }
+
+    public void setActiveExperimentJson(String json) {
+        prefs.edit().putString(KEY_ACTIVE_EXPERIMENT_JSON, json != null ? json : "").apply();
+    }
+
+    public void clearActiveExperiment() {
+        prefs.edit().remove(KEY_ACTIVE_EXPERIMENT_JSON).apply();
+    }
+
+    // --- AMBIENT BROWN / PINK NOISE ---
+    public int getAmbientNoiseMode() {
+        return prefs.getInt(KEY_AMBIENT_NOISE_MODE, 0);
+    }
+
+    public void setAmbientNoiseMode(int mode) {
+        prefs.edit().putInt(KEY_AMBIENT_NOISE_MODE, Math.max(0, Math.min(2, mode))).apply();
     }
 
     // --- BLOCKED METRICS (FOR WEEKLY REPORTS) ---

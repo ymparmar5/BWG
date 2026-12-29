@@ -103,4 +103,36 @@ public class BrainRotModel {
         float p = 0.95f + frac * 0.05f;
         return new BrainRotState(clips, estMinutes, STAGE_ROTTEN, "ROTTEN", p, 0, "");
     }
+
+    /**
+     * Pairs honest clip strain with calm Recovery credits earned from phone-free focus / Pomodoros.
+     * Each 25 min of deep focus adds 1 recovery credit (up to 6 clips offset), capped at 50% visual offset
+     * so daily exposure stays transparent rather than fear-only.
+     */
+    public static class RecoveryState {
+        public final BrainRotState base;
+        public final int recoveryMinutes;
+        public final int recoveryCredits;
+        public final float effectiveRotProgress;
+        public final int effectiveDecayPercent;
+        public final String summary;
+
+        public RecoveryState(BrainRotState base, int recoveryMinutes) {
+            this.base = base;
+            this.recoveryMinutes = Math.max(0, recoveryMinutes);
+            this.recoveryCredits = this.recoveryMinutes / 25;
+            float offset = Math.min(base.rotProgress * 0.5f, this.recoveryCredits * 0.04f);
+            this.effectiveRotProgress = Math.max(0f, base.rotProgress - offset);
+            this.effectiveDecayPercent = Math.round(this.effectiveRotProgress * 100f);
+            if (this.recoveryMinutes > 0) {
+                this.summary = base.stageName + " · +" + this.recoveryMinutes + "m rested";
+            } else {
+                this.summary = base.stageName;
+            }
+        }
+    }
+
+    public static RecoveryState evaluateWithRecovery(int rawClips, int recoveryMinutes) {
+        return new RecoveryState(evaluate(rawClips), recoveryMinutes);
+    }
 }

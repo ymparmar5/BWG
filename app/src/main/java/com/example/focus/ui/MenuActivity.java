@@ -257,7 +257,10 @@ public class MenuActivity extends AppCompatActivity {
             PointsEngine.LevelInfo lvl = PointsEngine.getLevelInfo(prefs.getTotalPoints());
             addRow(R.drawable.ic_bw_trophy, "Points & Wins",
                     "Level " + lvl.level + " · " + lvl.totalPoints,
-                    () -> startActivity(new Intent(this, AchievementsActivity.class)), false);
+                    () -> startActivity(new Intent(this, AchievementsActivity.class)), true);
+            addRow(R.drawable.ic_hourglass, "7-Day Experiments",
+                    !prefs.getActiveExperimentJson().isEmpty() ? "Running" : "Start",
+                    () -> startActivity(new Intent(this, SelfExperimentActivity.class)), false);
 
         } else {
             addSectionLabel("SETUP & APPEARANCE");
@@ -385,10 +388,26 @@ public class MenuActivity extends AppCompatActivity {
         new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
                 .setTitle("Pause Focus")
                 .setItems(options, (d, which) -> {
-                    prefs.startEmergencyExit(minutes[which]);
-                    FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
-                    if (svc != null) svc.refreshOverlayState();
-                    renderActiveTab();
+                    int mins = minutes[which];
+                    String[] reasons = {"Work", "Call", "OTP", "Slipped", "Skip tag"};
+                    new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
+                            .setTitle("Quick reason (optional)")
+                            .setItems(reasons, (d2, rIdx) -> {
+                                if (rIdx < 4) {
+                                    prefs.recordEmergencyExitReason(mins, reasons[rIdx], System.currentTimeMillis());
+                                }
+                                prefs.startEmergencyExit(mins);
+                                FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+                                if (svc != null) svc.refreshOverlayState();
+                                renderActiveTab();
+                            })
+                            .setOnCancelListener(c -> {
+                                prefs.startEmergencyExit(mins);
+                                FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+                                if (svc != null) svc.refreshOverlayState();
+                                renderActiveTab();
+                            })
+                            .show();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

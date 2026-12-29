@@ -17,6 +17,24 @@ public class PomodoroEngine {
     public static final int STATE_SHORT_BREAK = 2;
     public static final int STATE_LONG_BREAK = 3;
 
+    // Ultradian & Classic Cycle Presets (focus / short break / long break in minutes)
+    public static final int[] PRESET_CLASSIC = {25, 5, 15};
+    public static final int[] PRESET_ULTRADIAN_50 = {50, 10, 20};
+    public static final int[] PRESET_ULTRADIAN_90 = {90, 20, 30};
+
+    private static final String[] OFFLINE_BREAK_CUES = {
+            "20-20-20 eye rest: look 20 ft away for 20s",
+            "Stand up, roll shoulders, and stretch for 2 min",
+            "Drink a full glass of water away from the screen",
+            "5 slow breaths: 4s inhale, 6s exhale",
+            "Walk around briefly — avoid scrolling feeds on breaks"
+    };
+
+    public static String getBreakCue(int completedCycles) {
+        int idx = Math.abs(completedCycles) % OFFLINE_BREAK_CUES.length;
+        return OFFLINE_BREAK_CUES[idx];
+    }
+
     public interface OnPomodoroTickListener {
         void onTick(long remainingSeconds, int state, String taskLabel);
         void onStateChanged(int newState, int completedCycles);

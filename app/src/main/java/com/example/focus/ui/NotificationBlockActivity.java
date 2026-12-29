@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 
 import com.example.focus.R;
+import com.example.focus.automation.NotificationBatchManager;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.model.AppItem;
 import com.example.focus.model.NotificationDigestItem;
@@ -48,6 +50,8 @@ public class NotificationBlockActivity extends AppCompatActivity {
     private TextView btnDeliverySilent;
     private TextView btnDeliveryDismiss;
     private TextView tvDeliveryDesc;
+    private SwitchCompat switchBatch;
+    private TextView tvBatchStatus;
     private TextView tvModeDesc;
     private TextView tvSelectedCount;
     private LinearLayout containerDigest;
@@ -96,6 +100,25 @@ public class NotificationBlockActivity extends AppCompatActivity {
         btnDeliverySilent = findViewById(R.id.btn_delivery_silent);
         btnDeliveryDismiss = findViewById(R.id.btn_delivery_dismiss);
         tvDeliveryDesc = findViewById(R.id.tv_notif_delivery_desc);
+        switchBatch = findViewById(R.id.switch_notif_batch);
+        tvBatchStatus = findViewById(R.id.tv_notif_batch_status);
+        TextView btnEditBatch = findViewById(R.id.btn_edit_batch_times);
+        TextView btnDeliverNow = findViewById(R.id.btn_deliver_batch_now);
+        btnEditBatch.setBackground(makeBorderedBox());
+        btnDeliverNow.setBackground(makeBorderedBox());
+        switchBatch.setChecked(prefs.isNotifBatchEnabled());
+        switchBatch.setOnCheckedChangeListener((b, checked) -> {
+            prefs.setNotifBatchEnabled(checked);
+            NotificationHelper.ensureBatchChannel(this);
+            NotificationBatchManager.scheduleNextBatch(this);
+            renderBatchStatus();
+        });
+        btnEditBatch.setOnClickListener(v -> showEditBatchTimesDialog());
+        btnDeliverNow.setOnClickListener(v -> {
+            int sent = NotificationBatchManager.deliverNow(this);
+            renderBatchStatus();
+            Toast.makeText(this, sent > 0 ? "Delivered " + sent + " queued alerts" : "Queue is empty", Toast.LENGTH_SHORT).show();
+        });
         tvModeDesc = findViewById(R.id.tv_notif_mode_desc);
         tvSelectedCount = findViewById(R.id.tv_notif_selected_count);
 
@@ -141,6 +164,7 @@ public class NotificationBlockActivity extends AppCompatActivity {
         switchEnabled.setChecked(prefs.isNotificationFilterEnabled());
         renderMode();
         renderDeliveryMode();
+        renderBatchStatus();
         updatePostNotifBanner();
         renderDigest();
     }
@@ -149,6 +173,39 @@ public class NotificationBlockActivity extends AppCompatActivity {
         boolean needPerm = prefs.getNotificationDeliveryMode() == FocusPreferences.NOTIF_DELIVERY_SILENT_SHADE
                 && !NotificationHelper.hasPostNotificationsPermission(this);
         bannerPostNotif.setVisibility(needPerm ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderBatchStatus() {
+        if (tvBatchStatus == null) return;
+        int queued = prefs.getBatchedNotificationCount();
+        String prefix = prefs.isNotifBatchEnabled() ? "On" : "Off";
+        tvBatchStatus.setText(prefix + " · Windows: " + prefs.getNotifBatchTimes()
+                + (queued > 0 ? " · " + queued + " waiting" : ""));
+    }
+
+    private void showEditBatchTimesDialog() {
+        EditText input = new EditText(this);
+        input.setHint("12:30,17:30,20:30");
+        input.setText(prefs.getNotifBatchTimes());
+        input.setTextColor(colorPrimary);
+        input.setHintTextColor(colorMuted);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setPadding(dp(20), dp(12), dp(20), dp(4));
+        container.addView(input);
+
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("Batch Delivery Times (24h)")
+                .setMessage("Comma-separated times (up to 6 windows).")
+                .setView(container)
+                .setPositiveButton("Save", (d, w) -> {
+                    String raw = input.getText() != null ? input.getText().toString() : "";
+                    prefs.setNotifBatchTimes(raw);
+                    NotificationBatchManager.scheduleNextBatch(this);
+                    renderBatchStatus();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void renderDeliveryMode() {

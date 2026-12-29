@@ -53,6 +53,7 @@ import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.BrainRotModel;
 import com.example.focus.engine.DailyReflectionEngine;
+import com.example.focus.engine.DailyRhythmEngine;
 import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.engine.UsageTrackerEngine;
@@ -103,6 +104,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView textScreenTimeHome;
     private TextView textActiveSessionHome;
     private TextView textEveningReflectionHome;
+    private TextView textDailyRhythmHome;
     private View brainContainer;
     private Brain3DView brain3DView;
     private TextView textBrainStage;
@@ -257,6 +259,33 @@ public class MainActivity extends AppCompatActivity {
         if (forceUsageRefresh) {
             updateBrainWidget();
             updateEveningReflectionPrompt();
+            updateDailyRhythmBanner();
+        }
+    }
+
+    private void updateDailyRhythmBanner() {
+        if (textDailyRhythmHome == null) return;
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        DailyRhythmEngine.RhythmStatus status = DailyRhythmEngine.evaluate(
+                cal.get(java.util.Calendar.HOUR_OF_DAY),
+                cal.get(java.util.Calendar.MINUTE),
+                prefs.isMorningAnchorEnabled(),
+                prefs.getMorningAnchorStartHour(),
+                prefs.getMorningAnchorStartMinute(),
+                prefs.getMorningAnchorDurationMinutes(),
+                prefs.isBedtimeModeEnabled(),
+                prefs.getBedtimeStartHour(),
+                prefs.getBedtimeStartMinute(),
+                prefs.getBedtimeEndHour(),
+                prefs.getBedtimeEndMinute(),
+                prefs.isBedtimeWindDownEnabled(),
+                prefs.getBedtimeWindDownMinutes()
+        );
+        if (status.mode == DailyRhythmEngine.MODE_NONE) {
+            textDailyRhythmHome.setVisibility(View.GONE);
+        } else {
+            textDailyRhythmHome.setText(status.label);
+            textDailyRhythmHome.setVisibility(View.VISIBLE);
         }
     }
 
@@ -285,11 +314,15 @@ public class MainActivity extends AppCompatActivity {
         if (!shouldShow) return;
 
         int watchedTotal = DashboardStore.getInstance(this).getTotalShortsAndReelsWatchedToday();
-        BrainRotModel.BrainRotState state = BrainRotModel.evaluate(watchedTotal);
+        int recoveryMin = (int) (DashboardStore.getInstance(this).getTotalTaskDurationToday() / 60_000L);
+        BrainRotModel.RecoveryState rec = BrainRotModel.evaluateWithRecovery(watchedTotal, recoveryMin);
+        BrainRotModel.BrainRotState state = rec.base;
         brain3DView.setDarkMode(prefs.isDarkMode());
         brain3DView.setClipCount(watchedTotal);
         if (textBrainStage != null) {
-            textBrainStage.setText(state.stageName);
+            textBrainStage.setText(recoveryMin >= 15
+                    ? state.stageName + " · +" + recoveryMin + "m"
+                    : state.stageName);
             textBrainStage.setTextColor(state.stage >= BrainRotModel.STAGE_DECAYING
                     ? (prefs.isDarkMode() ? 0xFFC5C98B : 0xFF5A5D2E)
                     : (prefs.isDarkMode() ? 0xFF888888 : 0xFF666666));
@@ -301,15 +334,23 @@ public class MainActivity extends AppCompatActivity {
         int yt = store.getWatchedCountToday(DashboardStore.TARGET_YT_SHORTS_WATCHED);
         int ig = store.getWatchedCountToday(DashboardStore.TARGET_IG_REELS_WATCHED);
         int total = yt + ig;
-        BrainRotModel.BrainRotState state = BrainRotModel.evaluate(total);
+        int recoveryMin = (int) (store.getTotalTaskDurationToday() / 60_000L);
+        BrainRotModel.RecoveryState rec = BrainRotModel.evaluateWithRecovery(total, recoveryMin);
+        BrainRotModel.BrainRotState state = rec.base;
 
         StringBuilder msg = new StringBuilder();
         msg.append("Today's Short-Form Clips: ").append(total).append("\n");
         msg.append("• YouTube Shorts: ").append(yt).append("\n");
         msg.append("• Instagram Reels: ").append(ig).append("\n");
         msg.append("• Est. Watch Time: ~").append(state.estimatedMinutes).append(" min (@30s/clip)\n\n");
+        msg.append("Recovery (Phone-Free Focus Today): ").append(recoveryMin).append(" min")
+                .append(" (").append(rec.recoveryCredits).append(" credit").append(rec.recoveryCredits == 1 ? "" : "s").append(")\n");
         msg.append("Brain Status: ").append(state.stageName)
-                .append(" (").append(state.decayPercent).append("% strain)\n");
+                .append(" (").append(state.decayPercent).append("% raw strain");
+        if (rec.recoveryCredits > 0) {
+            msg.append(" · ").append(rec.effectiveDecayPercent).append("% rested");
+        }
+        msg.append(")\n");
         if (state.nextThresholdClips > 0) {
             msg.append("Next stage (").append(state.nextStageName).append("): ")
                     .append(state.getClipsToNextStage()).append(" more clips (~")
@@ -423,6 +464,14 @@ public class MainActivity extends AppCompatActivity {
             textEveningReflectionHome.setBackground(pill);
             textEveningReflectionHome.setTextColor(textPrimary);
         }
+        if (textDailyRhythmHome != null) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(isDark ? 0xFF121212 : 0xFFF4F4F4);
+            pill.setCornerRadius(12 * getResources().getDisplayMetrics().density);
+            pill.setStroke(Math.round(getResources().getDisplayMetrics().density), isDark ? 0xFF343434 : 0xFFD4D4D4);
+            textDailyRhythmHome.setBackground(pill);
+            textDailyRhythmHome.setTextColor(textSecondary);
+        }
 
         if (bottomShortcuts != null) {
             bottomShortcuts.setVisibility(prefs.isHomeShowShortcuts() ? View.VISIBLE : View.GONE);
@@ -527,6 +576,7 @@ public class MainActivity extends AppCompatActivity {
         textScreenTimeHome = findViewById(R.id.text_screen_time_home);
         textActiveSessionHome = findViewById(R.id.text_active_session_home);
         textEveningReflectionHome = findViewById(R.id.text_evening_reflection_home);
+        textDailyRhythmHome = findViewById(R.id.text_daily_rhythm_home);
         textEveningReflectionHome.setOnClickListener(v -> {
             DailyReflectionEngine.ReflectionSummary s = DailyReflectionEngine.buildToday(MainActivity.this, prefs);
             Intent intent = new Intent(MainActivity.this, JournalNotesActivity.class);

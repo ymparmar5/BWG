@@ -61,10 +61,84 @@
                     android:id="@+id/mindful_prompt_subtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/space_xl"
+                    android:layout_marginBottom="@dimen/space_md"
                     android:gravity="center"
                     android:text="Take a mindful breath before opening."
                     android:textAppearance="@style/TextAppearance.Focus.BodySecondary" />
+
+                <!-- Optional 1-Tap Trigger Check-In (Cue Awareness) -->
+                <LinearLayout
+                    android:id="@+id/trigger_checkin_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_lg"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_xs"
+                        android:gravity="center"
+                        android:text="WHY ARE YOU OPENING THIS? (OPTIONAL)"
+                        android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/space_2xs"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/chip_trig_bored"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_2xs"
+                            android:layout_weight="1"
+                            android:text="Bored" />
+
+                        <TextView
+                            android:id="@+id/chip_trig_stressed"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_2xs"
+                            android:layout_weight="1"
+                            android:text="Stressed" />
+
+                        <TextView
+                            android:id="@+id/chip_trig_avoiding"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Avoiding" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/chip_trig_habit"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_2xs"
+                            android:layout_weight="1"
+                            android:text="Habit" />
+
+                        <TextView
+                            android:id="@+id/chip_trig_need"
+                            style="@style/Widget.Focus.Chip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Need it" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <!-- Intended Time Prompt -->
                 <LinearLayout

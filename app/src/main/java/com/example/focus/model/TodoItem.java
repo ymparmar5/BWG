@@ -31,6 +31,8 @@ public class TodoItem {
     private int plannedMinutes;               // Planned time estimate in minutes
     private long actualDurationMs;            // Measured actual focus time in milliseconds
     private int startMinutesOfDay;            // Daily timetable start (0..1439), or -1 if unscheduled
+    private String woopObstacle = "";         // Optional WOOP obstacle
+    private String woopPlan = "";             // Optional WOOP If-Then plan
     private final List<KaizenStep> steps = new ArrayList<>();
 
     public TodoItem(String text) {
@@ -244,6 +246,22 @@ public class TodoItem {
         }
     }
 
+    public String getWoopObstacle() {
+        return woopObstacle != null ? woopObstacle : "";
+    }
+
+    public void setWoopObstacle(String woopObstacle) {
+        this.woopObstacle = woopObstacle != null ? woopObstacle.trim() : "";
+    }
+
+    public String getWoopPlan() {
+        return woopPlan != null ? woopPlan : "";
+    }
+
+    public void setWoopPlan(String woopPlan) {
+        this.woopPlan = woopPlan != null ? woopPlan.trim() : "";
+    }
+
     public JSONObject toJsonObject() throws JSONException {
         JSONObject obj = new JSONObject();
         obj.put("id", id);
@@ -257,6 +275,8 @@ public class TodoItem {
         obj.put("plannedMinutes", plannedMinutes);
         obj.put("actualDurationMs", actualDurationMs);
         obj.put("startMinutesOfDay", startMinutesOfDay);
+        if (!getWoopObstacle().isEmpty()) obj.put("woopObstacle", getWoopObstacle());
+        if (!getWoopPlan().isEmpty()) obj.put("woopPlan", getWoopPlan());
         JSONArray stepsArr = new JSONArray();
         for (KaizenStep step : steps) {
             stepsArr.put(step.toJsonObject());
@@ -278,6 +298,8 @@ public class TodoItem {
         item.setPlannedMinutes(obj.optInt("plannedMinutes", Math.max(1, pEstimated) * 25));
         item.setActualDurationMs(obj.optLong("actualDurationMs", 0L));
         item.setStartMinutesOfDay(obj.optInt("startMinutesOfDay", -1));
+        item.setWoopObstacle(obj.optString("woopObstacle", ""));
+        item.setWoopPlan(obj.optString("woopPlan", ""));
         JSONArray stepsArr = obj.optJSONArray("steps");
         if (stepsArr != null) {
             for (int i = 0; i < stepsArr.length(); i++) {

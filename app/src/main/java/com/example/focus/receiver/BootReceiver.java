@@ -7,6 +7,7 @@ import android.util.Log;
 
 import com.example.focus.automation.AutomationManager;
 import com.example.focus.automation.MeetingReminderManager;
+import com.example.focus.automation.NotificationBatchManager;
 import com.example.focus.service.FocusAccessibilityService;
 
 public class BootReceiver extends BroadcastReceiver {
@@ -24,6 +25,9 @@ public class BootReceiver extends BroadcastReceiver {
 
         // Reschedule upcoming Meeting Reminder alarms
         MeetingReminderManager.rescheduleAll(context);
+
+        // Reschedule Notification Batching summary alarms
+        NotificationBatchManager.scheduleNextBatch(context);
 
         // Update accessibility monitored packages
         FocusAccessibilityService service = FocusAccessibilityService.getInstance();

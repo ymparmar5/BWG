@@ -96,6 +96,46 @@ public class PointsEngine {
         return String.format(Locale.US, "%d-W%02d", year, week);
     }
 
+    /**
+     * Forgiving streak evaluation ("Never Miss Twice" — Lally et al., 2010):
+     * Allows 1 automatic Rest / Grace Day per week so a single sick or busy day
+     * does not reset the user's streak and trigger abandonment.
+     */
+    public static class StreakResult {
+        public final int newStreak;
+        public final boolean usedGraceDay;
+        public final String graceUsedWeekKey;
+
+        public StreakResult(int newStreak, boolean usedGraceDay, String graceUsedWeekKey) {
+            this.newStreak = Math.max(0, newStreak);
+            this.usedGraceDay = usedGraceDay;
+            this.graceUsedWeekKey = graceUsedWeekKey != null ? graceUsedWeekKey : "";
+        }
+    }
+
+    public static StreakResult evaluateStreakWithGrace(String lastDateKey,
+                                                       int currentStreak,
+                                                       String graceUsedWeekKey,
+                                                       String todayKey,
+                                                       String yesterdayKey,
+                                                       String twoDaysAgoKey,
+                                                       String currentWeekKey) {
+        String safeGraceWeek = graceUsedWeekKey != null ? graceUsedWeekKey : "";
+        if (todayKey != null && todayKey.equals(lastDateKey)) {
+            return new StreakResult(currentStreak, false, safeGraceWeek);
+        }
+        if (yesterdayKey != null && yesterdayKey.equals(lastDateKey)) {
+            return new StreakResult(Math.max(0, currentStreak) + 1, false, safeGraceWeek);
+        }
+        if (twoDaysAgoKey != null && twoDaysAgoKey.equals(lastDateKey)
+                && currentStreak > 0
+                && currentWeekKey != null
+                && !currentWeekKey.equals(safeGraceWeek)) {
+            return new StreakResult(currentStreak + 1, true, currentWeekKey);
+        }
+        return new StreakResult(1, false, safeGraceWeek);
+    }
+
     public static int awardAction(FocusPreferences prefs, String actionKey, int points, int dailyCap) {
         if (prefs == null || points <= 0 || dailyCap <= 0) return 0;
         long now = System.currentTimeMillis();

@@ -25,6 +25,7 @@ import com.example.focus.MainActivity;
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
+import com.example.focus.engine.BehaviorInsightsEngine;
 import com.example.focus.engine.FocusQuoteProvider;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.FocusQuote;
@@ -54,6 +55,8 @@ public class BlockedInterceptActivity extends AppCompatActivity {
     private Runnable countdownRunnable;
 
     private TextView tvUnlockCountdown;
+    private TextView tvIfThenLabel;
+    private TextView tvIfThenText;
     private TextView tvQuoteCategory;
     private TextView tvQuoteText;
     private TextView tvQuoteAuthor;
@@ -118,6 +121,9 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         TextView usageView = findViewById(R.id.blocked_usage_today);
         tvUnlockCountdown = findViewById(R.id.blocked_unlock_countdown);
         TextView unlockView = findViewById(R.id.blocked_unlock_time);
+        View ifThenCard = findViewById(R.id.card_if_then_plan);
+        tvIfThenLabel = findViewById(R.id.tv_if_then_label);
+        tvIfThenText = findViewById(R.id.tv_if_then_text);
         View quoteCard = findViewById(R.id.card_blocked_quote);
         tvQuoteCategory = findViewById(R.id.tv_quote_category);
         tvQuoteText = findViewById(R.id.tv_quote_text);
@@ -163,11 +169,20 @@ public class BlockedInterceptActivity extends AppCompatActivity {
             tvUnlockCountdown.setVisibility(View.GONE);
         }
 
-        // Monochrome Quote Card
+        // Monochrome If-Then Card (shown first) + Optional Quote Card
         int quoteBg = isDarkMode ? 0xFF0E0E0E : 0xFFF7F7F7;
         int borderCol = isDarkMode ? 0xFF2E2E2E : 0xFFD9D9D9;
         int textPrimary = isDarkMode ? Color.WHITE : 0xFF111111;
         int textSecondary = isDarkMode ? 0xFFAAAAAA : 0xFF555555;
+
+        if (ifThenCard != null && tvIfThenLabel != null && tvIfThenText != null) {
+            ifThenCard.setBackground(makeBorderedBox(quoteBg, textPrimary));
+            tvIfThenLabel.setTextColor(textSecondary);
+            tvIfThenText.setTextColor(textPrimary);
+            renderIfThenCard();
+            ifThenCard.setOnClickListener(v -> showEditIfThenDialog());
+        }
+
         quoteCard.setBackground(makeBorderedBox(quoteBg, borderCol));
         tvQuoteCategory.setTextColor(textSecondary);
         tvQuoteText.setTextColor(textPrimary);
@@ -280,6 +295,56 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         tvQuoteAuthor.setText(quote.getAttribution());
     }
 
+    private void renderIfThenCard() {
+        if (tvIfThenLabel == null || tvIfThenText == null) return;
+        String appPlan = prefs.getIfThenPlanForPackage(targetPackage);
+        String resolved = prefs.resolveIfThenPlan(targetPackage);
+        if (!resolved.isEmpty()) {
+            tvIfThenLabel.setText(!appPlan.isEmpty()
+                    ? "IF–THEN PLAN (" + (appLabel != null ? appLabel.toUpperCase() : "APP") + ")  ·  TAP TO EDIT"
+                    : "YOUR IF–THEN PLAN  ·  TAP TO EDIT");
+            tvIfThenText.setText(resolved);
+        } else {
+            tvIfThenLabel.setText("SET AN IF–THEN PLAN  ·  TAP TO ADD");
+            tvIfThenText.setText(BehaviorInsightsEngine.DEFAULT_IF_THEN_HINT);
+        }
+    }
+
+    private void showEditIfThenDialog() {
+        int dialogTheme = isDarkMode
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        EditText input = new EditText(this);
+        input.setHint("If I open this app -> I will...");
+        String current = !TextUtils.isEmpty(targetPackage)
+                ? prefs.getIfThenPlanForPackage(targetPackage)
+                : prefs.getGlobalIfThenPlan();
+        if (current.isEmpty()) current = prefs.getGlobalIfThenPlan();
+        input.setText(current);
+        input.setTextColor(isDarkMode ? Color.WHITE : 0xFF111111);
+        input.setHintTextColor(0xFF888888);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setPadding(dp(20), dp(12), dp(20), dp(4));
+        container.addView(input);
+
+        new AlertDialog.Builder(this, dialogTheme)
+                .setTitle("If–Then Replacement Plan")
+                .setMessage("Save one concrete action to do instead of scrolling.")
+                .setView(container)
+                .setPositiveButton("Save", (d, w) -> {
+                    String val = input.getText() != null ? input.getText().toString().trim() : "";
+                    if (!TextUtils.isEmpty(targetPackage)) {
+                        prefs.setIfThenPlanForPackage(targetPackage, val);
+                    } else {
+                        prefs.setGlobalIfThenPlan(val);
+                    }
+                    renderIfThenCard();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void showEmergencyExitDialog() {
         int dialogTheme = isDarkMode
                 ? android.R.style.Theme_DeviceDefault_Dialog_Alert
@@ -291,22 +356,36 @@ public class BlockedInterceptActivity extends AppCompatActivity {
                 .setTitle("Emergency Exit")
                 .setItems(options, (d, which) -> {
                     int mins = minutes[which];
-                    prefs.startEmergencyExit(mins);
-                    AppSessionEngine.clearSession(prefs);
-                    FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
-                    if (svc != null) {
-                        svc.refreshOverlayState();
-                    }
-                    Toast.makeText(this, "Focus paused for " + mins + "m (auto-resumes; 18+ stays ON)", Toast.LENGTH_LONG).show();
-                    if (!TextUtils.isEmpty(targetPackage)) {
-                        AppHelper.launchPackage(this, targetPackage);
-                        finish();
-                    } else {
-                        returnHome();
-                    }
+                    String[] reasons = {"Work", "Call", "OTP", "Slipped", "Skip tag"};
+                    new AlertDialog.Builder(this, dialogTheme)
+                            .setTitle("Quick reason (optional)")
+                            .setItems(reasons, (d2, rIdx) -> {
+                                if (rIdx < 4) {
+                                    prefs.recordEmergencyExitReason(mins, reasons[rIdx], System.currentTimeMillis());
+                                }
+                                finishEmergencyExit(mins);
+                            })
+                            .setOnCancelListener(c -> finishEmergencyExit(mins))
+                            .show();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void finishEmergencyExit(int mins) {
+        prefs.startEmergencyExit(mins);
+        AppSessionEngine.clearSession(prefs);
+        FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
+        if (svc != null) {
+            svc.refreshOverlayState();
+        }
+        Toast.makeText(this, "Focus paused for " + mins + "m (auto-resumes; 18+ stays ON)", Toast.LENGTH_LONG).show();
+        if (!TextUtils.isEmpty(targetPackage)) {
+            AppHelper.launchPackage(this, targetPackage);
+            finish();
+        } else {
+            returnHome();
+        }
     }
 
     private void extendAndReopen(int addMinutes) {

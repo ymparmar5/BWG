@@ -30,8 +30,10 @@ import com.example.focus.R;
 import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.PomodoroEngine;
+import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.KaizenStep;
 import com.example.focus.model.TodoItem;
+import com.example.focus.util.AmbientNoisePlayer;
 import com.example.focus.util.ThemeHelper;
 
 import java.util.ArrayList;
@@ -69,6 +71,12 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
     private TextView tvPomodoroTimer;
     private TextView tvPomodoroTask;
     private TextView tvPomodoroDurations;
+    private TextView tvPomodoroBreakCue;
+    private TextView btnPreset25;
+    private TextView btnPreset50;
+    private TextView btnPreset90;
+    private TextView btnPomoNoise;
+    private int lastPomodoroState = PomodoroEngine.STATE_IDLE;
     private TextView btnPomodoroToggle;
     private TextView btnPomodoroBreak;
     private TextView btnPomodoroReset;
@@ -119,6 +127,7 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
     protected void onResume() {
         super.onResume();
         pomodoro.syncFromPrefs(this);
+        lastPomodoroState = pomodoro.getCurrentState();
         pomodoro.registerListener(this);
         loadTasks();
         updatePomodoroViews();
@@ -193,6 +202,11 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
         tvPomodoroTimer = findViewById(R.id.tv_pomodoro_timer);
         tvPomodoroTask = findViewById(R.id.tv_pomodoro_task);
         tvPomodoroDurations = findViewById(R.id.tv_pomodoro_durations);
+        tvPomodoroBreakCue = findViewById(R.id.tv_pomodoro_break_cue);
+        btnPreset25 = findViewById(R.id.btn_pomo_preset_25);
+        btnPreset50 = findViewById(R.id.btn_pomo_preset_50);
+        btnPreset90 = findViewById(R.id.btn_pomo_preset_90);
+        btnPomoNoise = findViewById(R.id.btn_pomo_noise);
 
         btnPomodoroToggle = findViewById(R.id.btn_pomodoro_toggle);
         btnPomodoroToggle.setBackground(makeFilledButton());
@@ -256,6 +270,7 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
         btnPomodoroToggle.setOnClickListener(v -> {
             if (pomodoro.isRunning()) {
                 pomodoro.pause(this);
+                AmbientNoisePlayer.getInstance().stop();
                 loadTasks();
             } else {
                 if (pomodoro.getCurrentState() == PomodoroEngine.STATE_IDLE) {
@@ -263,6 +278,27 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
                 } else {
                     pomodoro.resume(this);
                 }
+                int desiredNoise = prefs.getAmbientNoiseMode();
+                if (pomodoro.getCurrentState() == PomodoroEngine.STATE_WORK && desiredNoise != AmbientNoisePlayer.MODE_OFF) {
+                    AmbientNoisePlayer.getInstance().start(desiredNoise);
+                }
+            }
+            updatePomodoroViews();
+        });
+
+        btnPreset25.setOnClickListener(v -> applyCyclePreset(PomodoroEngine.PRESET_CLASSIC));
+        btnPreset50.setOnClickListener(v -> applyCyclePreset(PomodoroEngine.PRESET_ULTRADIAN_50));
+        btnPreset90.setOnClickListener(v -> applyCyclePreset(PomodoroEngine.PRESET_ULTRADIAN_90));
+        btnPomoNoise.setOnClickListener(v -> {
+            int next = (prefs.getAmbientNoiseMode() + 1) % 3;
+            prefs.setAmbientNoiseMode(next);
+            if (next == AmbientNoisePlayer.MODE_OFF) {
+                AmbientNoisePlayer.getInstance().stop();
+            } else if (pomodoro.isRunning() && pomodoro.getCurrentState() == PomodoroEngine.STATE_WORK) {
+                AmbientNoisePlayer.getInstance().start(next);
+            } else {
+                // Short preview toggle works anytime user explicitly picks Brown/Pink noise
+                AmbientNoisePlayer.getInstance().start(next);
             }
             updatePomodoroViews();
         });
@@ -285,6 +321,7 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
         });
 
         btnPomodoroReset.setOnClickListener(v -> {
+            AmbientNoisePlayer.getInstance().stop();
             pomodoro.reset(this);
             loadTasks();
             updatePomodoroViews();
@@ -345,6 +382,45 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
                 prefs.getPomodoroShortBreakMinutes(),
                 prefs.getPomodoroLongBreakMinutes(),
                 prefs.isPomodoroStrictMode() ? "ON" : "OFF"));
+
+        if (tvPomodoroBreakCue != null) {
+            if (state == PomodoroEngine.STATE_SHORT_BREAK || state == PomodoroEngine.STATE_LONG_BREAK) {
+                tvPomodoroBreakCue.setText("Break cue: " + PomodoroEngine.getBreakCue(pomodoro.getCompletedCycles()));
+                tvPomodoroBreakCue.setVisibility(View.VISIBLE);
+            } else {
+                tvPomodoroBreakCue.setVisibility(View.GONE);
+            }
+        }
+        int focusMin = prefs.getPomodoroFocusMinutes();
+        stylePresetChip(btnPreset25, focusMin == 25);
+        stylePresetChip(btnPreset50, focusMin == 50);
+        stylePresetChip(btnPreset90, focusMin == 90);
+        if (btnPomoNoise != null) {
+            int mode = prefs.getAmbientNoiseMode();
+            boolean playing = AmbientNoisePlayer.getInstance().isPlaying();
+            btnPomoNoise.setText(AmbientNoisePlayer.getModeLabel(mode) + (playing ? " ●" : ""));
+            stylePresetChip(btnPomoNoise, playing);
+        }
+    }
+
+    private void applyCyclePreset(int[] preset) {
+        prefs.setPomodoroDurations(preset[0], preset[1], preset[2]);
+        if (pomodoro.getCurrentState() == PomodoroEngine.STATE_IDLE && !pomodoro.isRunning()) {
+            pomodoro.reset(this);
+        }
+        updatePomodoroViews();
+        Toast.makeText(this, "Preset set: " + preset[0] + "m / " + preset[1] + "m / " + preset[2] + "m", Toast.LENGTH_SHORT).show();
+    }
+
+    private void stylePresetChip(TextView tv, boolean active) {
+        if (tv == null) return;
+        if (active) {
+            tv.setBackground(makeFilledButton());
+            tv.setTextColor(colorBg);
+        } else {
+            tv.setBackground(makeBorderedBox());
+            tv.setTextColor(colorMuted);
+        }
     }
 
     @Override
@@ -356,8 +432,66 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
     @Override
     public void onStateChanged(int newState, int completedCycles) {
         if (isFinishing() || isDestroyed()) return;
+        int prevState = lastPomodoroState;
+        lastPomodoroState = newState;
+        if (newState != PomodoroEngine.STATE_WORK) {
+            AmbientNoisePlayer.getInstance().stop();
+        }
+        if (prevState == PomodoroEngine.STATE_WORK
+                && (newState == PomodoroEngine.STATE_SHORT_BREAK || newState == PomodoroEngine.STATE_LONG_BREAK)) {
+            showPostSessionPrompt(pomodoro.getActiveTaskLabel());
+        }
         loadTasks();
         updatePomodoroViews();
+    }
+
+    private void showPostSessionPrompt(String taskLabel) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dp(20), dp(12), dp(20), dp(4));
+
+        layout.addView(makeFieldLabel("Open-Loop Parking (next tiny step to remember)"));
+        EditText nextStepInput = new EditText(this);
+        nextStepInput.setHint("e.g. Start section 2.3 tomorrow");
+        nextStepInput.setTextColor(colorPrimary);
+        nextStepInput.setHintTextColor(colorMuted);
+        layout.addView(nextStepInput);
+
+        layout.addView(makeFieldLabel("Active Recall (1-min summary of what you learned)"));
+        EditText recallInput = new EditText(this);
+        recallInput.setHint("Write 1–2 lines from memory...");
+        recallInput.setMinLines(2);
+        recallInput.setTextColor(colorPrimary);
+        recallInput.setHintTextColor(colorMuted);
+        layout.addView(recallInput);
+
+        new AlertDialog.Builder(this, getDialogTheme())
+                .setTitle("Session Complete · " + (taskLabel != null ? taskLabel : "Focus"))
+                .setView(layout)
+                .setPositiveButton("Save to Notes", (d, w) -> {
+                    String next = nextStepInput.getText() != null ? nextStepInput.getText().toString().trim() : "";
+                    String recall = recallInput.getText() != null ? recallInput.getText().toString().trim() : "";
+                    if (next.isEmpty() && recall.isEmpty()) return;
+                    StringBuilder body = new StringBuilder();
+                    if (!next.isEmpty()) body.append("Next step: ").append(next).append("\n");
+                    if (!recall.isEmpty()) body.append("Active recall: ").append(recall);
+                    JournalNoteItem note = new JournalNoteItem(
+                            JournalNoteItem.TYPE_NOTE,
+                            "Focus note · " + (taskLabel != null ? taskLabel : "Session"),
+                            body.toString().trim(),
+                            ""
+                    );
+                    prefs.upsertJournalNote(note);
+                    Toast.makeText(this, "Saved to Journal & Notes", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Skip", null)
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        AmbientNoisePlayer.getInstance().stop();
+        super.onDestroy();
     }
 
     private void loadTasks() {
@@ -953,6 +1087,23 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
         }
         layout.addView(rg);
 
+        // Optional WOOP (Obstacle -> Plan)
+        layout.addView(makeFieldLabel("WOOP Obstacle (Optional)"));
+        EditText editObstacle = new EditText(this);
+        editObstacle.setHint("What might distract or block you?");
+        editObstacle.setTextColor(colorPrimary);
+        editObstacle.setHintTextColor(colorMuted);
+        if (existing != null) editObstacle.setText(existing.getWoopObstacle());
+        layout.addView(editObstacle);
+
+        layout.addView(makeFieldLabel("WOOP If–Then Plan (Optional)"));
+        EditText editPlan = new EditText(this);
+        editPlan.setHint("If that happens -> I will...");
+        editPlan.setTextColor(colorPrimary);
+        editPlan.setHintTextColor(colorMuted);
+        if (existing != null) editPlan.setText(existing.getWoopPlan());
+        layout.addView(editPlan);
+
         ScrollView dialogScroll = new ScrollView(this);
         dialogScroll.addView(layout);
 
@@ -965,6 +1116,8 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
                     int mins = parseMinutes(editEstimate.getText().toString(), prefs.getPomodoroFocusMinutes());
                     int checkedId = rg.getCheckedRadioButtonId();
                     int q = (checkedId >= 100 && checkedId <= 103) ? (checkedId - 99) : TodoItem.QUADRANT_Q2_SCHEDULE;
+                    String obstacle = editObstacle.getText() != null ? editObstacle.getText().toString().trim() : "";
+                    String plan = editPlan.getText() != null ? editPlan.getText().toString().trim() : "";
 
                     if (existing == null) {
                         TodoItem item = new TodoItem(name);
@@ -972,12 +1125,16 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
                         item.setPomodorosEstimated(Math.max(1, (int) Math.ceil(mins / (double) prefs.getPomodoroFocusMinutes())));
                         item.setEisenhowerQuadrant(q);
                         item.setStartMinutesOfDay(chosenStartMin[0]);
+                        item.setWoopObstacle(obstacle);
+                        item.setWoopPlan(plan);
                         allTasks.add(0, item);
                     } else {
                         existing.setTitle(name);
                         existing.setPlannedMinutes(mins);
                         existing.setEisenhowerQuadrant(q);
                         existing.setStartMinutesOfDay(chosenStartMin[0]);
+                        existing.setWoopObstacle(obstacle);
+                        existing.setWoopPlan(plan);
                     }
                     prefs.saveTodoList(allTasks);
                     renderAllViews();

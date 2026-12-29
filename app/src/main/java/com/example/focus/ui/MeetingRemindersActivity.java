@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat;
 import com.example.focus.R;
 import com.example.focus.automation.MeetingReminderManager;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
@@ -115,6 +116,34 @@ public class MeetingRemindersActivity extends AppCompatActivity {
         renderScreen();
     }
 
+    private void promptOpenLoopNote(String meetingTitle) {
+        EditText input = new EditText(this);
+        input.setHint("Next tiny step to remember?");
+        int pad = getResources().getDimensionPixelSize(R.dimen.space_lg);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(pad, getResources().getDimensionPixelSize(R.dimen.space_sm), pad, 0);
+        box.addView(input);
+
+        new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
+                .setTitle("Park Open Loop")
+                .setMessage("Save one follow-up from \"" + meetingTitle + "\" to Notes.")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    String text = input.getText() != null ? input.getText().toString().trim() : "";
+                    if (!text.isEmpty()) {
+                        prefs.upsertJournalNote(new JournalNoteItem(
+                                JournalNoteItem.TYPE_NOTE,
+                                "Follow-up · " + meetingTitle,
+                                text,
+                                ""
+                        ));
+                        Toast.makeText(this, "Saved to Notes", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Skip", null)
+                .show();
+    }
+
     private void renderScreen() {
         bannerPerm.setVisibility(NotificationHelper.hasPostNotificationsPermission(this) ? View.GONE : View.VISIBLE);
         tabUpcoming.setSelected(!showDoneTab);
@@ -168,6 +197,7 @@ public class MeetingRemindersActivity extends AppCompatActivity {
                 item.setCompleted(checked);
                 if (checked) {
                     MeetingReminderManager.cancelReminder(this, item.getId());
+                    promptOpenLoopNote(item.getTitle());
                 } else {
                     MeetingReminderManager.scheduleReminder(this, item);
                 }

@@ -98,9 +98,40 @@
                 android:textColor="@color/gray_muted"
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-light"
-                android:layout_marginBottom="20dp" />
+                android:layout_marginBottom="16dp" />
 
-            <!-- Quote Card (tap to cycle quotes) -->
+            <!-- Personal If-Then Replacement Plan (shown BEFORE passive quote) -->
+            <LinearLayout
+                android:id="@+id/card_if_then_plan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tv_if_then_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="YOUR IF–THEN PLAN  ·  TAP TO EDIT"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.14"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:id="@+id/tv_if_then_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Set one replacement action (e.g., drink water, read 2 pages, 10 pushups)."
+                    android:textSize="15sp"
+                    android:lineSpacingExtra="4dp"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+
+            <!-- Quote Card (optional, tap to cycle quotes) -->
             <LinearLayout
                 android:id="@+id/card_blocked_quote"
                 android:layout_width="match_parent"

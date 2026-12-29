@@ -175,4 +175,59 @@ public class NotificationHelper {
             nm.notify(GROUP_SUMMARY_ID, summary.build());
         } catch (Exception ignored) {}
     }
+
+    public static final String CHANNEL_BATCH_ID = "focus_batch_digest";
+    private static final int BATCH_DIGEST_NOTIF_ID = 900200;
+
+    public static void ensureBatchChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (nm.getNotificationChannel(CHANNEL_BATCH_ID) == null) {
+                NotificationChannel channel = new NotificationChannel(
+                        CHANNEL_BATCH_ID,
+                        "Notification Batch Summary",
+                        NotificationManager.IMPORTANCE_DEFAULT
+                );
+                channel.setDescription("Scheduled summary digests (e.g. 12:30, 17:30, 20:30).");
+                channel.setShowBadge(true);
+                nm.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    public static void postBatchSummaryNotification(Context context,
+                                                    int count,
+                                                    String summaryLine,
+                                                    String detailLines) {
+        if (context == null || count <= 0) return;
+        if (!hasPostNotificationsPermission(context)) return;
+
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        ensureBatchChannel(context);
+
+        Intent openIntent = new Intent(context, NotificationBlockActivity.class);
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent pi = PendingIntent.getActivity(context, BATCH_DIGEST_NOTIF_ID, openIntent, flags);
+
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(context, CHANNEL_BATCH_ID)
+                : new Notification.Builder(context);
+
+        builder.setSmallIcon(R.drawable.ic_bw_notif)
+                .setContentTitle(count + " notification" + (count == 1 ? "" : "s") + " in your batch")
+                .setContentText(summaryLine)
+                .setStyle(new Notification.BigTextStyle().bigText(
+                        detailLines != null && !detailLines.isEmpty() ? detailLines : summaryLine))
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+        try {
+            nm.notify(BATCH_DIGEST_NOTIF_ID, builder.build());
+        } catch (Exception ignored) {}
+    }
 }

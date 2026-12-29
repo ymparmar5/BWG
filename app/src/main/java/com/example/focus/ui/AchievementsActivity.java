@@ -140,7 +140,9 @@ public class AchievementsActivity extends AppCompatActivity {
 
         tvLevelTitle.setText("LVL " + lvl.level + "  ·  " + lvl.title.toUpperCase());
         tvPointsTotal.setText(total + " pts");
-        tvPointsBreakdown.setText("Today: " + todayPts + "  ·  This week: " + weekPts);
+        String graceNote = prefs.isGraceDayUsedThisWeek() ? "grace used this wk" : "1 grace day ready";
+        tvPointsBreakdown.setText("Today: " + todayPts + "  ·  Week: " + weekPts
+                + "  ·  Streak: " + prefs.getKaizenStreak() + "d (" + graceNote + ")");
         progressLevel.setProgress(Math.round(lvl.progressToNext * 100f));
         if (lvl.nextCeiling > lvl.currentFloor) {
             tvLevelNext.setText((lvl.nextCeiling - total) + " to Lvl " + (lvl.level + 1));

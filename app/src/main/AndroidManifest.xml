@@ -166,6 +166,12 @@
             android:theme="@style/Theme.FocusLauncher"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".ui.SelfExperimentActivity"
+            android:exported="false"
+            android:label="7-Day Experiments"
+            android:theme="@style/Theme.FocusLauncher" />
+
         <service
             android:name=".service.FocusAccessibilityService"
             android:exported="true"
@@ -214,6 +220,14 @@
             <intent-filter>
                 <action android:name="com.example.focus.ACTION_MEETING_ALERT" />
                 <action android:name="com.example.focus.ACTION_MEETING_DONE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receiver.NotificationBatchReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.focus.ACTION_DELIVER_NOTIF_BATCH" />
             </intent-filter>
         </receiver>
 

@@ -7,7 +7,9 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
+import com.example.focus.automation.NotificationBatchManager;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.NotificationBatchEngine;
 import com.example.focus.engine.NotificationFilterEngine;
 import com.example.focus.engine.WhatsAppReplyEngine;
 import com.example.focus.util.NotificationHelper;
@@ -60,7 +62,18 @@ public class FocusNotificationListenerService extends NotificationListenerServic
 
             Log.d(TAG, (mirrorSilent ? "Silencing to shade: " : "Dismissing: ") + sbn.getPackageName());
             cancelNotification(sbn.getKey());
-            if (mirrorSilent) {
+            if (prefs.isNotifBatchEnabled()) {
+                String label = sbn.getPackageName();
+                try {
+                    android.content.pm.PackageManager pm = getPackageManager();
+                    label = pm.getApplicationLabel(pm.getApplicationInfo(sbn.getPackageName(), 0)).toString();
+                } catch (Exception ignored) {}
+                prefs.queueBatchedNotification(new NotificationBatchEngine.QueuedItem(
+                        sbn.getPackageName(), label, title, text,
+                        sbn.getPostTime() > 0L ? sbn.getPostTime() : System.currentTimeMillis()
+                ));
+                NotificationBatchManager.scheduleNextBatch(this);
+            } else if (mirrorSilent) {
                 NotificationHelper.postSilentMirroredNotification(this, sbn, title, text);
             }
         }

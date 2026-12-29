@@ -349,6 +349,14 @@ public class AppControlsActivity extends AppCompatActivity {
         cbHide.setChecked(prefs.isHidden(pkg));
         form.addView(cbHide);
 
+        // Optional personal If-Then replacement plan
+        form.addView(makeSectionLabel("IF–THEN PLAN (OPTIONAL)"));
+        EditText ifThenInput = new EditText(this);
+        ifThenInput.setHint("If I open this app -> I will...");
+        String existingIfThen = prefs.getIfThenPlanForPackage(pkg);
+        if (!existingIfThen.isEmpty()) ifThenInput.setText(existingIfThen);
+        form.addView(ifThenInput);
+
         new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
                 .setTitle(app.getDisplayLabel())
                 .setView(scroll)
@@ -384,6 +392,9 @@ public class AppControlsActivity extends AppCompatActivity {
 
                     if (cbHide.isChecked()) prefs.hideApp(pkg);
                     else prefs.unhideApp(pkg);
+
+                    String ruleVal = ifThenInput.getText() != null ? ifThenInput.getText().toString().trim() : "";
+                    prefs.setIfThenPlanForPackage(pkg, ruleVal);
 
                     renderList();
                     Toast.makeText(this, "Saved " + app.getDisplayLabel(), Toast.LENGTH_SHORT).show();
