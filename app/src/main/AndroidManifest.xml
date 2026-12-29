@@ -153,6 +153,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.AppControlsActivity"
+            android:exported="false"
+            android:label="Manage Apps"
+            android:theme="@style/Theme.FocusLauncher"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.WhatsAppAutoReplyActivity"
             android:exported="false"
             android:label="WhatsApp Auto-Replier"

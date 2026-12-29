@@ -69,6 +69,7 @@ import com.example.focus.ui.MeetingRemindersActivity;
 import com.example.focus.ui.MenuActivity;
 import com.example.focus.ui.view.Brain3DView;
 import com.example.focus.service.FocusAccessibilityService;
+import com.example.focus.ui.AppControlsActivity;
 import com.example.focus.ui.AppDrawerAdapter;
 import com.example.focus.ui.BlockedInterceptActivity;
 import com.example.focus.ui.FavoritesAdapter;
@@ -1059,6 +1060,7 @@ public class MainActivity extends AppCompatActivity {
         String notifAction = isNotifBlocked ? getString(R.string.unblock_notifications) : getString(R.string.block_notifications);
 
         CharSequence[] options = new CharSequence[]{
+                "App controls",
                 favAction,
                 getString(R.string.rename_app),
                 getString(R.string.set_limits),
@@ -1074,6 +1076,11 @@ public class MainActivity extends AppCompatActivity {
                 .setItems(options, (dialog, which) -> {
                     switch (which) {
                         case 0:
+                            Intent ctrlIntent = new Intent(this, AppControlsActivity.class);
+                            ctrlIntent.putExtra(AppControlsActivity.EXTRA_PACKAGE, app.getPackageName());
+                            startActivity(ctrlIntent);
+                            break;
+                        case 1:
                             if (isFav) {
                                 prefs.removeFavorite(app.getPackageName());
                             } else {
@@ -1084,26 +1091,26 @@ public class MainActivity extends AppCompatActivity {
                             }
                             loadApps();
                             break;
-                        case 1:
+                        case 2:
                             showRenameAppDialog(app);
                             break;
-                        case 2:
+                        case 3:
                             showSetLimitsDialog(app);
                             break;
-                        case 3:
+                        case 4:
                             showMindfulDelayDialog(app);
                             break;
-                        case 4:
+                        case 5:
                             toggleNotificationFilter(app);
                             break;
-                        case 5:
+                        case 6:
                             prefs.hideApp(app.getPackageName());
                             loadApps();
                             break;
-                        case 6:
+                        case 7:
                             AppHelper.openAppInfo(this, app.getPackageName());
                             break;
-                        case 7:
+                        case 8:
                             AppHelper.uninstallApp(this, app.getPackageName());
                             break;
                     }
@@ -1113,6 +1120,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showFavoriteOptionsDialog(AppItem app) {
         CharSequence[] options = new CharSequence[]{
+                "App controls",
                 getString(R.string.remove_from_favorites),
                 getString(R.string.rename_app),
                 getString(R.string.hide_app)
@@ -1122,11 +1130,15 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle(app.getDisplayLabel())
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
+                        Intent ctrlIntent = new Intent(this, AppControlsActivity.class);
+                        ctrlIntent.putExtra(AppControlsActivity.EXTRA_PACKAGE, app.getPackageName());
+                        startActivity(ctrlIntent);
+                    } else if (which == 1) {
                         prefs.removeFavorite(app.getPackageName());
                         loadApps();
-                    } else if (which == 1) {
-                        showRenameAppDialog(app);
                     } else if (which == 2) {
+                        showRenameAppDialog(app);
+                    } else if (which == 3) {
                         prefs.hideApp(app.getPackageName());
                         loadApps();
                         Toast.makeText(this, app.getDisplayLabel() + " moved to Hidden Apps", Toast.LENGTH_SHORT).show();

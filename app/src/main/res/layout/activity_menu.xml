@@ -2,53 +2,54 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
-    android:fitsSystemWindows="true"
-    android:orientation="vertical"
-    android:paddingStart="@dimen/space_lg"
-    android:paddingTop="@dimen/space_md"
-    android:paddingEnd="@dimen/space_lg">
+    android:orientation="vertical">
 
-    <!-- Clean Header -->
+    <!-- 4 simple top-level tabs -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingBottom="@dimen/space_md">
+        android:paddingStart="@dimen/page_padding_h"
+        android:paddingTop="@dimen/space_md"
+        android:paddingEnd="@dimen/page_padding_h"
+        android:paddingBottom="@dimen/space_xs">
 
-        <ImageView
-            android:id="@+id/btn_menu_back"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
-            android:padding="@dimen/space_xs"
-            android:src="@drawable/ic_arrow_back" />
+        <LinearLayout
+            style="@style/Widget.Focus.Segment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_xs"
-            android:layout_weight="1"
-            android:text="Focus Control"
-            android:textAppearance="@style/TextAppearance.Focus.Title" />
+            <TextView
+                android:id="@+id/tab_ctrl_today"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Today" />
 
-        <TextView
-            android:id="@+id/btn_menu_perm_pill"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_segment"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="sans-serif-medium"
-            android:paddingStart="12dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="6dp"
-            android:text="0/7"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="12sp" />
+            <TextView
+                android:id="@+id/tab_ctrl_block"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Block" />
+
+            <TextView
+                android:id="@+id/tab_ctrl_insights"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Insights" />
+
+            <TextView
+                android:id="@+id/tab_ctrl_settings"
+                style="@style/Widget.Focus.SegmentItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Settings" />
+        </LinearLayout>
     </LinearLayout>
 
     <ScrollView
@@ -62,132 +63,131 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:paddingStart="@dimen/page_padding_h"
+            android:paddingTop="@dimen/space_sm"
+            android:paddingEnd="@dimen/page_padding_h"
             android:paddingBottom="@dimen/space_2xl">
 
-            <!-- Single Frosted Segmented Mode Switcher -->
+            <!-- Mode strip (shown on Today tab) -->
             <LinearLayout
+                android:id="@+id/section_ctrl_modes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_lg"
-                android:background="@drawable/bg_glass_segment"
-                android:orientation="horizontal"
-                android:padding="4dp">
+                android:orientation="vertical">
 
-                <TextView android:id="@+id/chip_preset_normal" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:background="@drawable/bg_glass_segment_item" android:clickable="true" android:focusable="true" android:fontFamily="sans-serif-medium" android:gravity="center" android:text="Normal" android:textColor="@color/focus_chip_text" android:textSize="12sp" />
-                <TextView android:id="@+id/chip_preset_study" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:background="@drawable/bg_glass_segment_item" android:clickable="true" android:focusable="true" android:fontFamily="sans-serif-medium" android:gravity="center" android:text="Study" android:textColor="@color/focus_chip_text" android:textSize="12sp" />
-                <TextView android:id="@+id/chip_preset_deep" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:background="@drawable/bg_glass_segment_item" android:clickable="true" android:focusable="true" android:fontFamily="sans-serif-medium" android:gravity="center" android:text="Deep" android:textColor="@color/focus_chip_text" android:textSize="12sp" />
-                <TextView android:id="@+id/chip_preset_sleep" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:background="@drawable/bg_glass_segment_item" android:clickable="true" android:focusable="true" android:fontFamily="sans-serif-medium" android:gravity="center" android:text="Sleep" android:textColor="@color/focus_chip_text" android:textSize="12sp" />
+                <TextView
+                    style="@style/Widget.Focus.Section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:text="MODE" />
+
+                <LinearLayout
+                    style="@style/Widget.Focus.Segment"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/chip_preset_normal"
+                        style="@style/Widget.Focus.SegmentItem"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Normal" />
+
+                    <TextView
+                        android:id="@+id/chip_preset_study"
+                        style="@style/Widget.Focus.SegmentItem"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Study" />
+
+                    <TextView
+                        android:id="@+id/chip_preset_deep"
+                        style="@style/Widget.Focus.SegmentItem"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Deep" />
+
+                    <TextView
+                        android:id="@+id/chip_preset_sleep"
+                        style="@style/Widget.Focus.SegmentItem"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Sleep" />
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- Compartment 1: Tools (4x2 clean icon launcher) -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="8dp"
-                android:text="TOOLS"
-                android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
-
+            <!-- Feed switches (shown on Block tab) -->
             <LinearLayout
-                android:id="@+id/container_menu_grid"
-                style="@style/Widget.Focus.Card.Glass"
+                android:id="@+id/section_ctrl_feeds"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_lg"
                 android:orientation="vertical"
-                android:paddingStart="8dp"
-                android:paddingTop="14dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="10dp" />
+                android:visibility="gone">
 
-            <!-- Compartment 2: Controls & Safety -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="8dp"
-                android:text="CONTROLS"
-                android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
-
-            <LinearLayout
-                style="@style/Widget.Focus.Card.Glass"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_lg"
-                android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="4dp">
+                <TextView
+                    style="@style/Widget.Focus.Section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:text="FEEDS" />
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_menu_yt"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
+                    android:minHeight="@dimen/row_min_height"
+                    android:paddingTop="@dimen/space_sm"
+                    android:paddingBottom="@dimen/space_sm"
                     android:text="YouTube Shorts"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="15sp" />
+                    android:textAppearance="@style/TextAppearance.Focus.Body" />
 
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+                <View
+                    style="@style/Widget.Focus.Divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/divider_thickness" />
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_menu_ig"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
+                    android:minHeight="@dimen/row_min_height"
+                    android:paddingTop="@dimen/space_sm"
+                    android:paddingBottom="@dimen/space_sm"
                     android:text="Instagram Reels"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="15sp" />
+                    android:textAppearance="@style/TextAppearance.Focus.Body" />
 
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
+                <View
+                    style="@style/Widget.Focus.Divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/divider_thickness" />
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switch_menu_wa"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
+                    android:minHeight="@dimen/row_min_height"
+                    android:paddingTop="@dimen/space_sm"
+                    android:paddingBottom="@dimen/space_sm"
                     android:text="WhatsApp Status"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textSize="15sp" />
+                    android:textAppearance="@style/TextAppearance.Focus.Body" />
 
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/focusDividerColor" />
-
-                <LinearLayout
-                    android:id="@+id/container_menu_blocking"
+                <View
+                    style="@style/Widget.Focus.Divider"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:layout_height="@dimen/divider_thickness" />
             </LinearLayout>
 
-            <!-- Compartment 3: Appearance & System -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="8dp"
-                android:text="SYSTEM"
-                android:textAppearance="@style/TextAppearance.Focus.SectionLabel" />
-
+            <!-- Dynamic flat rows for active tab -->
             <LinearLayout
-                style="@style/Widget.Focus.Card.Glass"
+                android:id="@+id/container_ctrl_rows"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="4dp">
-
-                <LinearLayout
-                    android:id="@+id/container_menu_system"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
+                android:orientation="vertical" />
 
         </LinearLayout>
     </ScrollView>

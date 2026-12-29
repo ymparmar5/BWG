@@ -1,7 +1,219 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Dark Monochrome Glass Theme -->
+    <!-- ============================================================ -->
+    <!-- 1. THEME ATTRIBUTES                                          -->
+    <!-- ============================================================ -->
+    <attr name="focusDividerColor" format="color" />
+    <attr name="focusSectionHeaderColor" format="color" />
+
+    <attr name="focusBackgroundColor" format="color" />
+    <attr name="focusSurfaceColor" format="color" />
+    <attr name="focusSurfacePressedColor" format="color" />
+    <attr name="focusSurfaceHoverColor" format="color" />
+    <attr name="focusDialogSurfaceColor" format="color" />
+    <attr name="focusBorderColor" format="color" />
+    <attr name="focusBorderBrightColor" format="color" />
+    <attr name="focusBorderFocusColor" format="color" />
+    <attr name="focusTextDisabledColor" format="color" />
+
+    <attr name="focusButtonPrimaryFaceColor" format="color" />
+    <attr name="focusButtonPrimaryHoverColor" format="color" />
+    <attr name="focusButtonPrimaryBorderColor" format="color" />
+    <attr name="focusButtonPrimaryEdgeColor" format="color" />
+    <attr name="focusButtonPrimaryTextColor" format="color" />
+
+    <attr name="focusButtonSecondaryBackingColor" format="color" />
+    <attr name="focusButtonSecondaryFillColor" format="color" />
+    <attr name="focusButtonSecondaryHoverColor" format="color" />
+    <attr name="focusButtonSecondaryBorderColor" format="color" />
+    <attr name="focusButtonSecondaryEdgeColor" format="color" />
+
+    <attr name="focusButtonDisabledFillColor" format="color" />
+    <attr name="focusButtonDisabledEdgeColor" format="color" />
+
+    <attr name="focusChipSelectedFillColor" format="color" />
+    <attr name="focusChipSelectedTextColor" format="color" />
+    <attr name="focusInputFillColor" format="color" />
+    <attr name="focusSwitchTrackOffColor" format="color" />
+    <attr name="focusSwitchTrackOnColor" format="color" />
+    <attr name="focusSwitchThumbOffColor" format="color" />
+    <attr name="focusSwitchThumbOnColor" format="color" />
+    <attr name="focusSliderTrackColor" format="color" />
+    <attr name="focusSliderProgressColor" format="color" />
+
+    <attr name="focusRingTrackColor" format="color" />
+    <attr name="focusRingProgressColor" format="color" />
+    <attr name="focusShimmerColor" format="color" />
+
+    <!-- ============================================================ -->
+    <!-- 2. COLORS (monochrome only, no gradients, no accent colors)  -->
+    <!-- ============================================================ -->
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="white_translucent">#B3FFFFFF</color>
+    <color name="transparent">#00000000</color>
+
+    <!-- Legacy aliases kept for untouched screens until full migration -->
+    <color name="gray_muted">#8A8A8A</color>
+    <color name="gray_dark">#1A1A1A</color>
+    <color name="gray_border">#2E2E2E</color>
+
+    <!-- Dark palette (flat #0D0D0D) -->
+    <color name="theme_bg_dark">#0D0D0D</color>
+    <color name="theme_surface_dark">#1A1A1A</color>
+    <color name="theme_surface_pressed_dark">#262626</color>
+    <color name="theme_surface_hover_dark">#222222</color>
+    <color name="theme_dialog_surface_dark">#1A1A1A</color>
+    <color name="theme_border_dark">#2E2E2E</color>
+    <color name="theme_border_bright_dark">#4D4D4D</color>
+    <color name="theme_border_focus_dark">#FFFFFF</color>
+    <color name="theme_text_dark">#FFFFFF</color>
+    <color name="theme_subtext_dark">#B3FFFFFF</color>
+    <color name="theme_text_disabled_dark">#8A8A8A</color>
+    <color name="theme_divider_dark">#262626</color>
+
+    <color name="btn_primary_face_dark">#FFFFFF</color>
+    <color name="btn_primary_hover_dark">#F0F0F0</color>
+    <color name="btn_primary_border_dark">#FFFFFF</color>
+    <color name="btn_primary_edge_dark">#8A8A8A</color>
+    <color name="btn_primary_text_dark">#111111</color>
+    <color name="btn_secondary_edge_dark">#3D3D3D</color>
+    <color name="btn_disabled_fill_dark">#1F1F1F</color>
+    <color name="btn_disabled_edge_dark">#2A2A2A</color>
+
+    <color name="chip_selected_fill_dark">#FFFFFF</color>
+    <color name="chip_selected_text_dark">#111111</color>
+    <color name="input_fill_dark">#1A1A1A</color>
+    <color name="switch_track_off_dark">#333333</color>
+    <color name="switch_track_on_dark">#8A8A8A</color>
+    <color name="switch_thumb_off_dark">#B3FFFFFF</color>
+    <color name="switch_thumb_on_dark">#FFFFFF</color>
+    <color name="slider_track_dark">#333333</color>
+    <color name="slider_progress_dark">#FFFFFF</color>
+    <color name="ring_track_dark">#2E2E2E</color>
+    <color name="ring_progress_dark">#FFFFFF</color>
+    <color name="shimmer_band_dark">#00000000</color>
+
+    <!-- Light palette (flat #F2F2F2) -->
+    <color name="theme_bg_light">#F2F2F2</color>
+    <color name="theme_surface_light">#E6E6E6</color>
+    <color name="theme_surface_pressed_light">#DCDCDC</color>
+    <color name="theme_surface_hover_light">#E0E0E0</color>
+    <color name="theme_dialog_surface_light">#FFFFFF</color>
+    <color name="theme_border_light">#CFCFCF</color>
+    <color name="theme_border_bright_light">#9E9E9E</color>
+    <color name="theme_border_focus_light">#111111</color>
+    <color name="theme_text_light">#111111</color>
+    <color name="theme_subtext_light">#525252</color>
+    <color name="theme_text_disabled_light">#6B6B6B</color>
+    <color name="theme_divider_light">#D9D9D9</color>
+
+    <color name="btn_primary_face_light">#FFFFFF</color>
+    <color name="btn_primary_hover_light">#F8F8F8</color>
+    <color name="btn_primary_border_light">#CFCFCF</color>
+    <color name="btn_primary_edge_light">#8A8A8A</color>
+    <color name="btn_primary_text_light">#111111</color>
+    <color name="btn_secondary_edge_light">#C2C2C2</color>
+    <color name="btn_disabled_fill_light">#E5E5E5</color>
+    <color name="btn_disabled_edge_light">#C9C9C9</color>
+
+    <color name="chip_selected_fill_light">#111111</color>
+    <color name="chip_selected_text_light">#FFFFFF</color>
+    <color name="input_fill_light">#FFFFFF</color>
+    <color name="switch_track_off_light">#CCCCCC</color>
+    <color name="switch_track_on_light">#595959</color>
+    <color name="switch_thumb_off_light">#FFFFFF</color>
+    <color name="switch_thumb_on_light">#111111</color>
+    <color name="slider_track_light">#D6D6D6</color>
+    <color name="slider_progress_light">#111111</color>
+    <color name="ring_track_light">#D8D8D8</color>
+    <color name="ring_progress_light">#111111</color>
+    <color name="shimmer_band_light">#00000000</color>
+
+    <!-- ============================================================ -->
+    <!-- 3. FONTS                                                     -->
+    <!-- ============================================================ -->
+    <string name="focus_font_regular" translatable="false">sans-serif</string>
+    <string name="focus_font_medium" translatable="false">sans-serif-medium</string>
+
+    <dimen name="text_label_sm">11sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+    <dimen name="text_chip">13sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+    <dimen name="text_button">15sp</dimen>
+    <dimen name="text_title_lg">22sp</dimen>
+
+    <!-- ============================================================ -->
+    <!-- 4. CORNER RADII                                              -->
+    <!-- ============================================================ -->
+    <dimen name="radius_none">0dp</dimen>
+    <dimen name="radius_sm">8dp</dimen>
+    <dimen name="radius_md">12dp</dimen>
+    <dimen name="radius_lg">16dp</dimen>
+    <dimen name="pill_corner_radius">999dp</dimen>
+
+    <!-- Legacy radius aliases -->
+    <dimen name="glass_corner_radius">16dp</dimen>
+    <dimen name="input_corner_radius">12dp</dimen>
+    <dimen name="list_row_corner_radius">12dp</dimen>
+
+    <!-- ============================================================ -->
+    <!-- 5. SPACING & COMPONENT SIZES                                 -->
+    <!-- ============================================================ -->
+    <dimen name="space_2xs">4dp</dimen>
+    <dimen name="space_xs">8dp</dimen>
+    <dimen name="space_sm">12dp</dimen>
+    <dimen name="space_md">16dp</dimen>
+    <dimen name="space_lg">20dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+    <dimen name="space_2xl">32dp</dimen>
+
+    <dimen name="page_padding_h">20dp</dimen>
+    <dimen name="page_padding_top">16dp</dimen>
+    <dimen name="page_header_min_height">48dp</dimen>
+    <dimen name="touch_target_min">48dp</dimen>
+    <dimen name="row_min_height">52dp</dimen>
+    <dimen name="row_padding_v">14dp</dimen>
+    <dimen name="section_gap_top">28dp</dimen>
+    <dimen name="section_gap_bottom">8dp</dimen>
+
+    <dimen name="icon_sm">20dp</dimen>
+    <dimen name="icon_md">22dp</dimen>
+    <dimen name="icon_lg">24dp</dimen>
+
+    <dimen name="glass_border_width">1dp</dimen>
+    <dimen name="glass_border_focus_width">2dp</dimen>
+    <dimen name="divider_thickness">1dp</dimen>
+
+    <dimen name="button_min_height">54dp</dimen>
+    <dimen name="button_edge_height">6dp</dimen>
+    <dimen name="button_press_offset">5dp</dimen>
+    <dimen name="button_edge_pressed">1dp</dimen>
+    <dimen name="button_padding_horizontal">22dp</dimen>
+    <dimen name="button_padding_top">8dp</dimen>
+    <dimen name="button_padding_bottom">14dp</dimen>
+
+    <dimen name="chip_min_height">40dp</dimen>
+    <dimen name="chip_padding_horizontal">12dp</dimen>
+    <dimen name="chip_padding_vertical">8dp</dimen>
+    <dimen name="input_min_height">48dp</dimen>
+    <dimen name="input_padding_horizontal">14dp</dimen>
+    <dimen name="input_padding_vertical">12dp</dimen>
+    <dimen name="time_pill_padding_horizontal">14dp</dimen>
+    <dimen name="time_pill_padding_vertical">6dp</dimen>
+
+    <dimen name="progress_ring_size">176dp</dimen>
+    <dimen name="progress_ring_stroke">8dp</dimen>
+    <dimen name="progress_ring_padding">4dp</dimen>
+    <dimen name="progress_ring_text_size">52sp</dimen>
+    <dimen name="progress_ring_subtext_size">11sp</dimen>
+    <dimen name="progress_ring_text_offset_y">6dp</dimen>
+    <dimen name="progress_ring_subtext_gap">22dp</dimen>
+
+    <!-- ============================================================ -->
+    <!-- 6. THEMES                                                    -->
+    <!-- ============================================================ -->
     <style name="Theme.FocusLauncher" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/theme_bg_dark</item>
         <item name="android:colorBackground">@color/theme_bg_dark</item>
@@ -12,12 +224,12 @@
         <item name="android:textColorPrimary">@color/theme_text_dark</item>
         <item name="android:textColorSecondary">@color/theme_subtext_dark</item>
         <item name="android:textColorHint">@color/theme_subtext_dark</item>
+        <item name="android:fontFamily">@string/focus_font_regular</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
         <item name="colorAccent">@color/white</item>
         <item name="colorControlActivated">@color/white</item>
         <item name="colorControlNormal">@color/theme_border_dark</item>
 
-        <!-- Semantic tokens -->
         <item name="focusDividerColor">@color/theme_divider_dark</item>
         <item name="focusSectionHeaderColor">@color/theme_subtext_dark</item>
         <item name="focusBackgroundColor">@color/theme_bg_dark</item>
@@ -59,7 +271,6 @@
         <item name="focusRingProgressColor">@color/ring_progress_dark</item>
         <item name="focusShimmerColor">@color/shimmer_band_dark</item>
 
-        <!-- Default component themes -->
         <item name="buttonStyle">@style/Widget.Focus.Button.Secondary</item>
         <item name="editTextStyle">@style/Widget.Focus.EditText</item>
         <item name="checkboxStyle">@style/Widget.Focus.CheckBox</item>
@@ -70,7 +281,6 @@
         <item name="bottomSheetDialogTheme">@style/Theme.Focus.BottomSheetDialog</item>
     </style>
 
-    <!-- Light Monochrome Glass Theme -->
     <style name="Theme.FocusLauncher.Light" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/theme_bg_light</item>
         <item name="android:colorBackground">@color/theme_bg_light</item>
@@ -81,12 +291,12 @@
         <item name="android:textColorPrimary">@color/theme_text_light</item>
         <item name="android:textColorSecondary">@color/theme_subtext_light</item>
         <item name="android:textColorHint">@color/theme_subtext_light</item>
+        <item name="android:fontFamily">@string/focus_font_regular</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
         <item name="colorAccent">@color/theme_text_light</item>
         <item name="colorControlActivated">@color/theme_text_light</item>
         <item name="colorControlNormal">@color/theme_border_bright_light</item>
 
-        <!-- Semantic tokens -->
         <item name="focusDividerColor">@color/theme_divider_light</item>
         <item name="focusSectionHeaderColor">@color/theme_subtext_light</item>
         <item name="focusBackgroundColor">@color/theme_bg_light</item>
@@ -128,7 +338,6 @@
         <item name="focusRingProgressColor">@color/ring_progress_light</item>
         <item name="focusShimmerColor">@color/shimmer_band_light</item>
 
-        <!-- Default component themes -->
         <item name="buttonStyle">@style/Widget.Focus.Button.Secondary</item>
         <item name="editTextStyle">@style/Widget.Focus.EditText</item>
         <item name="checkboxStyle">@style/Widget.Focus.CheckBox</item>
@@ -139,13 +348,64 @@
         <item name="bottomSheetDialogTheme">@style/Theme.Focus.BottomSheetDialog</item>
     </style>
 
-    <!-- Reusable Card -->
+    <!-- ============================================================ -->
+    <!-- 7. SHARED FLAT PAGE & COMPONENT STYLES (no nested borders)   -->
+    <!-- ============================================================ -->
+    <style name="Widget.Focus.Divider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/divider_thickness</item>
+        <item name="android:background">?attr/focusDividerColor</item>
+    </style>
+
+    <style name="Widget.Focus.Section" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/section_gap_top</item>
+        <item name="android:layout_marginBottom">@dimen/section_gap_bottom</item>
+        <item name="android:textAppearance">@style/TextAppearance.Focus.SectionLabel</item>
+    </style>
+
+    <style name="Widget.Focus.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/row_min_height</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingTop">@dimen/row_padding_v</item>
+        <item name="android:paddingBottom">@dimen/row_padding_v</item>
+        <item name="android:background">@drawable/bg_flat_row_press</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Widget.Focus.Segment" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_flat_segment</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:padding">@dimen/space_2xs</item>
+    </style>
+
+    <style name="Widget.Focus.SegmentItem" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/chip_min_height</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_flat_segment_item</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/focus_chip_text</item>
+        <item name="android:textSize">@dimen/text_chip</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
+    </style>
+
+    <!-- Legacy/existing component styles (still used by untouched screens) -->
     <style name="Widget.Focus.Card.Glass" parent="">
         <item name="android:background">@drawable/bg_glass_card</item>
         <item name="android:padding">@dimen/space_lg</item>
     </style>
 
-    <!-- Reusable Tactile Pill Buttons (min 54dp total = 48dp face + 6dp bottom edge) -->
     <style name="Widget.Focus.Button.Primary" parent="Widget.AppCompat.Button">
         <item name="android:background">@drawable/bg_btn_primary_3d</item>
         <item name="backgroundTint">@null</item>
@@ -153,7 +413,7 @@
         <item name="android:stateListAnimator">@null</item>
         <item name="android:textColor">@color/focus_btn_primary_text</item>
         <item name="android:textSize">@dimen/text_button</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:minHeight">@dimen/button_min_height</item>
         <item name="android:paddingStart">@dimen/button_padding_horizontal</item>
@@ -170,7 +430,7 @@
         <item name="android:stateListAnimator">@null</item>
         <item name="android:textColor">@color/focus_btn_secondary_text</item>
         <item name="android:textSize">@dimen/text_button</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:minHeight">@dimen/button_min_height</item>
         <item name="android:paddingStart">@dimen/button_padding_horizontal</item>
@@ -180,12 +440,11 @@
         <item name="android:gravity">center</item>
     </style>
 
-    <!-- Reusable Chip -->
     <style name="Widget.Focus.Chip" parent="">
         <item name="android:background">@drawable/bg_chip_glass</item>
         <item name="android:textColor">@color/focus_chip_text</item>
         <item name="android:textSize">@dimen/text_chip</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
         <item name="android:gravity">center</item>
         <item name="android:minHeight">@dimen/chip_min_height</item>
         <item name="android:paddingStart">@dimen/chip_padding_horizontal</item>
@@ -196,7 +455,6 @@
         <item name="android:focusable">true</item>
     </style>
 
-    <!-- Reusable Text Field -->
     <style name="Widget.Focus.EditText" parent="Widget.AppCompat.EditText">
         <item name="android:background">@drawable/bg_input_glass</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
@@ -209,9 +467,8 @@
         <item name="android:paddingBottom">@dimen/input_padding_vertical</item>
     </style>
 
-    <!-- Reusable List Row -->
     <style name="Widget.Focus.ListRow" parent="">
-        <item name="android:background">@drawable/bg_list_row_glass</item>
+        <item name="android:background">@drawable/bg_flat_row_press</item>
         <item name="android:paddingStart">@dimen/space_md</item>
         <item name="android:paddingEnd">@dimen/space_md</item>
         <item name="android:paddingTop">@dimen/space_sm</item>
@@ -220,19 +477,17 @@
         <item name="android:focusable">true</item>
     </style>
 
-    <!-- Reusable Floating Time Pill -->
     <style name="Widget.Focus.TimePill" parent="">
-        <item name="android:background">@drawable/bg_time_pill_glass</item>
+        <item name="android:background">@drawable/bg_flat_segment</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="android:textSize">@dimen/text_chip</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
         <item name="android:paddingStart">@dimen/time_pill_padding_horizontal</item>
         <item name="android:paddingEnd">@dimen/time_pill_padding_horizontal</item>
         <item name="android:paddingTop">@dimen/time_pill_padding_vertical</item>
         <item name="android:paddingBottom">@dimen/time_pill_padding_vertical</item>
     </style>
 
-    <!-- Switch, CheckBox, SeekBar -->
     <style name="Widget.Focus.Switch" parent="Widget.AppCompat.CompoundButton.Switch">
         <item name="thumbTint">@color/focus_switch_thumb</item>
         <item name="trackTint">@color/focus_switch_track</item>
@@ -249,7 +504,6 @@
         <item name="android:thumb">@drawable/bg_slider_thumb</item>
     </style>
 
-    <!-- Dialog & Bottom Sheet Themes -->
     <style name="Theme.Focus.Dialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
         <item name="android:windowBackground">@drawable/bg_glass_dialog</item>
         <item name="android:textColorPrimary">?android:attr/textColorPrimary</item>
@@ -263,7 +517,7 @@
     <style name="Widget.Focus.DialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
         <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
     </style>
 
     <style name="Theme.Focus.BottomSheetDialog" parent="Theme.MaterialComponents.BottomSheetDialog">
@@ -277,22 +531,32 @@
         <item name="backgroundTint">@null</item>
     </style>
 
-    <!-- Typography helpers -->
+    <!-- ============================================================ -->
+    <!-- 8. TYPOGRAPHY                                                -->
+    <!-- ============================================================ -->
     <style name="TextAppearance.Focus.Title" parent="TextAppearance.AppCompat.Title">
         <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="android:textSize">@dimen/text_title_lg</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
+    </style>
+
+    <style name="TextAppearance.Focus.Body" parent="TextAppearance.AppCompat.Body1">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:fontFamily">@string/focus_font_regular</item>
     </style>
 
     <style name="TextAppearance.Focus.BodySecondary" parent="TextAppearance.AppCompat.Body1">
         <item name="android:textColor">?android:attr/textColorSecondary</item>
         <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:fontFamily">@string/focus_font_regular</item>
     </style>
 
     <style name="TextAppearance.Focus.SectionLabel" parent="TextAppearance.AppCompat.Caption">
         <item name="android:textColor">?attr/focusSectionHeaderColor</item>
         <item name="android:textSize">@dimen/text_label_sm</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:letterSpacing">0.1</item>
+        <item name="android:fontFamily">@string/focus_font_medium</item>
+        <item name="android:letterSpacing">0.08</item>
     </style>
+
 </resources>

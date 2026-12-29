@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Shared flat header (no description, no gradient, no sparkles) -->
+    <LinearLayout
+        android:id="@+id/page_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/page_header_min_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_sm"
+        android:paddingTop="@dimen/space_xs"
+        android:paddingEnd="@dimen/page_padding_h"
+        android:paddingBottom="@dimen/space_xs">
+
+        <ImageView
+            android:id="@+id/page_back"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:padding="@dimen/space_sm"
+            android:src="@drawable/ic_arrow_back" />
+
+        <TextView
+            android:id="@+id/page_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_2xs"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.Focus.Title" />
+
+        <TextView
+            android:id="@+id/page_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_flat_row_press"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@string/focus_font_medium"
+            android:minHeight="@dimen/chip_min_height"
+            android:gravity="center"
+            android:paddingStart="@dimen/space_sm"
+            android:paddingEnd="@dimen/space_xs"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="@dimen/text_chip"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/page_header_divider"
+        style="@style/Widget.Focus.Divider"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_thickness" />
+
+    <!-- Screen body slot -->
+    <FrameLayout
+        android:id="@+id/page_content_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+</LinearLayout>

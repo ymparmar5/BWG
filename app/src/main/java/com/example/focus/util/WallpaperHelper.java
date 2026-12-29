@@ -6,10 +6,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.net.Uri;
@@ -252,58 +248,17 @@ public final class WallpaperHelper {
     }
 
     private static Bitmap generatePresetBitmap(int mode, boolean isDark) {
-        int w = 720;
-        int h = 1280;
+        int w = 64;
+        int h = 64;
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-
+        // Flat monochrome tones only (no gradients)
         if (mode == FocusPreferences.WALLPAPER_MIST) {
-            p.setShader(new LinearGradient(0, 0, w, h,
-                    isDark ? new int[]{0xFF0A0A0A, 0xFF1D1D1D, 0xFF0E0E0E}
-                            : new int[]{0xFFE6E6E6, 0xFFF5F5F5, 0xFFD9D9D9},
-                    null, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, p);
-
-            p.setShader(new RadialGradient(w * 0.18f, h * 0.22f, w * 0.78f,
-                    isDark ? 0x80FFFFFF : 0xBFFFFFFF, Color.TRANSPARENT, Shader.TileMode.CLAMP));
-            c.drawCircle(w * 0.18f, h * 0.22f, w * 0.78f, p);
-
-            p.setShader(new RadialGradient(w * 0.85f, h * 0.62f, w * 0.72f,
-                    isDark ? 0x66A8A8A8 : 0x80808080, Color.TRANSPARENT, Shader.TileMode.CLAMP));
-            c.drawCircle(w * 0.85f, h * 0.62f, w * 0.72f, p);
-
-            p.setShader(new RadialGradient(w * 0.35f, h * 0.88f, w * 0.65f,
-                    isDark ? 0x48FFFFFF : 0x99FFFFFF, Color.TRANSPARENT, Shader.TileMode.CLAMP));
-            c.drawCircle(w * 0.35f, h * 0.88f, w * 0.65f, p);
+            c.drawColor(isDark ? 0xFF0D0D0D : 0xFFF2F2F2);
         } else if (mode == FocusPreferences.WALLPAPER_DUNES) {
-            c.drawColor(isDark ? 0xFF0C0C0C : 0xFFECECEC);
-            for (int i = 0; i < 4; i++) {
-                Path path = new Path();
-                float baseY = h * (0.20f + i * 0.21f);
-                path.moveTo(0, h);
-                path.lineTo(0, baseY);
-                path.cubicTo(w * 0.33f, baseY - 140 + i * 25, w * 0.66f, baseY + 130 - i * 15, w, baseY - 40);
-                path.lineTo(w, h);
-                path.close();
-                p.setShader(new LinearGradient(0, baseY - 140, 0, h,
-                        isDark ? new int[]{Color.argb(55 + i * 22, 235, 235, 235), 0xFF0A0A0A}
-                                : new int[]{Color.argb(65 + i * 18, 95, 95, 95), 0xFFF5F5F5},
-                        null, Shader.TileMode.CLAMP));
-                c.drawPath(path, p);
-            }
+            c.drawColor(isDark ? 0xFF141414 : 0xFFEAEAEA);
         } else {
-            // WALLPAPER_ECLIPSE
-            c.drawColor(isDark ? 0xFF080808 : 0xFFEAEAEA);
-            p.setShader(new RadialGradient(w * 0.5f, h * 0.38f, w * 0.72f,
-                    isDark ? new int[]{0xAAFFFFFF, 0x33B0B0B0, Color.TRANSPARENT}
-                            : new int[]{0xCCFFFFFF, 0x66888888, Color.TRANSPARENT},
-                    new float[]{0.32f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-            c.drawCircle(w * 0.5f, h * 0.38f, w * 0.72f, p);
-
-            p.setShader(null);
-            p.setColor(isDark ? 0xFF0C0C0C : 0xFFE2E2E2);
-            c.drawCircle(w * 0.5f, h * 0.38f, w * 0.28f, p);
+            c.drawColor(isDark ? 0xFF0A0A0A : 0xFFE5E5E5);
         }
         return bmp;
     }

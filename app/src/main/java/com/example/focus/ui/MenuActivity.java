@@ -28,28 +28,39 @@ import com.example.focus.automation.AutomationManager;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.DailyReflectionEngine;
 import com.example.focus.engine.FocusPresetEngine;
+import com.example.focus.engine.PointsEngine;
 import com.example.focus.engine.UsageTrackerEngine;
+import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
 import com.example.focus.util.WallpaperHelper;
 
 /**
- * Clean, compartmentalised frosted glass Control Panel merging Focus Hub & Focus Settings.
- * Accessible solely from the Home screen gear icon.
+ * Simplified 4-tab Focus Control panel (Today · Block · Insights · Settings).
+ * Flat layout using layout_base_page.xml, spacing, and hairline dividers.
+ * Zero functionality removed — every tool and rule stays one clear tap away.
  */
 public class MenuActivity extends AppCompatActivity {
 
+    public static final int TAB_TODAY = 0;
+    public static final int TAB_BLOCK = 1;
+    public static final int TAB_INSIGHTS = 2;
+    public static final int TAB_SETTINGS = 3;
+
+    private static final String STATE_TAB = "active_ctrl_tab";
+
     private FocusPreferences prefs;
     private boolean isDarkMode;
+    private int activeTab = TAB_TODAY;
     private int colorPrimary;
     private int colorSecondary;
     private int colorDivider;
 
-    private LinearLayout containerGrid;
-    private LinearLayout containerBlocking;
-    private LinearLayout containerSystem;
-    private TextView btnPermPill;
+    private PageLayoutHelper page;
+    private View sectionModes;
+    private View sectionFeeds;
+    private LinearLayout containerRows;
     private SwitchCompat switchYt;
     private SwitchCompat switchIg;
     private SwitchCompat switchWa;
@@ -60,22 +71,26 @@ public class MenuActivity extends AppCompatActivity {
         isDarkMode = prefs.isDarkMode();
         ThemeHelper.applyTheme(this, isDarkMode);
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_menu);
+
+        if (savedInstanceState != null) {
+            activeTab = savedInstanceState.getInt(STATE_TAB, TAB_TODAY);
+        }
+
+        page = PageLayoutHelper.bind(
+                this,
+                R.layout.activity_menu,
+                "Focus Control",
+                null,
+                v -> openSettingsSection(SettingsActivity.SECTION_PERMS)
+        );
 
         colorPrimary = resolveColor(android.R.attr.textColorPrimary, R.color.theme_text_dark);
         colorSecondary = resolveColor(android.R.attr.textColorSecondary, R.color.theme_subtext_dark);
         colorDivider = resolveColor(R.attr.focusDividerColor, R.color.theme_divider_dark);
 
-        ImageView btnBack = findViewById(R.id.btn_menu_back);
-        btnBack.setColorFilter(colorPrimary);
-        btnBack.setOnClickListener(v -> finish());
-
-        btnPermPill = findViewById(R.id.btn_menu_perm_pill);
-        btnPermPill.setOnClickListener(v -> openSettingsSection(SettingsActivity.SECTION_PERMS));
-
-        containerGrid = findViewById(R.id.container_menu_grid);
-        containerBlocking = findViewById(R.id.container_menu_blocking);
-        containerSystem = findViewById(R.id.container_menu_system);
+        sectionModes = findViewById(R.id.section_ctrl_modes);
+        sectionFeeds = findViewById(R.id.section_ctrl_feeds);
+        containerRows = findViewById(R.id.container_ctrl_rows);
 
         switchYt = findViewById(R.id.switch_menu_yt);
         switchIg = findViewById(R.id.switch_menu_ig);
@@ -84,10 +99,21 @@ public class MenuActivity extends AppCompatActivity {
         switchIg.setOnCheckedChangeListener((b, checked) -> prefs.setBlockInstagramReelsEnabled(checked));
         switchWa.setOnCheckedChangeListener((b, checked) -> prefs.setBlockWhatsAppStatusEnabled(checked));
 
+        findViewById(R.id.tab_ctrl_today).setOnClickListener(v -> switchTab(TAB_TODAY));
+        findViewById(R.id.tab_ctrl_block).setOnClickListener(v -> switchTab(TAB_BLOCK));
+        findViewById(R.id.tab_ctrl_insights).setOnClickListener(v -> switchTab(TAB_INSIGHTS));
+        findViewById(R.id.tab_ctrl_settings).setOnClickListener(v -> switchTab(TAB_SETTINGS));
+
         findViewById(R.id.chip_preset_normal).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_NORMAL));
         findViewById(R.id.chip_preset_study).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_STUDY));
         findViewById(R.id.chip_preset_deep).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_DEEP_WORK));
         findViewById(R.id.chip_preset_sleep).setOnClickListener(v -> selectPreset(FocusPresetEngine.PRESET_SLEEP));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, activeTab);
     }
 
     @Override
@@ -97,12 +123,24 @@ public class MenuActivity extends AppCompatActivity {
             recreate();
             return;
         }
-        WallpaperHelper.applyToActivity(this, prefs, true);
         syncQuickSwitches();
         renderPresetStrip();
-        int ready = countReadyPermissions();
-        btnPermPill.setText(ready + "/7");
-        populateCompartments(ready);
+        updateRequiredSetupBadge();
+        renderActiveTab();
+    }
+
+    private void switchTab(int tab) {
+        activeTab = tab;
+        renderActiveTab();
+    }
+
+    private void updateRequiredSetupBadge() {
+        int req = countRequiredPermissions();
+        if (req < 2) {
+            page.setActionText("Setup " + req + "/2");
+        } else {
+            page.setActionText(null);
+        }
     }
 
     private void openSettingsSection(@Nullable String section) {
@@ -125,7 +163,7 @@ public class MenuActivity extends AppCompatActivity {
         if (svc != null) svc.refreshOverlayState();
         syncQuickSwitches();
         renderPresetStrip();
-        populateCompartments(countReadyPermissions());
+        renderActiveTab();
     }
 
     private void renderPresetStrip() {
@@ -136,120 +174,137 @@ public class MenuActivity extends AppCompatActivity {
         findViewById(R.id.chip_preset_sleep).setSelected(active == FocusPresetEngine.PRESET_SLEEP);
     }
 
-    private void populateCompartments(int readyPerms) {
-        containerGrid.removeAllViews();
-        containerBlocking.removeAllViews();
-        containerSystem.removeAllViews();
+    private void renderActiveTab() {
+        findViewById(R.id.tab_ctrl_today).setSelected(activeTab == TAB_TODAY);
+        findViewById(R.id.tab_ctrl_block).setSelected(activeTab == TAB_BLOCK);
+        findViewById(R.id.tab_ctrl_insights).setSelected(activeTab == TAB_INSIGHTS);
+        findViewById(R.id.tab_ctrl_settings).setSelected(activeTab == TAB_SETTINGS);
 
-        // 4x2 clean launcher-style icon grid (no nested borders, no clutter text)
-        LinearLayout row1 = newGridRow();
-        row1.addView(createToolIcon(R.drawable.ic_bw_tasks, "Tasks", () -> openTasksTab(0)));
-        row1.addView(createToolIcon(R.drawable.ic_bw_matrix, "Matrix", () -> openTasksTab(1)));
-        row1.addView(createToolIcon(R.drawable.ic_bw_timetable, "Schedule", () -> openTasksTab(2)));
-        row1.addView(createToolIcon(R.drawable.ic_clock, "Meetings",
-                () -> startActivity(new Intent(this, MeetingRemindersActivity.class))));
-        containerGrid.addView(row1);
+        sectionModes.setVisibility(activeTab == TAB_TODAY ? View.VISIBLE : View.GONE);
+        sectionFeeds.setVisibility(activeTab == TAB_BLOCK ? View.VISIBLE : View.GONE);
+        containerRows.removeAllViews();
 
-        LinearLayout row2 = newGridRow();
-        row2.addView(createToolIcon(R.drawable.ic_bw_journal, "Journal",
-                () -> startActivity(new Intent(this, JournalNotesActivity.class))));
-        row2.addView(createToolIcon(R.drawable.ic_bw_trophy, "Points",
-                () -> startActivity(new Intent(this, AchievementsActivity.class))));
-        row2.addView(createToolIcon(R.drawable.ic_bw_eye_off, "Hidden",
-                () -> startActivity(new Intent(this, HiddenAppsActivity.class))));
-        row2.addView(createToolIcon(R.drawable.ic_bw_dashboard, "Stats",
-                () -> startActivity(new Intent(this, DashboardActivity.class))));
-        containerGrid.addView(row2);
+        if (activeTab == TAB_TODAY) {
+            addSectionLabel("DAILY TOOLS");
+            addRow(R.drawable.ic_bw_tasks, "Tasks & Timer",
+                    prefs.getTodoList().size() + " items",
+                    () -> openTasksTab(0), true);
+            addRow(R.drawable.ic_bw_matrix, "Priorities",
+                    "Q1 – Q4",
+                    () -> openTasksTab(1), true);
+            addRow(R.drawable.ic_bw_timetable, "Daily Schedule",
+                    "",
+                    () -> openTasksTab(2), true);
 
-        // Controls compartment (borderless rows + faint hairlines)
-        addRow(containerBlocking, R.drawable.ic_bw_block, "Blocked Apps",
-                String.valueOf(prefs.getBlockedApps().size()),
-                () -> startActivity(new Intent(this, BlockProfileActivity.class)), true);
-        addRow(containerBlocking, R.drawable.ic_web, "Blocked Sites",
-                String.valueOf(prefs.getCustomBlockedDomains().size()),
-                () -> startActivity(new Intent(this, BlockedSitesActivity.class)), true);
-        addRow(containerBlocking, R.drawable.ic_bw_shield, "18+ Safety", "ON",
-                () -> openSettingsSection(SettingsActivity.SECTION_BLOCKING), true);
-        addRow(containerBlocking, R.drawable.ic_hourglass, "Mindful Delay",
-                prefs.getSelectedMindfulDelayApps().size() > 0 ? String.valueOf(prefs.getSelectedMindfulDelayApps().size()) : "Off",
-                () -> openSettingsSection(SettingsActivity.SECTION_SESSION), true);
-        addRow(containerBlocking, R.drawable.ic_bw_notif, "Notifications",
-                prefs.isNotificationFilterEnabled() ? "ON" : "Off",
-                () -> startActivity(new Intent(this, NotificationBlockActivity.class)), true);
-        addRow(containerBlocking, R.drawable.ic_bw_whatsapp, "WhatsApp Replier",
-                prefs.getWhatsAppReplyConfig().isEnabled() ? "ON" : "Off",
-                () -> startActivity(new Intent(this, WhatsAppAutoReplyActivity.class)), true);
-        addRow(containerBlocking, R.drawable.ic_bw_moon, "Bedtime & DND",
-                (prefs.isBedtimeModeEnabled() || prefs.isDndAutomationEnabled()) ? "ON" : "Off",
-                () -> openSettingsSection(SettingsActivity.SECTION_BEDTIME), false);
+            int upcomingMeetings = 0;
+            for (MeetingReminderItem m : prefs.getMeetingReminders()) {
+                if (!m.isCompleted()) upcomingMeetings++;
+            }
+            addRow(R.drawable.ic_clock, "Meetings",
+                    upcomingMeetings > 0 ? upcomingMeetings + " upcoming" : "",
+                    () -> startActivity(new Intent(this, MeetingRemindersActivity.class)), true);
+            addRow(R.drawable.ic_bw_journal, "Journal & Notes",
+                    prefs.getJournalNotes().size() > 0 ? String.valueOf(prefs.getJournalNotes().size()) : "",
+                    () -> startActivity(new Intent(this, JournalNotesActivity.class)), true);
+            addRow(R.drawable.ic_bw_journal, "Evening Reflection",
+                    "Write",
+                    this::openReflectionJournal, false);
 
-        // System compartment
-        String emergencyStatus = "Pause";
-        if (prefs.isEmergencyExitActive()) {
-            long rem = prefs.getEmergencyExitUntilMs() - System.currentTimeMillis();
-            emergencyStatus = UsageTrackerEngine.formatCountdown(rem);
+        } else if (activeTab == TAB_BLOCK) {
+            addSectionLabel("APPS & SITES");
+            int blockedCount = prefs.getBlockedApps().size();
+            int pausedCount = prefs.getSelectedMindfulDelayApps().size();
+            String appSummary = blockedCount + " blocked";
+            if (pausedCount > 0) appSummary += " · " + pausedCount + " paused";
+            addRow(R.drawable.ic_bw_block, "Manage Apps",
+                    appSummary,
+                    () -> startActivity(new Intent(this, AppControlsActivity.class)), true);
+            addRow(R.drawable.ic_web, "Blocked Websites",
+                    String.valueOf(prefs.getCustomBlockedDomains().size()),
+                    () -> startActivity(new Intent(this, BlockedSitesActivity.class)), true);
+            addRow(R.drawable.ic_bw_shield, "18+ Safety",
+                    "Always On",
+                    () -> openSettingsSection(SettingsActivity.SECTION_BLOCKING), true);
+
+            addSectionLabel("MESSAGES & RULES");
+            addRow(R.drawable.ic_bw_notif, "Notification Filter",
+                    prefs.isNotificationFilterEnabled() ? "On" : "Off",
+                    () -> startActivity(new Intent(this, NotificationBlockActivity.class)), true);
+            addRow(R.drawable.ic_bw_whatsapp, "WhatsApp Auto-Reply",
+                    prefs.getWhatsAppReplyConfig().isEnabled() ? "On" : "Off",
+                    () -> startActivity(new Intent(this, WhatsAppAutoReplyActivity.class)), true);
+            addRow(R.drawable.ic_lock, "Schedules & Rules",
+                    String.valueOf(prefs.getBlockProfiles().size()),
+                    () -> startActivity(new Intent(this, BlockProfileActivity.class)), true);
+
+            String pauseLabel = "5–15 min";
+            if (prefs.isEmergencyExitActive()) {
+                long rem = prefs.getEmergencyExitUntilMs() - System.currentTimeMillis();
+                pauseLabel = UsageTrackerEngine.formatCountdown(rem);
+            }
+            addRow(R.drawable.ic_pause, "Pause Focus",
+                    pauseLabel,
+                    this::onEmergencyExitClicked, false);
+
+        } else if (activeTab == TAB_INSIGHTS) {
+            addSectionLabel("PROGRESS");
+            addRow(R.drawable.ic_bw_dashboard, "Today's Summary",
+                    "Charts",
+                    () -> startActivity(new Intent(this, DashboardActivity.class)), true);
+            addRow(R.drawable.ic_bar_chart, "Weekly Report",
+                    "7 days",
+                    () -> startActivity(new Intent(this, WeeklyReportActivity.class)), true);
+            PointsEngine.LevelInfo lvl = PointsEngine.getLevelInfo(prefs.getTotalPoints());
+            addRow(R.drawable.ic_bw_trophy, "Points & Wins",
+                    "Level " + lvl.level + " · " + lvl.totalPoints,
+                    () -> startActivity(new Intent(this, AchievementsActivity.class)), false);
+
+        } else {
+            addSectionLabel("SETUP & APPEARANCE");
+            int req = countRequiredPermissions();
+            int all = countReadyPermissions();
+            addRow(R.drawable.ic_bw_check, "Setup & Permissions",
+                    req < 2 ? "Required " + req + "/2" : all + "/7 ready",
+                    () -> openSettingsSection(SettingsActivity.SECTION_PERMS), true);
+            addRow(R.drawable.ic_bw_home_style, "Appearance & Wallpaper",
+                    WallpaperHelper.getWallpaperLabel(prefs.getWallpaperMode()),
+                    () -> startActivity(new Intent(this, HomeCustomizationActivity.class)), true);
+            addRow(R.drawable.ic_touch, "Gestures",
+                    "4 swipes",
+                    () -> startActivity(new Intent(this, GestureSettingsActivity.class)), true);
+
+            addSectionLabel("PREFERENCES");
+            addRow(R.drawable.ic_hourglass, "Pause & Timers",
+                    prefs.isGlobalMindfulDelayEnabled() ? "All apps" : "Selected",
+                    () -> openSettingsSection(SettingsActivity.SECTION_SESSION), true);
+            addRow(R.drawable.ic_bw_moon, "Bedtime & Silent Hours",
+                    (prefs.isBedtimeModeEnabled() || prefs.isDndAutomationEnabled()) ? "On" : "Off",
+                    () -> openSettingsSection(SettingsActivity.SECTION_BEDTIME), true);
+            addRow(R.drawable.ic_bw_eye_off, "Hidden Apps",
+                    String.valueOf(prefs.getHiddenApps().size()),
+                    () -> startActivity(new Intent(this, HiddenAppsActivity.class)), true);
+            addRow(R.drawable.ic_bw_backup, "Backup & Restore",
+                    "JSON",
+                    () -> openSettingsSection(SettingsActivity.SECTION_BACKUP), true);
+            addRow(R.drawable.ic_bw_settings, "Advanced",
+                    "Developer tools",
+                    () -> openSettingsSection(SettingsActivity.SECTION_ADVANCED), false);
         }
-        addRow(containerSystem, R.drawable.ic_bw_home_style, "Wallpaper & Home",
-                WallpaperHelper.getWallpaperLabel(prefs.getWallpaperMode()),
-                () -> startActivity(new Intent(this, HomeCustomizationActivity.class)), true);
-        addRow(containerSystem, R.drawable.ic_touch, "Gestures", "",
-                () -> startActivity(new Intent(this, GestureSettingsActivity.class)), true);
-        addRow(containerSystem, R.drawable.ic_bar_chart, "Weekly Report", "",
-                () -> startActivity(new Intent(this, WeeklyReportActivity.class)), true);
-        addRow(containerSystem, R.drawable.ic_bw_journal, "Daily Reflection", "Log",
-                () -> openReflectionJournal(), true);
-        addRow(containerSystem, R.drawable.ic_bw_check, "Permissions", readyPerms + "/7",
-                () -> openSettingsSection(SettingsActivity.SECTION_PERMS), true);
-        addRow(containerSystem, R.drawable.ic_bw_backup, "Backup", "",
-                () -> openSettingsSection(SettingsActivity.SECTION_BACKUP), true);
-        addRow(containerSystem, R.drawable.ic_pause, "Emergency Exit", emergencyStatus,
-                this::onEmergencyExitClicked, true);
-        addRow(containerSystem, R.drawable.ic_bw_settings, "Advanced", "",
-                () -> openSettingsSection(null), false);
     }
 
-    private LinearLayout newGridRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+    private void addSectionLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextAppearance(this, R.style.TextAppearance_Focus_SectionLabel);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(8);
-        row.setLayoutParams(lp);
-        return row;
+        lp.topMargin = dimenPx(R.dimen.section_gap_top);
+        lp.bottomMargin = dimenPx(R.dimen.section_gap_bottom);
+        tv.setLayoutParams(lp);
+        containerRows.addView(tv);
     }
 
-    private View createToolIcon(int iconRes, String label, Runnable onClick) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        item.setBackgroundResource(R.drawable.bg_glass_row_press);
-        item.setPadding(dp(4), dp(10), dp(4), dp(10));
-        item.setClickable(true);
-        item.setFocusable(true);
-        item.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        item.setOnClickListener(v -> onClick.run());
-
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconRes);
-        icon.setColorFilter(colorPrimary);
-        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(24), dp(24)));
-        item.addView(icon);
-
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextColor(colorPrimary);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tv.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tLp.topMargin = dp(6);
-        tv.setLayoutParams(tLp);
-        item.addView(tv);
-        return item;
-    }
-
-    private void addRow(LinearLayout parent,
-                        int iconRes,
+    private void addRow(int iconRes,
                         String title,
                         String value,
                         Runnable onClick,
@@ -257,24 +312,27 @@ public class MenuActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundResource(R.drawable.bg_glass_row_press);
-        row.setPadding(dp(4), dp(13), dp(4), dp(13));
+        row.setBackgroundResource(R.drawable.bg_flat_row_press);
+        row.setMinimumHeight(dimenPx(R.dimen.row_min_height));
+        int padV = dimenPx(R.dimen.row_padding_v);
+        row.setPadding(0, padV, 0, padV);
         row.setClickable(true);
         row.setFocusable(true);
         row.setOnClickListener(v -> onClick.run());
 
+        int iconSize = dimenPx(R.dimen.icon_sm);
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         icon.setColorFilter(colorPrimary);
-        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(20), dp(20)));
+        icon.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
         row.addView(icon);
 
         TextView titleTv = new TextView(this);
         titleTv.setText(title);
         titleTv.setTextColor(colorPrimary);
-        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_body));
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        tLp.setMarginStart(dp(14));
+        tLp.setMarginStart(dimenPx(R.dimen.space_md));
         titleTv.setLayoutParams(tLp);
         row.addView(titleTv);
 
@@ -282,25 +340,25 @@ public class MenuActivity extends AppCompatActivity {
             TextView valTv = new TextView(this);
             valTv.setText(value);
             valTv.setTextColor(colorSecondary);
-            valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            valTv.setPadding(0, 0, dp(8), 0);
+            valTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
+            valTv.setPadding(0, 0, dimenPx(R.dimen.space_xs), 0);
             row.addView(valTv);
         }
 
         TextView chevron = new TextView(this);
         chevron.setText("›");
         chevron.setTextColor(colorSecondary);
-        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_title_lg));
         row.addView(chevron);
 
-        parent.addView(row);
+        containerRows.addView(row);
 
         if (addDivider) {
             View div = new View(this);
             div.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
+                    LinearLayout.LayoutParams.MATCH_PARENT, dimenPx(R.dimen.divider_thickness)));
             div.setBackgroundColor(colorDivider);
-            parent.addView(div);
+            containerRows.addView(div);
         }
     }
 
@@ -318,19 +376,19 @@ public class MenuActivity extends AppCompatActivity {
             prefs.clearEmergencyExit();
             FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
             if (svc != null) svc.refreshOverlayState();
-            populateCompartments(countReadyPermissions());
+            renderActiveTab();
             Toast.makeText(this, "Focus resumed", Toast.LENGTH_SHORT).show();
             return;
         }
-        String[] options = {"5 minutes", "10 minutes", "15 minutes"};
+        String[] options = {"Pause for 5 minutes", "Pause for 10 minutes", "Pause for 15 minutes"};
         int[] minutes = {5, 10, 15};
         new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
-                .setTitle("Emergency Exit")
+                .setTitle("Pause Focus")
                 .setItems(options, (d, which) -> {
                     prefs.startEmergencyExit(minutes[which]);
                     FocusAccessibilityService svc = FocusAccessibilityService.getInstance();
                     if (svc != null) svc.refreshOverlayState();
-                    populateCompartments(countReadyPermissions());
+                    renderActiveTab();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -342,10 +400,15 @@ public class MenuActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    private int countReadyPermissions() {
+    private int countRequiredPermissions() {
         int count = 0;
         if (isDefaultLauncher()) count++;
         if (FocusAccessibilityService.getInstance() != null) count++;
+        return count;
+    }
+
+    private int countReadyPermissions() {
+        int count = countRequiredPermissions();
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) count++;
         if (UsageTrackerEngine.hasUsageAccessPermission(this)) count++;
         if (NotificationHelper.hasNotificationListenerPermission(this)) count++;
@@ -369,8 +432,8 @@ public class MenuActivity extends AppCompatActivity {
         return true;
     }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+    private int dimenPx(int dimenRes) {
+        return getResources().getDimensionPixelSize(dimenRes);
     }
 
     private int resolveColor(int attrRes, int fallbackRes) {

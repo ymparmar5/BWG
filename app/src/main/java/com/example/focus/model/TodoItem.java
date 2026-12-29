@@ -232,7 +232,7 @@ public class TodoItem {
     public String getQuadrantBadge() {
         switch (eisenhowerQuadrant) {
             case QUADRANT_Q1_DO:
-                return "⚡ Q1: DO FIRST";
+                return "Q1: DO FIRST";
             case QUADRANT_Q2_SCHEDULE:
                 return "💎 Q2: DEEP FOCUS";
             case QUADRANT_Q3_DELEGATE:

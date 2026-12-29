@@ -89,6 +89,7 @@ public class SettingsActivity extends AppCompatActivity {
     public static final String SECTION_BEDTIME = "bedtime";
     public static final String SECTION_NOTIFS = "notifs";
     public static final String SECTION_BACKUP = "backup";
+    public static final String SECTION_ADVANCED = "advanced";
 
     private static final int REQ_EXPORT_BACKUP = 6201;
     private static final int REQ_IMPORT_BACKUP = 6202;
@@ -476,22 +477,33 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         Set<Integer> keepCards = new HashSet<>();
-        String title = "Focus Settings";
+        String title = "All Settings";
         if (SECTION_PERMS.equals(section)) {
-            title = "Permissions & Access";
+            title = "Setup & Permissions";
             keepCards.add(R.id.card_settings_perms);
         } else if (SECTION_HOME.equals(section)) {
             title = "Home & Appearance";
             keepCards.add(R.id.card_settings_home);
         } else if (SECTION_BLOCKING.equals(section)) {
-            title = "18+ Safety & Blocking";
+            title = "18+ Safety & Sites";
             keepCards.add(R.id.card_settings_blocking);
+            Set<Integer> blockingRows = new HashSet<>();
+            blockingRows.add(R.id.switch_blocker);
+            blockingRows.add(R.id.switch_block_yt);
+            blockingRows.add(R.id.switch_block_ig);
+            blockingRows.add(R.id.switch_block_wa);
+            blockingRows.add(R.id.card_adult_blocker_always_on);
+            blockingRows.add(R.id.btn_private_dns_check);
+            blockingRows.add(R.id.btn_open_block_profile);
+            blockingRows.add(R.id.btn_manage_blocked_apps);
+            blockingRows.add(R.id.btn_custom_blocked_domains);
+            filterCardRows(findViewById(R.id.card_settings_blocking), blockingRows);
         } else if (SECTION_SESSION.equals(section)) {
-            title = "Mindful Delay & Timers";
+            title = "Pause & Timers";
             keepCards.add(R.id.card_settings_session);
             keepCards.add(R.id.card_settings_mindfulness);
         } else if (SECTION_BEDTIME.equals(section)) {
-            title = "Bedtime & Night DND";
+            title = "Bedtime & Silent Hours";
             keepCards.add(R.id.card_settings_bedtime);
             keepCards.add(R.id.card_settings_dnd);
         } else if (SECTION_NOTIFS.equals(section)) {
@@ -500,6 +512,27 @@ public class SettingsActivity extends AppCompatActivity {
         } else if (SECTION_BACKUP.equals(section)) {
             title = "Backup & Restore";
             keepCards.add(R.id.card_settings_backup);
+        } else if (SECTION_ADVANCED.equals(section)) {
+            title = "Advanced";
+            keepCards.add(R.id.card_settings_home);
+            keepCards.add(R.id.card_settings_blocking);
+
+            Set<Integer> advancedHomeRows = new HashSet<>();
+            advancedHomeRows.add(R.id.switch_dark_mode);
+            advancedHomeRows.add(R.id.switch_auto_launch);
+            advancedHomeRows.add(R.id.switch_display_clock_overlay);
+            advancedHomeRows.add(R.id.btn_manage_favorites);
+            advancedHomeRows.add(R.id.btn_manage_renamed);
+            filterCardRows(findViewById(R.id.card_settings_home), advancedHomeRows);
+
+            Set<Integer> advancedBlockRows = new HashSet<>();
+            advancedBlockRows.add(R.id.btn_update_blocklist_https);
+            advancedBlockRows.add(R.id.btn_import_rule_pack);
+            advancedBlockRows.add(R.id.btn_preview_blocking);
+            advancedBlockRows.add(R.id.switch_blocker_debug);
+            advancedBlockRows.add(R.id.btn_view_inspector_logs);
+            advancedBlockRows.add(R.id.btn_edit_json_rules);
+            filterCardRows(findViewById(R.id.card_settings_blocking), advancedBlockRows);
         } else {
             return;
         }
@@ -513,6 +546,51 @@ public class SettingsActivity extends AppCompatActivity {
             int vis = keepCards.contains(card.getId()) ? View.VISIBLE : View.GONE;
             header.setVisibility(vis);
             card.setVisibility(vis);
+            if (SECTION_ADVANCED.equals(section) && header instanceof ViewGroup) {
+                ViewGroup hg = (ViewGroup) header;
+                if (hg.getChildCount() > 1 && hg.getChildAt(1) instanceof TextView) {
+                    TextView label = (TextView) hg.getChildAt(1);
+                    if (card.getId() == R.id.card_settings_home) {
+                        label.setText("LAUNCHER OPTIONS");
+                    } else if (card.getId() == R.id.card_settings_blocking) {
+                        label.setText("DEVELOPER & RULE TOOLS");
+                    }
+                }
+            }
+        }
+    }
+
+    private void filterCardRows(LinearLayout card, Set<Integer> visibleIds) {
+        if (card == null) return;
+        int count = card.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = card.getChildAt(i);
+            if (child.getId() != View.NO_ID) {
+                child.setVisibility(visibleIds.contains(child.getId()) ? View.VISIBLE : View.GONE);
+            }
+        }
+        // Keep a divider only when there is a visible row before and after it.
+        View lastVisibleDivider = null;
+        boolean seenVisibleRow = false;
+        for (int i = 0; i < count; i++) {
+            View child = card.getChildAt(i);
+            if (child.getId() == View.NO_ID) {
+                if (seenVisibleRow) {
+                    child.setVisibility(View.VISIBLE);
+                    if (lastVisibleDivider != null) {
+                        lastVisibleDivider.setVisibility(View.GONE);
+                    }
+                    lastVisibleDivider = child;
+                } else {
+                    child.setVisibility(View.GONE);
+                }
+            } else if (child.getVisibility() == View.VISIBLE) {
+                seenVisibleRow = true;
+                lastVisibleDivider = null;
+            }
+        }
+        if (lastVisibleDivider != null) {
+            lastVisibleDivider.setVisibility(View.GONE);
         }
     }
 
@@ -903,18 +981,21 @@ public class SettingsActivity extends AppCompatActivity {
         boolean pDnd = AutomationManager.hasDndPermission(this);
         boolean pBattery = isIgnoringBatteryOptimizations();
 
-        setPermStatus(statusLauncher, tickLauncher, pLauncher, "Default home active", "Tap to set as default");
-        setPermStatus(statusAccessibility, tickAccessibility, pAcc, "Service active", "Tap to enable in Settings");
-        setPermStatus(statusOverlay, tickOverlay, pOverlay, "Overlay allowed", "Tap to grant Display Over Other Apps");
-        setPermStatus(statusUsage, tickUsage, pUsage, "Access enabled", "Tap to enable in Settings");
-        setPermStatus(statusNotif, tickNotif, pNotif, "Access enabled", "Tap to enable in Settings");
-        setPermStatus(statusDnd, tickDnd, pDnd, "Access enabled", "Tap to enable in Settings");
-        setPermStatus(statusBattery, tickBattery, pBattery, "Unrestricted", "Tap to disable optimization");
+        setPermStatus(statusLauncher, tickLauncher, pLauncher, true, "Default home active", "Tap to set as default");
+        setPermStatus(statusAccessibility, tickAccessibility, pAcc, true, "Service active", "Tap to enable in Settings");
+        setPermStatus(statusOverlay, tickOverlay, pOverlay, false, "Overlay allowed", "Tap to allow floating screen");
+        setPermStatus(statusUsage, tickUsage, pUsage, false, "Access enabled", "Tap to enable app usage limits");
+        setPermStatus(statusNotif, tickNotif, pNotif, false, "Access enabled", "Tap to filter notifications");
+        setPermStatus(statusDnd, tickDnd, pDnd, false, "Access enabled", "Tap to enable silent hours");
+        setPermStatus(statusBattery, tickBattery, pBattery, false, "Unrestricted", "Tap to keep running smoothly");
 
-        int ready = (pLauncher ? 1 : 0) + (pAcc ? 1 : 0) + (pOverlay ? 1 : 0)
-                + (pUsage ? 1 : 0) + (pNotif ? 1 : 0) + (pDnd ? 1 : 0) + (pBattery ? 1 : 0);
+        int reqReady = (pLauncher ? 1 : 0) + (pAcc ? 1 : 0);
+        int ready = reqReady + (pOverlay ? 1 : 0) + (pUsage ? 1 : 0)
+                + (pNotif ? 1 : 0) + (pDnd ? 1 : 0) + (pBattery ? 1 : 0);
         if (tvPermPill != null) {
-            tvPermPill.setText(ready + " / 7 READY");
+            tvPermPill.setText(reqReady < 2
+                    ? "REQ " + reqReady + "/2 · " + ready + "/7"
+                    : ready + " / 7 READY");
             if (ready == 7) {
                 tvPermPill.setBackground(makeFilledBox(12));
                 tvPermPill.setTextColor(colorBg);
@@ -925,10 +1006,11 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    private void setPermStatus(TextView view, TextView tick, boolean granted, String textGranted, String textMissing) {
+    private void setPermStatus(TextView view, TextView tick, boolean granted, boolean required, String textGranted, String textMissing) {
         styleTickBox(tick, granted);
         if (view == null) return;
-        view.setText(granted ? "Granted · " + textGranted : "Required · " + textMissing);
+        String prefix = required ? "Required · " : "Optional · ";
+        view.setText(granted ? "Allowed · " + textGranted : prefix + textMissing);
         view.setTextColor(granted ? colorPrimary : colorMuted);
     }
 
