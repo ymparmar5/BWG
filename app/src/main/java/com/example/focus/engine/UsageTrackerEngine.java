@@ -258,8 +258,10 @@ public class UsageTrackerEngine {
         if (statsMap == null) return 0;
 
         long totalMs = 0;
-        for (UsageStats stats : statsMap.values()) {
-            totalMs += stats.getTotalTimeInForeground();
+        String ownPkg = context.getPackageName();
+        for (Map.Entry<String, UsageStats> entry : statsMap.entrySet()) {
+            if (ownPkg.equals(entry.getKey())) continue;
+            totalMs += entry.getValue().getTotalTimeInForeground();
         }
         return totalMs / 1000;
     }

@@ -1875,9 +1875,8 @@ public class FocusPreferences {
         }
         if (changed) {
             saveTodoList(list);
-            if (completedPomodoro) {
-                PointsEngine.awardPomodoro(this);
-            }
+            // Pomodoro points and Kaizen streak are awarded directly in PomodoroEngine.completeExpiredSession()
+            // so both task-linked and general focus sessions count once.
         }
     }
 

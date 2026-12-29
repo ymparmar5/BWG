@@ -93,7 +93,11 @@ public class NotificationBlockActivity extends AppCompatActivity {
 
         switchEnabled = findViewById(R.id.switch_notif_enabled);
         switchEnabled.setChecked(prefs.isNotificationFilterEnabled());
-        switchEnabled.setOnCheckedChangeListener((b, checked) -> prefs.setNotificationFilterEnabled(checked));
+        switchEnabled.setOnCheckedChangeListener((b, checked) -> {
+            prefs.setNotificationFilterEnabled(checked);
+            NotificationBatchManager.scheduleNextBatch(this);
+            renderBatchStatus();
+        });
 
         btnBlocklist = findViewById(R.id.btn_mode_blocklist);
         btnAllowlist = findViewById(R.id.btn_mode_allowlist);
@@ -108,6 +112,11 @@ public class NotificationBlockActivity extends AppCompatActivity {
         btnDeliverNow.setBackground(makeBorderedBox());
         switchBatch.setChecked(prefs.isNotifBatchEnabled());
         switchBatch.setOnCheckedChangeListener((b, checked) -> {
+            if (checked && !prefs.isNotificationFilterEnabled()) {
+                prefs.setNotificationFilterEnabled(true);
+                switchEnabled.setChecked(true);
+                Toast.makeText(this, "Enabled Notification Blocker for Batch Delivery", Toast.LENGTH_SHORT).show();
+            }
             prefs.setNotifBatchEnabled(checked);
             NotificationHelper.ensureBatchChannel(this);
             NotificationBatchManager.scheduleNextBatch(this);
@@ -178,8 +187,15 @@ public class NotificationBlockActivity extends AppCompatActivity {
     private void renderBatchStatus() {
         if (tvBatchStatus == null) return;
         int queued = prefs.getBatchedNotificationCount();
-        String prefix = prefs.isNotifBatchEnabled() ? "On" : "Off";
-        tvBatchStatus.setText(prefix + " · Windows: " + prefs.getNotifBatchTimes()
+        String status;
+        if (!prefs.isNotifBatchEnabled()) {
+            status = "Off";
+        } else if (!prefs.isNotificationFilterEnabled()) {
+            status = "Inactive (turn on Notification Blocker)";
+        } else {
+            status = "On";
+        }
+        tvBatchStatus.setText(status + " · Windows: " + prefs.getNotifBatchTimes()
                 + (queued > 0 ? " · " + queued + " waiting" : ""));
     }
 

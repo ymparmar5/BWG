@@ -145,6 +145,8 @@ public class PomodoroEngine {
 
         if (previousState == STATE_WORK) {
             flushElapsedWork(prefs, finishWallMs, true);
+            PointsEngine.awardPomodoro(prefs);
+            prefs.recordKaizenWinToday();
             completedCycles++;
             boolean isLongBreak = (completedCycles % 4 == 0);
             int breakMinutes = isLongBreak
@@ -261,6 +263,10 @@ public class PomodoroEngine {
 
     public synchronized String getActiveTaskLabel() {
         return activeTaskLabel != null && !activeTaskLabel.isEmpty() ? activeTaskLabel : "Focus Session";
+    }
+
+    public synchronized long getEndWallMs() {
+        return isRunning ? endWallMs : 0L;
     }
 
     public synchronized String getActiveTaskId() {

@@ -215,11 +215,14 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateHomeTimeSummary(boolean forceUsageRefresh) {
         long now = System.currentTimeMillis();
+        boolean periodicDue = forceUsageRefresh || (now - lastUsageSummaryRefreshMs) >= 30_000L;
+        if (periodicDue) {
+            lastUsageSummaryRefreshMs = now;
+        }
         if (textScreenTimeHome != null) {
             if (!prefs.isHomeShowScreenTime()) {
                 textScreenTimeHome.setVisibility(View.GONE);
-            } else if (forceUsageRefresh || (now - lastUsageSummaryRefreshMs) >= 30_000L) {
-                lastUsageSummaryRefreshMs = now;
+            } else if (periodicDue) {
                 if (UsageTrackerEngine.hasUsageAccessPermission(this)) {
                     long[] breakdown = UsageTrackerEngine.getTodayUsageBreakdownSeconds(this);
                     long unprodSec = breakdown[0];
@@ -267,10 +270,12 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        if (periodicDue) {
+            updateDailyRhythmBanner();
+        }
         if (forceUsageRefresh) {
             updateBrainWidget();
             updateEveningReflectionPrompt();
-            updateDailyRhythmBanner();
         }
     }
 

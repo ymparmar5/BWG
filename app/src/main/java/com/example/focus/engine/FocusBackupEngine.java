@@ -34,6 +34,11 @@ public class FocusBackupEngine {
         public final List<BlockProfile> blockProfiles = new ArrayList<>();
         public final List<GratitudeWinItem> gratitudeWins = new ArrayList<>();
         public final List<String> customBlockedDomains = new ArrayList<>();
+        public final List<String> whitelistedApps = new ArrayList<>();
+        public final List<String> blockedApps = new ArrayList<>();
+        public final List<String> hiddenApps = new ArrayList<>();
+        public final List<String> favorites = new ArrayList<>();
+        public String activeExperimentJson = "";
         public JSONObject homeSettings = new JSONObject();
     }
 
@@ -91,6 +96,12 @@ public class FocusBackupEngine {
         }
         root.put("gratitudeWins", winsArr);
 
+        root.put("whitelistedApps", new JSONArray(prefs.getProductiveApps()));
+        root.put("blockedApps", new JSONArray(prefs.getBlockedApps()));
+        root.put("hiddenApps", new JSONArray(prefs.getHiddenApps()));
+        root.put("favorites", new JSONArray(prefs.getFavorites()));
+        root.put("activeExperimentJson", prefs.getActiveExperimentJson());
+
         JSONObject home = new JSONObject();
         home.put("darkMode", prefs.isDarkMode());
         home.put("alignment", prefs.getHomeAlignment());
@@ -110,6 +121,14 @@ public class FocusBackupEngine {
         home.put("timeExpiredAction", prefs.getTimeExpiredAction());
         home.put("appTimePromptEnabled", prefs.isAppTimePromptEnabled());
         home.put("hapticBreathingEnabled", prefs.isHapticBreathingEnabled());
+        home.put("globalIfThenPlan", prefs.getGlobalIfThenPlan());
+        home.put("notifBatchEnabled", prefs.isNotifBatchEnabled());
+        home.put("notifBatchTimes", prefs.getNotifBatchTimes());
+        home.put("morningAnchorEnabled", prefs.isMorningAnchorEnabled());
+        home.put("morningAnchorStartH", prefs.getMorningAnchorStartHour());
+        home.put("morningAnchorStartM", prefs.getMorningAnchorStartMinute());
+        home.put("bedtimeWindDownEnabled", prefs.isBedtimeWindDownEnabled());
+        home.put("ambientNoiseMode", prefs.getAmbientNoiseMode());
         root.put("homeSettings", home);
 
         return root.toString(2);
@@ -172,6 +191,12 @@ public class FocusBackupEngine {
                 if (obj != null) data.gratitudeWins.add(GratitudeWinItem.fromJsonObject(obj));
             }
         }
+
+        readStringList(root.optJSONArray("whitelistedApps"), data.whitelistedApps);
+        readStringList(root.optJSONArray("blockedApps"), data.blockedApps);
+        readStringList(root.optJSONArray("hiddenApps"), data.hiddenApps);
+        readStringList(root.optJSONArray("favorites"), data.favorites);
+        data.activeExperimentJson = root.optString("activeExperimentJson", "");
 
         JSONObject home = root.optJSONObject("homeSettings");
         if (home != null) {
@@ -255,6 +280,38 @@ public class FocusBackupEngine {
                 if (h.has("timeExpiredAction")) prefs.setTimeExpiredAction(h.optInt("timeExpiredAction"));
                 if (h.has("appTimePromptEnabled")) prefs.setAppTimePromptEnabled(h.optBoolean("appTimePromptEnabled"));
                 if (h.has("hapticBreathingEnabled")) prefs.setHapticBreathingEnabled(h.optBoolean("hapticBreathingEnabled"));
+                if (h.has("globalIfThenPlan")) prefs.setGlobalIfThenPlan(h.optString("globalIfThenPlan", ""));
+                if (h.has("notifBatchEnabled")) prefs.setNotifBatchEnabled(h.optBoolean("notifBatchEnabled"));
+                if (h.has("notifBatchTimes")) prefs.setNotifBatchTimes(h.optString("notifBatchTimes", ""));
+                if (h.has("morningAnchorEnabled")) prefs.setMorningAnchorEnabled(h.optBoolean("morningAnchorEnabled"));
+                if (h.has("morningAnchorStartH") && h.has("morningAnchorStartM")) {
+                    prefs.setMorningAnchorStartTime(h.optInt("morningAnchorStartH"), h.optInt("morningAnchorStartM"));
+                }
+                if (h.has("bedtimeWindDownEnabled")) prefs.setBedtimeWindDownEnabled(h.optBoolean("bedtimeWindDownEnabled"));
+                if (h.has("ambientNoiseMode")) prefs.setAmbientNoiseMode(h.optInt("ambientNoiseMode"));
+            }
+
+            // Lists & whitelist (explicit-only)
+            if (!data.whitelistedApps.isEmpty() || replaceExisting) {
+                prefs.setProductiveApps(replaceExisting
+                        ? new java.util.HashSet<>(data.whitelistedApps)
+                        : mergeSets(prefs.getProductiveApps(), data.whitelistedApps));
+            }
+            if (!data.blockedApps.isEmpty() || replaceExisting) {
+                prefs.setBlockedApps(replaceExisting
+                        ? new java.util.HashSet<>(data.blockedApps)
+                        : mergeSets(prefs.getBlockedApps(), data.blockedApps));
+            }
+            if (!data.hiddenApps.isEmpty() || replaceExisting) {
+                prefs.setHiddenApps(replaceExisting
+                        ? new java.util.HashSet<>(data.hiddenApps)
+                        : mergeSets(prefs.getHiddenApps(), data.hiddenApps));
+            }
+            if (!data.favorites.isEmpty() || replaceExisting) {
+                prefs.setFavorites(data.favorites);
+            }
+            if (!data.activeExperimentJson.isEmpty() || replaceExisting) {
+                prefs.setActiveExperimentJson(data.activeExperimentJson);
             }
 
             // Guarantee always-on 18+ protection stays enforced
@@ -269,5 +326,19 @@ public class FocusBackupEngine {
         } catch (Exception e) {
             return new ImportResult(false, "Import failed: " + e.getMessage(), 0, 0, 0, 0);
         }
+    }
+
+    private static void readStringList(JSONArray arr, List<String> out) {
+        if (arr == null || out == null) return;
+        for (int i = 0; i < arr.length(); i++) {
+            String s = arr.optString(i, "").trim();
+            if (!s.isEmpty()) out.add(s);
+        }
+    }
+
+    private static Set<String> mergeSets(Set<String> existing, List<String> incoming) {
+        Set<String> merged = new java.util.HashSet<>(existing != null ? existing : java.util.Collections.emptySet());
+        if (incoming != null) merged.addAll(incoming);
+        return merged;
     }
 }

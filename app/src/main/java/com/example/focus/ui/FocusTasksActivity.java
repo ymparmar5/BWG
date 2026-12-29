@@ -29,6 +29,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.focus.R;
 import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.PointsEngine;
 import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.KaizenStep;
@@ -280,7 +281,7 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
                 }
                 int desiredNoise = prefs.getAmbientNoiseMode();
                 if (pomodoro.getCurrentState() == PomodoroEngine.STATE_WORK && desiredNoise != AmbientNoisePlayer.MODE_OFF) {
-                    AmbientNoisePlayer.getInstance().start(desiredNoise);
+                    AmbientNoisePlayer.getInstance().start(desiredNoise, pomodoro.getEndWallMs());
                 }
             }
             updatePomodoroViews();
@@ -295,10 +296,10 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
             if (next == AmbientNoisePlayer.MODE_OFF) {
                 AmbientNoisePlayer.getInstance().stop();
             } else if (pomodoro.isRunning() && pomodoro.getCurrentState() == PomodoroEngine.STATE_WORK) {
-                AmbientNoisePlayer.getInstance().start(next);
+                AmbientNoisePlayer.getInstance().start(next, pomodoro.getEndWallMs());
             } else {
-                // Short preview toggle works anytime user explicitly picks Brown/Pink noise
-                AmbientNoisePlayer.getInstance().start(next);
+                // Manual preview works anytime user explicitly picks Brown/Pink noise
+                AmbientNoisePlayer.getInstance().start(next, 0L);
             }
             updatePomodoroViews();
         });
@@ -714,6 +715,13 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
             recordStepTimeIfNoPomodoro(item, stoppedMs);
         }
         prefs.saveTodoList(allTasks);
+        if (nowDone) {
+            int pts = PointsEngine.awardTaskCompleted(prefs);
+            prefs.recordKaizenWinToday();
+            if (pts > 0) {
+                Toast.makeText(this, "+" + pts + " pts · Streak " + prefs.getKaizenStreak() + "d", Toast.LENGTH_SHORT).show();
+            }
+        }
         renderAllViews();
         if (nowDone && !item.getSteps().isEmpty()) {
             showKaizenReviewDialog(item);
@@ -1230,6 +1238,10 @@ public class FocusTasksActivity extends AppCompatActivity implements PomodoroEng
                         recordStepTimeIfNoPomodoro(item, stoppedMs);
                     }
                     prefs.saveTodoList(allTasks);
+                    if (isChecked) {
+                        PointsEngine.awardKaizenStep(prefs);
+                        prefs.recordKaizenWinToday();
+                    }
                     renderAllViews();
                     refreshRef[0].run();
                     if (isChecked && item.areAllStepsCompleted()) {

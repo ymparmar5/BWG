@@ -15,18 +15,25 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.example.focus.R;
+import com.example.focus.automation.NotificationBatchManager;
 import com.example.focus.data.DashboardStore;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.DashboardDataProvider;
 import com.example.focus.engine.SelfExperimentEngine;
 import com.example.focus.engine.SelfExperimentEngine.ActiveExperiment;
 import com.example.focus.engine.SelfExperimentEngine.Evaluation;
 import com.example.focus.engine.SelfExperimentEngine.ExperimentTemplate;
 import com.example.focus.engine.UsageTrackerEngine;
+import com.example.focus.model.DashboardData;
+import com.example.focus.model.DashboardData.DailyUsage;
+import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executors;
 
 /**
  * 7-Day Self-Experiment Mode: test one habit for 7 days and compare Before vs. During numbers.
@@ -107,6 +114,32 @@ public class SelfExperimentActivity extends AppCompatActivity {
             stats.setLayoutParams(sLp);
             container.addView(stats);
 
+            // Refine screen-time & unlocks with real multi-day averages off UI thread
+            final ActiveExperiment expRef = active;
+            Executors.newSingleThreadExecutor().execute(() -> {
+                DashboardData data7 = DashboardDataProvider.loadDashboardDataForRange(SelfExperimentActivity.this, 7);
+                List<DailyUsage> days = data7.getPeriodDays();
+                long sumUnprodMs = 0L;
+                int countedDays = 0;
+                for (DailyUsage d : days) {
+                    if (d.getDayStartMs() + 86_400_000L >= expRef.startMs) {
+                        sumUnprodMs += DashboardDataProvider.computeUnproductiveMs(
+                                d.getTotalUsageMs(), d.getProductiveUsageMs());
+                        countedDays++;
+                    }
+                }
+                long realAvgScreenSec = countedDays > 0
+                        ? (sumUnprodMs / countedDays) / 1000L
+                        : todayScreenSec;
+                float realAvgUnlocks = data7.getUnlocksThisWeek() / (float) Math.max(1, Math.min(7, days.size()));
+                Evaluation realEv = SelfExperimentEngine.evaluate(
+                        expRef, now, realAvgScreenSec, realAvgUnlocks, avgClips);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    stats.setText(realEv.comparisonLine + "\n" + realEv.deltaSummary);
+                });
+            });
+
             Button btnEnd = new Button(this, null, 0, R.style.Widget_Focus_Button_Secondary);
             btnEnd.setText(ev.complete ? "Finish Experiment" : "End Early");
             LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
@@ -161,18 +194,56 @@ public class SelfExperimentActivity extends AppCompatActivity {
     }
 
     private void startExperiment(ExperimentTemplate tpl) {
-        long now = System.currentTimeMillis();
-        long baseScreenSec = UsageTrackerEngine.hasUsageAccessPermission(this)
-                ? UsageTrackerEngine.getTodayUnproductiveDeviceUsageSeconds(this)
-                : 0L;
-        float baseUnlocks = UsageTrackerEngine.getTodayUnlockCount(this);
-        float baseClips = DashboardStore.getInstance(this).getTotalShortsAndReelsWatchedToday();
+        Toast.makeText(this, "Collecting baseline…", Toast.LENGTH_SHORT).show();
+        Executors.newSingleThreadExecutor().execute(() -> {
+            long now = System.currentTimeMillis();
+            DashboardData data7 = DashboardDataProvider.loadDashboardDataForRange(SelfExperimentActivity.this, 7);
+            List<DailyUsage> days = data7.getPeriodDays();
+            int n = Math.max(1, days.size());
+            long totalUnprodMs = DashboardDataProvider.computeUnproductiveMs(
+                    data7.getTotalMobileMs(), data7.getProductiveMs());
+            long baseScreenSec = (totalUnprodMs / n) / 1000L;
+            if (baseScreenSec <= 0L && UsageTrackerEngine.hasUsageAccessPermission(SelfExperimentActivity.this)) {
+                baseScreenSec = UsageTrackerEngine.getTodayUnproductiveDeviceUsageSeconds(SelfExperimentActivity.this);
+            }
+            float baseUnlocks = data7.getUnlocksThisWeek() / (float) n;
+            SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            String startKey = fmt.format(new Date(now - 6L * 86_400_000L));
+            String todayKey = fmt.format(new Date(now));
+            float baseClips = DashboardStore.getInstance(SelfExperimentActivity.this)
+                    .getWatchedCountRange(startKey, todayKey) / 7f;
 
-        ActiveExperiment exp = new ActiveExperiment(
-                tpl.id, tpl.title, now, baseScreenSec, baseUnlocks, baseClips);
-        prefs.setActiveExperimentJson(exp.toJson().toString());
-        Toast.makeText(this, "Started 7-day experiment: " + tpl.title, Toast.LENGTH_SHORT).show();
-        render();
+            ActiveExperiment exp = new ActiveExperiment(
+                    tpl.id, tpl.title, now, baseScreenSec, baseUnlocks, baseClips);
+
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                prefs.setActiveExperimentJson(exp.toJson().toString());
+                if (SelfExperimentEngine.EXP_MORNING_CALM.equals(tpl.id) && !prefs.isMorningAnchorEnabled()) {
+                    new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
+                            .setTitle("Turn on Morning Calm?")
+                            .setMessage("Enable the 30-min Morning Calm anchor now to support this experiment?")
+                            .setPositiveButton("Enable", (d, w) -> prefs.setMorningAnchorEnabled(true))
+                            .setNegativeButton("Later", null)
+                            .show();
+                } else if (SelfExperimentEngine.EXP_BATCH_NOTIFS.equals(tpl.id) && !prefs.isNotifBatchEnabled()) {
+                    new AlertDialog.Builder(this, R.style.Theme_Focus_Dialog)
+                            .setTitle("Turn on 3×/day Batching?")
+                            .setMessage("Enable Notification Filter and 3×/day Batch Delivery (12:30, 17:30, 20:30)?")
+                            .setPositiveButton("Enable", (d, w) -> {
+                                prefs.setNotificationFilterEnabled(true);
+                                prefs.setNotifBatchEnabled(true);
+                                NotificationHelper.ensureBatchChannel(this);
+                                NotificationBatchManager.scheduleNextBatch(this);
+                            })
+                            .setNegativeButton("Later", null)
+                            .show();
+                } else {
+                    Toast.makeText(this, "Started 7-day experiment: " + tpl.title, Toast.LENGTH_SHORT).show();
+                }
+                render();
+            });
+        });
     }
 
     private void addSectionLabel(String text) {

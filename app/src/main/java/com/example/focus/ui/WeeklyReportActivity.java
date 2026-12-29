@@ -17,14 +17,17 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.DashboardDataProvider;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.AppUsageStat;
+import com.example.focus.model.DashboardData;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executors;
 
 public class WeeklyReportActivity extends AppCompatActivity {
 
@@ -75,12 +78,22 @@ public class WeeklyReportActivity extends AppCompatActivity {
         String startStr = sdf.format(cal.getTime());
         tvReportDateRange.setText(startStr + " - " + endStr);
 
-        // Usage stats
+        // Usage stats (real 7-day data loaded off UI thread)
         long todayDeviceSeconds = UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this);
-        long weekEstimatedSeconds = Math.max(todayDeviceSeconds, todayDeviceSeconds * 7);
-
-        tvTotalUsage.setText(UsageTrackerEngine.formatDuration(weekEstimatedSeconds));
+        tvTotalUsage.setText(UsageTrackerEngine.formatDuration(todayDeviceSeconds));
         tvDailyAverage.setText(UsageTrackerEngine.formatDuration(todayDeviceSeconds));
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            DashboardData weekData = DashboardDataProvider.loadDashboardDataForRange(WeeklyReportActivity.this, 7);
+            long weekTotalSec = weekData.getTotalMobileMs() / 1000L;
+            int dayCount = Math.max(1, weekData.getPeriodDays().size());
+            long dailyAvgSec = weekTotalSec / dayCount;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                tvTotalUsage.setText(UsageTrackerEngine.formatDuration(weekTotalSec));
+                tvDailyAverage.setText(UsageTrackerEngine.formatDuration(dailyAvgSec));
+            });
+        });
 
         // Blocked metrics
         tvBlockedLaunchesCount.setText(String.valueOf(prefs.getBlockedAppLaunchesCount()));

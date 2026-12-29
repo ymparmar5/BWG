@@ -24,6 +24,7 @@ public class AmbientNoisePlayer {
     private Thread worker;
     private volatile boolean running = false;
     private volatile int activeMode = MODE_OFF;
+    private volatile long autoStopAtWallMs = 0L;
 
     private AmbientNoisePlayer() {}
 
@@ -49,15 +50,25 @@ public class AmbientNoisePlayer {
     }
 
     public synchronized void start(int mode) {
+        start(mode, 0L);
+    }
+
+    /**
+     * Starts synthesized noise. If autoStopAtWallMs > 0, stops automatically at that timestamp
+     * even if the launching Activity is paused or in the background.
+     */
+    public synchronized void start(int mode, long autoStopAtWallMs) {
         if (mode == MODE_OFF) {
             stop();
             return;
         }
         if (running && activeMode == mode) {
+            this.autoStopAtWallMs = autoStopAtWallMs;
             return;
         }
         stop();
         activeMode = mode;
+        this.autoStopAtWallMs = autoStopAtWallMs;
         running = true;
 
         worker = new Thread(() -> runLoop(mode), "focus-ambient-noise");
@@ -68,6 +79,7 @@ public class AmbientNoisePlayer {
     public synchronized void stop() {
         running = false;
         activeMode = MODE_OFF;
+        autoStopAtWallMs = 0L;
         if (worker != null) {
             worker.interrupt();
             worker = null;
@@ -106,6 +118,13 @@ public class AmbientNoisePlayer {
             float b0 = 0f, b1 = 0f, b2 = 0f, b3 = 0f, b4 = 0f, b5 = 0f, b6 = 0f;
 
             while (running && !Thread.currentThread().isInterrupted()) {
+                long deadline = autoStopAtWallMs;
+                if (deadline > 0L && System.currentTimeMillis() >= deadline) {
+                    running = false;
+                    activeMode = MODE_OFF;
+                    autoStopAtWallMs = 0L;
+                    break;
+                }
                 for (int i = 0; i < BUFFER_SAMPLES; i++) {
                     float white = rng.nextFloat() * 2f - 1f;
                     float sample;

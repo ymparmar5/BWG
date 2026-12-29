@@ -263,7 +263,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                         "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage),
                         activeProfile.getActiveStatusBanner(this, packageName),
                         false,
-                        unlockAt
+                        unlockAt,
+                        packageName
                 );
                 return;
             }
@@ -280,7 +281,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                         "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage),
                         "Blocked until Pomodoro ends",
                         false,
-                        strictFocusEndMs
+                        strictFocusEndMs,
+                        packageName
                 );
                 return;
             }
@@ -296,7 +298,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                         "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage),
                         "Blocked by Focus Mode",
                         false,
-                        0L
+                        0L,
+                        packageName
                 );
                 return;
             }
@@ -316,7 +319,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                             "Time spent on this app today: " + UsageTrackerEngine.formatDuration(appUsage),
                             String.format(Locale.US, "Unlocks at %02d:%02d", prefs.getBedtimeEndHour(), prefs.getBedtimeEndMinute()),
                             false,
-                            bedtimeUnlockAt
+                            bedtimeUnlockAt,
+                            packageName
                     );
                     return;
                 }
@@ -335,7 +339,8 @@ public class FocusAccessibilityService extends AccessibilityService {
                         "Time spent today: " + UsageTrackerEngine.formatDuration(appUsage),
                         violation.unlockTime,
                         false,
-                        violation.unlockAtWallMs
+                        violation.unlockAtWallMs,
+                        packageName
                 );
                 return;
             }
@@ -583,10 +588,14 @@ public class FocusAccessibilityService extends AccessibilityService {
     }
 
     private void launchTakeoverScreen(String appLabel, String title, String detail, String usageToday, String unlockTime, boolean isMindfulAlert) {
-        launchTakeoverScreen(appLabel, title, detail, usageToday, unlockTime, isMindfulAlert, 0L);
+        launchTakeoverScreen(appLabel, title, detail, usageToday, unlockTime, isMindfulAlert, 0L, null);
     }
 
     private void launchTakeoverScreen(String appLabel, String title, String detail, String usageToday, String unlockTime, boolean isMindfulAlert, long unlockAtWallMs) {
+        launchTakeoverScreen(appLabel, title, detail, usageToday, unlockTime, isMindfulAlert, unlockAtWallMs, null);
+    }
+
+    private void launchTakeoverScreen(String appLabel, String title, String detail, String usageToday, String unlockTime, boolean isMindfulAlert, long unlockAtWallMs, String targetPackage) {
         long now = SystemClock.elapsedRealtime();
         if (now - lastActionTime < ACTION_DEBOUNCE_MS) {
             return;
@@ -601,6 +610,9 @@ public class FocusAccessibilityService extends AccessibilityService {
         intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_TIME, unlockTime);
         intercept.putExtra(BlockedInterceptActivity.EXTRA_IS_MINDFUL_ALERT, isMindfulAlert);
         intercept.putExtra(BlockedInterceptActivity.EXTRA_UNLOCK_AT_WALL_MS, unlockAtWallMs);
+        if (targetPackage != null && !targetPackage.isEmpty()) {
+            intercept.putExtra(BlockedInterceptActivity.EXTRA_TARGET_PACKAGE, targetPackage);
+        }
         intercept.addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP
