@@ -205,7 +205,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.08"
-                        android:text="MOBILE USED"
+                        android:text="UNPRODUCTIVE"
                         android:textColor="?attr/focusSectionHeaderColor"
                         android:textSize="10sp" />
 
@@ -241,7 +241,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.08"
-                        android:text="PRODUCTIVE"
+                        android:text="STUDY / WHITELIST"
                         android:textColor="?attr/focusSectionHeaderColor"
                         android:textSize="10sp" />
 
@@ -301,7 +301,7 @@
                         android:paddingTop="4dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="4dp"
-                        android:text="EDIT APPS"
+                        android:text="WHITELIST"
                         android:textColor="?android:attr/textColorPrimary"
                         android:textSize="10sp"
                         android:fontFamily="sans-serif-medium" />

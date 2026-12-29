@@ -4,10 +4,12 @@ import com.example.focus.engine.BehaviorInsightsEngine;
 import com.example.focus.engine.BrainRotModel;
 import com.example.focus.engine.DailyReflectionEngine;
 import com.example.focus.engine.DailyRhythmEngine;
+import com.example.focus.engine.DashboardDataProvider;
 import com.example.focus.engine.NotificationBatchEngine;
 import com.example.focus.engine.PointsEngine;
 import com.example.focus.engine.PomodoroEngine;
 import com.example.focus.engine.SelfExperimentEngine;
+import com.example.focus.model.DashboardData;
 import com.example.focus.model.TodoItem;
 
 import org.json.JSONArray;
@@ -161,5 +163,32 @@ public class ScienceFeaturesTest {
         String draft = s.buildJournalDraftBody();
         Assert.assertTrue(draft.contains("50 min phone-free"));
         Assert.assertTrue(draft.contains("Work: 1 · Slipped: 1"));
+    }
+
+    @Test
+    public void testWhitelistAndUnproductiveScreenTime() {
+        java.util.Set<String> customWhitelist = new java.util.HashSet<>();
+        customWhitelist.add("com.prep.videos");
+        java.util.Set<String> unmarked = new java.util.HashSet<>();
+        unmarked.add("com.kindle.fake");
+        java.util.Set<String> blocked = new java.util.HashSet<>();
+        blocked.add("com.prep.videos"); // Explicit whitelist still beats distracting/blocked lists
+
+        Assert.assertEquals(
+                DashboardData.CAT_PRODUCTIVE,
+                DashboardDataProvider.classifyApp("com.prep.videos", "Exam Prep", customWhitelist, unmarked, blocked)
+        );
+        // No auto-whitelisting by keyword — only explicitly added apps are whitelisted
+        Assert.assertEquals(
+                DashboardData.CAT_OTHER,
+                DashboardDataProvider.classifyApp("com.amazon.kindle", "Kindle", customWhitelist, unmarked, new java.util.HashSet<>())
+        );
+        Assert.assertEquals(
+                DashboardData.CAT_OTHER,
+                DashboardDataProvider.classifyApp("com.kindle.fake", "Kindle", customWhitelist, unmarked, new java.util.HashSet<>())
+        );
+
+        Assert.assertEquals(3600_000L, DashboardDataProvider.computeUnproductiveMs(5400_000L, 1800_000L));
+        Assert.assertEquals(0L, DashboardDataProvider.computeUnproductiveMs(1200_000L, 1800_000L));
     }
 }

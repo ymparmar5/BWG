@@ -47,6 +47,14 @@
             android:text="Paused" />
 
         <TextView
+            android:id="@+id/filter_apps_study"
+            style="@style/Widget.Focus.SegmentItem"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Study" />
+
+        <TextView
             android:id="@+id/filter_apps_hidden"
             style="@style/Widget.Focus.SegmentItem"
             android:layout_width="0dp"

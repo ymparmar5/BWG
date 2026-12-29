@@ -120,7 +120,7 @@ public class AchievementsActivity extends AppCompatActivity {
         // Check end-of-day / live bonuses safely once per day
         int clips = DashboardStore.getInstance(this).getTotalShortsAndReelsWatchedToday();
         boolean hasUsage = UsageTrackerEngine.hasUsageAccessPermission(this);
-        long screenSec = hasUsage ? UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this) : 0L;
+        long screenSec = hasUsage ? UsageTrackerEngine.getTodayUnproductiveDeviceUsageSeconds(this) : 0L;
         int bonus = PointsEngine.evaluateDailyBonuses(prefs, clips, screenSec, hasUsage);
         if (bonus > 0) {
             Toast.makeText(this, "+" + bonus + " pts daily bonus earned!", Toast.LENGTH_SHORT).show();

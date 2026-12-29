@@ -40,15 +40,7 @@ public class DashboardDataProvider {
     private static final long MAX_SESSION_MS = 6L * HOUR_MS;
     private static final long OPEN_DEBOUNCE_MS = 5_000L;
 
-    private static final String[] PRODUCTIVE_KEYWORDS = {
-            "docs", "sheets", "slides", "office", "word", "excel", "powerpoint",
-            "notion", "obsidian", "note", "keep", "calendar", "calc", "kindle",
-            "classroom", "coursera", "udemy", "duolingo", "anki", "pdf", "acrobat",
-            "evernote", "todo", "task", "ticktick", "forest", "pomodoro", "mail",
-            "gmail", "outlook", "zoom", "teams", "slack", "github", "termux",
-            "book", "reader", "study", "learn", "khanacademy", "dictionary", "drive"
-    };
-
+    // Whitelist (CAT_PRODUCTIVE) is strictly explicit — only apps the user adds manually.
     private static final String[] DISTRACTING_KEYWORDS = {
             "youtube", "instagram", "facebook", "snapchat", "tiktok", "musically",
             "twitter", "x.android", "reddit", "netflix", "primevideo", "hotstar",
@@ -153,16 +145,20 @@ public class DashboardDataProvider {
             }
         }
 
-        // 4. Default productive apps (unless user explicitly unmarked)
-        if (unmarkedProductive == null || !unmarkedProductive.contains(pkg)) {
-            for (String kw : PRODUCTIVE_KEYWORDS) {
-                if (combined.contains(kw)) {
-                    return DashboardData.CAT_PRODUCTIVE;
-                }
-            }
-        }
-
+        // Everything else stays CAT_OTHER unless the user explicitly adds it to the whitelist.
         return DashboardData.CAT_OTHER;
+    }
+
+    /**
+     * Unproductive screen time = Total device time minus explicitly whitelisted Study / Reading apps.
+     */
+    public static long computeUnproductiveMs(long totalMs, long productiveMs) {
+        return Math.max(0L, totalMs - Math.max(0L, productiveMs));
+    }
+
+    public static boolean isWhitelistedProductive(FocusPreferences prefs, String pkg, String label) {
+        if (prefs == null || pkg == null) return false;
+        return prefs.getProductiveApps().contains(pkg);
     }
 
     /**

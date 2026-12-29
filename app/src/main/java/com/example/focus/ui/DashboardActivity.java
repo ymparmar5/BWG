@@ -292,17 +292,18 @@ public class DashboardActivity extends AppCompatActivity {
         int otherPct = totalMs > 0L ? (int) ((otherMs * 100L) / totalMs) : 0;
         int distPct = (totalMs > 0L && distMs > 0L) ? Math.max(0, 100 - prodPct - otherPct) : 0;
 
-        // Summary Cards
-        tvRangeTotal.setText(formatDurationMs(totalMs));
+        // Summary Cards: Unproductive (excludes explicitly whitelisted apps) + Total always shown
+        long unprodMs = DashboardDataProvider.computeUnproductiveMs(totalMs, prodMs);
+        tvRangeTotal.setText(formatDurationMs(unprodMs));
         if (data.getRangeDays() == 1) {
-            tvRangeAvg.setText("Today");
+            tvRangeAvg.setText("Total: " + formatDurationMs(totalMs));
         } else {
-            long avgMs = totalMs / data.getRangeDays();
-            tvRangeAvg.setText("Avg " + formatDurationMs(avgMs) + " / day");
+            long avgUnprodMs = unprodMs / data.getRangeDays();
+            tvRangeAvg.setText("Avg " + formatDurationMs(avgUnprodMs) + "/d · Total " + formatDurationMs(totalMs));
         }
 
         tvRangeProductive.setText(formatDurationMs(prodMs));
-        tvRangeProductiveSub.setText(prodPct + "% of total mobile used");
+        tvRangeProductiveSub.setText(prodPct + "% of total (" + prefs.getProductiveApps().size() + " apps)");
 
         // Pie / Donut Chart
         tvPieTitle.setText("USAGE BREAKDOWN (" + label + ")");
@@ -593,10 +594,10 @@ public class DashboardActivity extends AppCompatActivity {
                 .setTitle(app.getAppLabel())
                 .setMessage(message)
                 .setPositiveButton("Close", null)
-                .setNeutralButton(isProd ? "Unmark Productive" : "Mark Productive", (d, w) -> {
+                .setNeutralButton(isProd ? "Remove from Whitelist" : "Add to Whitelist", (d, w) -> {
                     prefs.markAppProductive(app.getPackageName(), !isProd);
                     Toast.makeText(this,
-                            app.getAppLabel() + (!isProd ? " marked Productive" : " removed from Productive"),
+                            app.getAppLabel() + (!isProd ? " added to Whitelist" : " removed from Whitelist"),
                             Toast.LENGTH_SHORT).show();
                     loadData();
                 })
@@ -614,19 +615,18 @@ public class DashboardActivity extends AppCompatActivity {
         for (int i = 0; i < apps.size(); i++) {
             AppItem app = apps.get(i);
             labels[i] = app.getDisplayLabel();
-            checked[i] = DashboardDataProvider.classifyApp(
-                    app.getPackageName(), app.getDisplayLabel(), customProd, unmarked, blocked)
-                    == DashboardData.CAT_PRODUCTIVE;
+            checked[i] = customProd.contains(app.getPackageName());
         }
 
         new AlertDialog.Builder(this, getDialogTheme())
-                .setTitle("Select Productive Apps")
+                .setTitle("Study & Reading Whitelist")
+                .setMessage("Only apps you check here are excluded from unproductive time. Total hours are always shown.")
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton("Save", (dialog, which) -> {
                     for (int i = 0; i < apps.size(); i++) {
                         prefs.markAppProductive(apps.get(i).getPackageName(), checked[i]);
                     }
-                    Toast.makeText(this, "Productive apps updated", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Whitelist updated", Toast.LENGTH_SHORT).show();
                     loadData();
                 })
                 .setNegativeButton("Cancel", null)

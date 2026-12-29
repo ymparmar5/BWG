@@ -82,7 +82,7 @@ public class SelfExperimentActivity extends AppCompatActivity {
             float avgClips = totalClipsDuring / (float) elapsedDays;
 
             long todayScreenSec = UsageTrackerEngine.hasUsageAccessPermission(this)
-                    ? UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this)
+                    ? UsageTrackerEngine.getTodayUnproductiveDeviceUsageSeconds(this)
                     : 0L;
             float todayUnlocks = UsageTrackerEngine.getTodayUnlockCount(this);
 
@@ -163,7 +163,7 @@ public class SelfExperimentActivity extends AppCompatActivity {
     private void startExperiment(ExperimentTemplate tpl) {
         long now = System.currentTimeMillis();
         long baseScreenSec = UsageTrackerEngine.hasUsageAccessPermission(this)
-                ? UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this)
+                ? UsageTrackerEngine.getTodayUnproductiveDeviceUsageSeconds(this)
                 : 0L;
         float baseUnlocks = UsageTrackerEngine.getTodayUnlockCount(this);
         float baseClips = DashboardStore.getInstance(this).getTotalShortsAndReelsWatchedToday();

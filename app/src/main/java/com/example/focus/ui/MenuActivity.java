@@ -219,6 +219,14 @@ public class MenuActivity extends AppCompatActivity {
             addRow(R.drawable.ic_bw_block, "Manage Apps",
                     appSummary,
                     () -> startActivity(new Intent(this, AppControlsActivity.class)), true);
+            int whitelistCount = prefs.getProductiveApps().size();
+            addRow(R.drawable.ic_bw_check, "Study & Reading Whitelist",
+                    whitelistCount > 0 ? whitelistCount + " apps" : "None added",
+                    () -> {
+                        Intent intent = new Intent(this, AppControlsActivity.class);
+                        intent.putExtra(AppControlsActivity.EXTRA_INITIAL_FILTER, AppControlsActivity.FILTER_STUDY);
+                        startActivity(intent);
+                    }, true);
             addRow(R.drawable.ic_web, "Blocked Websites",
                     String.valueOf(prefs.getCustomBlockedDomains().size()),
                     () -> startActivity(new Intent(this, BlockedSitesActivity.class)), true);

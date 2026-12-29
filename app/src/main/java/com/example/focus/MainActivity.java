@@ -221,9 +221,20 @@ public class MainActivity extends AppCompatActivity {
             } else if (forceUsageRefresh || (now - lastUsageSummaryRefreshMs) >= 30_000L) {
                 lastUsageSummaryRefreshMs = now;
                 if (UsageTrackerEngine.hasUsageAccessPermission(this)) {
-                    long sec = UsageTrackerEngine.getTodayTotalDeviceUsageSeconds(this);
+                    long[] breakdown = UsageTrackerEngine.getTodayUsageBreakdownSeconds(this);
+                    long unprodSec = breakdown[0];
+                    long studySec = breakdown[1];
+                    long totalSec = breakdown[2];
                     int unlocks = UsageTrackerEngine.getTodayUnlockCount(this);
-                    textScreenTimeHome.setText("Today: " + UsageTrackerEngine.formatDuration(sec) + "  ·  " + unlocks + " unlocks");
+                    if (studySec > 0L) {
+                        textScreenTimeHome.setText("Unprod: " + UsageTrackerEngine.formatDuration(unprodSec)
+                                + "  ·  Total: " + UsageTrackerEngine.formatDuration(totalSec)
+                                + "\nStudy: " + UsageTrackerEngine.formatDuration(studySec)
+                                + "  ·  " + unlocks + " unlocks");
+                    } else {
+                        textScreenTimeHome.setText("Total: " + UsageTrackerEngine.formatDuration(totalSec)
+                                + "  ·  " + unlocks + " unlocks");
+                    }
                     textScreenTimeHome.setVisibility(View.VISIBLE);
                 } else {
                     textScreenTimeHome.setVisibility(View.GONE);

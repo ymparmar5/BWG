@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat;
 
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
+import com.example.focus.engine.DashboardDataProvider;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.AppItem;
 import com.example.focus.util.AppHelper;
@@ -43,11 +44,13 @@ import java.util.Set;
 public class AppControlsActivity extends AppCompatActivity {
 
     public static final String EXTRA_PACKAGE = "extra_app_package";
+    public static final String EXTRA_INITIAL_FILTER = "extra_initial_filter";
 
-    private static final int FILTER_ALL = 0;
-    private static final int FILTER_BLOCKED = 1;
-    private static final int FILTER_PAUSED = 2;
-    private static final int FILTER_HIDDEN = 3;
+    public static final int FILTER_ALL = 0;
+    public static final int FILTER_BLOCKED = 1;
+    public static final int FILTER_PAUSED = 2;
+    public static final int FILTER_STUDY = 3;
+    public static final int FILTER_HIDDEN = 4;
 
     private FocusPreferences prefs;
     private List<AppItem> installedApps = new ArrayList<>();
@@ -90,7 +93,12 @@ public class AppControlsActivity extends AppCompatActivity {
         findViewById(R.id.filter_apps_all).setOnClickListener(v -> setFilter(FILTER_ALL));
         findViewById(R.id.filter_apps_blocked).setOnClickListener(v -> setFilter(FILTER_BLOCKED));
         findViewById(R.id.filter_apps_paused).setOnClickListener(v -> setFilter(FILTER_PAUSED));
+        findViewById(R.id.filter_apps_study).setOnClickListener(v -> setFilter(FILTER_STUDY));
         findViewById(R.id.filter_apps_hidden).setOnClickListener(v -> setFilter(FILTER_HIDDEN));
+
+        if (getIntent() != null) {
+            activeFilter = getIntent().getIntExtra(EXTRA_INITIAL_FILTER, FILTER_ALL);
+        }
     }
 
     @Override
@@ -123,6 +131,7 @@ public class AppControlsActivity extends AppCompatActivity {
         findViewById(R.id.filter_apps_all).setSelected(activeFilter == FILTER_ALL);
         findViewById(R.id.filter_apps_blocked).setSelected(activeFilter == FILTER_BLOCKED);
         findViewById(R.id.filter_apps_paused).setSelected(activeFilter == FILTER_PAUSED);
+        findViewById(R.id.filter_apps_study).setSelected(activeFilter == FILTER_STUDY);
         findViewById(R.id.filter_apps_hidden).setSelected(activeFilter == FILTER_HIDDEN);
 
         Set<String> blockedSet = prefs.getBlockedApps();
@@ -134,10 +143,12 @@ public class AppControlsActivity extends AppCompatActivity {
             String pkg = app.getPackageName();
             boolean isBlocked = blockedSet.contains(pkg);
             boolean isPaused = prefs.hasCustomMindfulDelay(pkg) && prefs.getMindfulDelaySeconds(pkg) > 0;
+            boolean isStudy = DashboardDataProvider.isWhitelistedProductive(prefs, pkg, app.getDisplayLabel());
             boolean isHidden = hiddenSet.contains(pkg);
 
             if (activeFilter == FILTER_BLOCKED && !isBlocked) continue;
             if (activeFilter == FILTER_PAUSED && !isPaused) continue;
+            if (activeFilter == FILTER_STUDY && !isStudy) continue;
             if (activeFilter == FILTER_HIDDEN && !isHidden) continue;
 
             if (!searchQuery.isEmpty()
@@ -149,7 +160,14 @@ public class AppControlsActivity extends AppCompatActivity {
         }
 
         containerList.removeAllViews();
-        tvEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        if (filtered.isEmpty()) {
+            tvEmpty.setText(activeFilter == FILTER_STUDY
+                    ? "No whitelisted apps yet.\nSwitch to All and tap an app to add it."
+                    : "No matching apps");
+            tvEmpty.setVisibility(View.VISIBLE);
+        } else {
+            tvEmpty.setVisibility(View.GONE);
+        }
 
         int padV = dimenPx(R.dimen.row_padding_v);
         for (int i = 0; i < filtered.size(); i++) {
@@ -176,7 +194,7 @@ public class AppControlsActivity extends AppCompatActivity {
             titleTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_body));
             textCol.addView(titleTv);
 
-            String summary = buildStatusSummary(pkg, blockedSet, hiddenSet, mutedSet);
+            String summary = buildStatusSummary(pkg, app.getDisplayLabel(), blockedSet, hiddenSet, mutedSet);
             if (!summary.isEmpty()) {
                 TextView statusTv = new TextView(this);
                 statusTv.setText(summary);
@@ -205,8 +223,9 @@ public class AppControlsActivity extends AppCompatActivity {
         }
     }
 
-    private String buildStatusSummary(String pkg, Set<String> blocked, Set<String> hidden, Set<String> muted) {
+    private String buildStatusSummary(String pkg, String label, Set<String> blocked, Set<String> hidden, Set<String> muted) {
         List<String> tags = new ArrayList<>();
+        if (DashboardDataProvider.isWhitelistedProductive(prefs, pkg, label)) tags.add("Study/Whitelist");
         if (blocked.contains(pkg)) tags.add("Blocked");
         if (prefs.hasCustomMindfulDelay(pkg)) {
             int sec = prefs.getMindfulDelaySeconds(pkg);
@@ -349,6 +368,11 @@ public class AppControlsActivity extends AppCompatActivity {
         cbHide.setChecked(prefs.isHidden(pkg));
         form.addView(cbHide);
 
+        CheckBox cbWhitelist = new CheckBox(this);
+        cbWhitelist.setText("Whitelist (study / reading — exclude from unproductive time)");
+        cbWhitelist.setChecked(DashboardDataProvider.isWhitelistedProductive(prefs, pkg, app.getDisplayLabel()));
+        form.addView(cbWhitelist);
+
         // Optional personal If-Then replacement plan
         form.addView(makeSectionLabel("IF–THEN PLAN (OPTIONAL)"));
         EditText ifThenInput = new EditText(this);
@@ -392,6 +416,8 @@ public class AppControlsActivity extends AppCompatActivity {
 
                     if (cbHide.isChecked()) prefs.hideApp(pkg);
                     else prefs.unhideApp(pkg);
+
+                    prefs.markAppProductive(pkg, cbWhitelist.isChecked());
 
                     String ruleVal = ifThenInput.getText() != null ? ifThenInput.getText().toString().trim() : "";
                     prefs.setIfThenPlanForPackage(pkg, ruleVal);

@@ -10,6 +10,7 @@ import android.os.Process;
 
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.model.AppUsageStat;
+import com.example.focus.model.DashboardData;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -19,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class UsageTrackerEngine {
 
@@ -260,6 +262,63 @@ public class UsageTrackerEngine {
             totalMs += stats.getTotalTimeInForeground();
         }
         return totalMs / 1000;
+    }
+
+    /**
+     * Returns today's screen-time breakdown in seconds:
+     * [0] = unproductive (excluding whitelisted study/reading/productive apps)
+     * [1] = whitelisted productive / study / reading time
+     * [2] = total foreground screen time (excluding Focus launcher itself)
+     */
+    public static long[] getTodayUsageBreakdownSeconds(Context context) {
+        long[] result = {0L, 0L, 0L};
+        if (!hasUsageAccessPermission(context)) return result;
+        UsageStatsManager usm = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) return result;
+
+        long now = System.currentTimeMillis();
+        long startOfToday = getStartOfToday(now);
+        Map<String, UsageStats> statsMap = usm.queryAndAggregateUsageStats(startOfToday, now);
+        if (statsMap == null || statsMap.isEmpty()) return result;
+
+        FocusPreferences prefs = new FocusPreferences(context);
+        Set<String> customProd = prefs.getProductiveApps();
+        Set<String> unmarkedProd = prefs.getUnmarkedProductiveApps();
+        Set<String> blocked = prefs.getBlockedApps();
+        PackageManager pm = context.getPackageManager();
+        String ownPkg = context.getPackageName();
+
+        long totalMs = 0L;
+        long prodMs = 0L;
+        for (Map.Entry<String, UsageStats> entry : statsMap.entrySet()) {
+            String pkg = entry.getKey();
+            if (ownPkg.equals(pkg)) continue;
+            long fgMs = entry.getValue().getTotalTimeInForeground();
+            if (fgMs <= 0L) continue;
+            totalMs += fgMs;
+
+            String label = pkg;
+            try {
+                label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+            } catch (Exception ignored) {}
+
+            int cat = DashboardDataProvider.classifyApp(pkg, label, customProd, unmarkedProd, blocked);
+            if (cat == DashboardData.CAT_PRODUCTIVE) {
+                prodMs += fgMs;
+            }
+        }
+        long unprodMs = DashboardDataProvider.computeUnproductiveMs(totalMs, prodMs);
+        result[0] = unprodMs / 1000L;
+        result[1] = prodMs / 1000L;
+        result[2] = totalMs / 1000L;
+        return result;
+    }
+
+    /**
+     * Today's unproductive screen time in seconds (excludes whitelisted study/reading apps).
+     */
+    public static long getTodayUnproductiveDeviceUsageSeconds(Context context) {
+        return getTodayUsageBreakdownSeconds(context)[0];
     }
 
     /**
