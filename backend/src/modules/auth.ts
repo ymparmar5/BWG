@@ -115,6 +115,7 @@ meRouter.get("/", asyncRoute(async (req, res) => {
       points: true,
       streak: true,
       allowDms: true,
+      allowEmailLookup: true,
       showOnLeaderboard: true,
       publicGratitudeByDefault: true,
       subscriptionPlanId: true,
@@ -136,6 +137,7 @@ meRouter.get("/", asyncRoute(async (req, res) => {
     subscriptionState: subscriptionState(user),
     privacy: {
       allowDms: user.allowDms,
+      allowEmailLookup: user.allowEmailLookup,
       showOnLeaderboard: user.showOnLeaderboard,
       publicGratitudeByDefault: user.publicGratitudeByDefault
     }
@@ -146,19 +148,62 @@ meRouter.patch("/privacy", asyncRoute(async (req, res) => {
   const userId = requireUser(req);
   const input = z.object({
     allowDms: z.boolean().optional(),
+    allowEmailLookup: z.boolean().optional(),
     showOnLeaderboard: z.boolean().optional(),
     publicGratitudeByDefault: z.boolean().optional()
   }).strict().refine((value) => Object.keys(value).length > 0).parse(req.body);
-  const data: { allowDms?: boolean; showOnLeaderboard?: boolean; publicGratitudeByDefault?: boolean } = {};
+  const data: {
+    allowDms?: boolean;
+    allowEmailLookup?: boolean;
+    showOnLeaderboard?: boolean;
+    publicGratitudeByDefault?: boolean;
+  } = {};
   if (input.allowDms !== undefined) data.allowDms = input.allowDms;
+  if (input.allowEmailLookup !== undefined) data.allowEmailLookup = input.allowEmailLookup;
   if (input.showOnLeaderboard !== undefined) data.showOnLeaderboard = input.showOnLeaderboard;
   if (input.publicGratitudeByDefault !== undefined) data.publicGratitudeByDefault = input.publicGratitudeByDefault;
   const updated = await prisma.user.update({
     where: { id: userId },
     data,
-    select: { allowDms: true, showOnLeaderboard: true, publicGratitudeByDefault: true }
+    select: { allowDms: true, allowEmailLookup: true, showOnLeaderboard: true, publicGratitudeByDefault: true }
   });
   res.json(updated);
+}));
+
+meRouter.put("/goals", asyncRoute(async (req, res) => {
+  const userId = requireUser(req);
+  const goalSchema = z.object({
+    clientGoalId: z.string().trim().min(1).max(80),
+    title: z.string().trim().min(1).max(120),
+    scheduleLabel: z.string().trim().min(1).max(60),
+    targetDays: z.number().int().min(0).max(3650).default(0),
+    completedCount: z.number().int().min(0).max(10000).default(0),
+    streak: z.number().int().min(0).max(3650).default(0),
+    isPublic: z.boolean().default(true)
+  });
+  const { goals } = z.object({ goals: z.array(goalSchema).max(50) }).parse(req.body);
+  for (const g of goals) {
+    const { assertSafeText } = await import("./moderation");
+    assertSafeText(g.title);
+  }
+  await prisma.$transaction(async (tx) => {
+    await tx.publicGoal.deleteMany({ where: { userId } });
+    if (goals.length > 0) {
+      await tx.publicGoal.createMany({
+        data: goals.map((g) => ({
+          userId,
+          clientGoalId: g.clientGoalId,
+          title: g.title,
+          scheduleLabel: g.scheduleLabel,
+          targetDays: g.targetDays,
+          completedCount: g.completedCount,
+          streak: g.streak,
+          isPublic: g.isPublic
+        }))
+      });
+    }
+  });
+  res.json({ synced: goals.length });
 }));
 
 meRouter.post("/fcm-token", asyncRoute(async (req, res) => {

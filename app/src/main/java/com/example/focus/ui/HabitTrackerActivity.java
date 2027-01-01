@@ -24,6 +24,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 
@@ -272,7 +273,10 @@ public class HabitTrackerActivity extends AppCompatActivity {
                     Toast.makeText(this, "Done · +" + pts + " pts", Toast.LENGTH_SHORT).show();
                 }
             }
-            render();
+            // Defer view rebuild until after CheckBox dispatch unwinds
+            container.post(() -> {
+                if (!isFinishing() && !isDestroyed()) render();
+            });
         });
         row.addView(cb);
 
@@ -728,7 +732,7 @@ public class HabitTrackerActivity extends AppCompatActivity {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setBackgroundResource(R.drawable.bg_flat_segment_item);
-        tv.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+        tv.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
         tv.setGravity(Gravity.CENTER);
         tv.setMinHeight(dimenPx(R.dimen.chip_min_height));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
@@ -879,7 +883,7 @@ public class HabitTrackerActivity extends AppCompatActivity {
             TextView dc = new TextView(this);
             dc.setText(DAY_LETTERS[i]);
             dc.setBackgroundResource(R.drawable.bg_chip_glass);
-            dc.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            dc.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             dc.setGravity(Gravity.CENTER);
             dc.setPadding(dp(2), dp(8), dp(2), dp(8));
             dc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -925,7 +929,7 @@ public class HabitTrackerActivity extends AppCompatActivity {
             TextView chip = new TextView(this);
             chip.setText(REPEAT_LABELS[i]);
             chip.setBackgroundResource(R.drawable.bg_chip_glass);
-            chip.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            chip.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(8), dp(8), dp(8), dp(8));
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);

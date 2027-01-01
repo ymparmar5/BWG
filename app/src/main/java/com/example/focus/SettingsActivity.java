@@ -1624,18 +1624,25 @@ public class SettingsActivity extends AppCompatActivity {
 
     // --- RULE INSPECTOR & JSON STORE ---
     private void showInspectorLogsDialog() {
+        String lastCrash = FocusApplication.readLastCrash(this);
         List<String> logs = prefs.getInspectorLogs();
-        if (logs.isEmpty()) {
-            Toast.makeText(this, "No inspector logs yet. Open YouTube/Instagram with Inspector Mode enabled to capture node signatures.", Toast.LENGTH_LONG).show();
+        if (lastCrash.isEmpty() && logs.isEmpty()) {
+            Toast.makeText(this, "No crash or inspector logs yet.", Toast.LENGTH_LONG).show();
             return;
         }
 
-        String[] items = logs.toArray(new String[0]);
+        List<String> combined = new ArrayList<>();
+        if (!lastCrash.isEmpty()) {
+            combined.add("LAST CRASH TRACE:\n" + lastCrash);
+        }
+        combined.addAll(logs);
+        String[] items = combined.toArray(new String[0]);
         new AlertDialog.Builder(this, getDialogTheme())
-                .setTitle("Rule Inspector (Last " + items.length + " Nodes)")
+                .setTitle("Inspector & Crash Logs (" + items.length + ")")
                 .setItems(items, null)
                 .setPositiveButton("Clear Logs", (dialog, which) -> {
                     prefs.clearInspectorLogs();
+                    FocusApplication.clearLastCrash(this);
                     Toast.makeText(this, "Logs cleared", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Close", null)

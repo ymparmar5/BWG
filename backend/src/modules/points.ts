@@ -121,5 +121,6 @@ leaderboardRouter.get("/", asyncRoute(async (req, res) => {
   const nextCursor = hasMore && last
     ? Buffer.from(JSON.stringify({ score: last.score, username: last.username, offset: (cursor?.offset ?? 0) + selected.length })).toString("base64url")
     : null;
-  res.json({ results: result, nextCursor });
+  const highestScorer = !cursor && result.length > 0 ? result[0] : null;
+  res.json({ highestScorer, results: result, nextCursor });
 }));

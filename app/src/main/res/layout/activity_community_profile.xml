@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 3 flat tabs: My Profile · Top Scorers · Find by Email -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/page_padding_h"
+        android:paddingTop="@dimen/space_md"
+        android:paddingEnd="@dimen/page_padding_h"
+        android:paddingBottom="@dimen/space_xs">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                style="@style/Widget.Focus.Segment"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/tab_prof_me"
+                    style="@style/Widget.Focus.SegmentItem"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_sm"
+                    android:text="My Profile" />
+
+                <TextView
+                    android:id="@+id/tab_prof_top"
+                    style="@style/Widget.Focus.SegmentItem"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_sm"
+                    android:text="Top Scorers" />
+
+                <TextView
+                    android:id="@+id/tab_prof_find"
+                    style="@style/Widget.Focus.SegmentItem"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_sm"
+                    android:text="Find by Email" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/page_padding_h"
+            android:paddingTop="@dimen/space_sm"
+            android:paddingEnd="@dimen/page_padding_h"
+            android:paddingBottom="@dimen/space_2xl">
+
+            <LinearLayout
+                android:id="@+id/container_profile_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                android:text="Local mode — connect the Focus backend API to sync profiles, goals, global highest scorers, and exact-email lookup across users. Raw email addresses are never shown publicly."
+                android:textAppearance="@style/TextAppearance.Focus.BodySecondary"
+                android:textSize="@dimen/text_caption" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

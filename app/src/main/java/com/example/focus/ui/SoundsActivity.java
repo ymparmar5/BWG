@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 
 import com.example.focus.R;
@@ -168,7 +169,7 @@ public class SoundsActivity extends AppCompatActivity {
             TextView chip = new TextView(this);
             chip.setText(goal);
             chip.setBackgroundResource(R.drawable.bg_chip_glass);
-            chip.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            chip.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             chip.setPadding(dp(12), dp(7), dp(12), dp(7));
             chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
             chip.setSelected(goal.equals(activeGoal));
@@ -339,7 +340,7 @@ public class SoundsActivity extends AppCompatActivity {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setBackgroundResource(R.drawable.bg_flat_segment_item);
-        tv.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+        tv.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
         tv.setGravity(Gravity.CENTER);
         tv.setMinHeight(dimenPx(R.dimen.chip_min_height));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));

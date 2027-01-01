@@ -40,6 +40,7 @@ const openApi = {
     "/api/auth/logout": { post: { responses: { "204": { description: "Session revoked" }, "400": { description: "Invalid request" } } } },
     "/api/me": { get: { security: [{ bearerAuth: [] }], responses: response }, delete: { security: [{ bearerAuth: [] }], responses: { "204": { description: "Account deleted" }, "401": { description: "Authentication required" } } } },
     "/api/me/privacy": { patch: { security: [{ bearerAuth: [] }], responses: response } },
+    "/api/me/goals": { put: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/me/fcm-token": { post: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/billing/plans": { get: { responses: response } },
     "/api/billing/verify": { post: { security: [{ bearerAuth: [] }], responses: response } },
@@ -47,12 +48,16 @@ const openApi = {
     "/api/billing/webhook": { post: { security: [{ adminKey: [] }], responses: response } },
     "/api/points/sync": { post: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/leaderboard": { get: { responses: response } },
+    "/api/users/lookup": { get: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/users/{username}/profile": { get: { responses: response } },
     "/api/gratitude": { post: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/gratitude/feed": { get: { responses: response } },
     "/api/gratitude/{id}": { patch: { security: [{ bearerAuth: [] }], responses: response }, delete: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/gratitude/{id}/react": { post: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/chat/conversations": { get: { security: [{ bearerAuth: [] }], responses: response }, post: { security: [{ bearerAuth: [] }], responses: response } },
+    "/api/chat/conversations/{id}/accept": { post: { security: [{ bearerAuth: [] }], responses: response } },
+    "/api/chat/conversations/{id}/decline": { post: { security: [{ bearerAuth: [] }], responses: response } },
+    "/api/chat/conversations/{id}/permission": { delete: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/chat/conversations/{id}/messages": { get: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/chat/conversations/{id}/read": { post: { security: [{ bearerAuth: [] }], responses: response } },
     "/api/safety/block": { post: { security: [{ bearerAuth: [] }], responses: response } },
@@ -111,6 +116,13 @@ export function createApp(io: Server) {
     message: { error: "Too many authentication attempts; try again later" }
   });
 
+  const lookupLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many user lookup attempts; try again later" }
+  });
   app.get("/health", async (_req, res) => {
     try {
       await import("./db").then(({ prisma }) => prisma.$queryRaw`SELECT 1`);
@@ -133,6 +145,7 @@ export function createApp(io: Server) {
   app.use("/api/billing", billingRouter);
   app.use("/api/points", pointsRouter);
   app.use("/api/leaderboard", leaderboardRouter);
+  app.use("/api/users/lookup", lookupLimiter);
   app.use("/api/users", usersRouter);
   app.use("/api/gratitude", gratitudeRouter);
   app.use("/api/chat", createChatRouter(io));

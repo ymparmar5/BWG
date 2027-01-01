@@ -212,8 +212,11 @@ public class OverlayTimeController {
                                 }
                                 layoutParams.x = Math.max(0, initialX - Math.round(dx));
                                 layoutParams.y = Math.max(0, initialY + Math.round(dy));
-                                if (isAttached) {
-                                    windowManager.updateViewLayout(containerView, layoutParams);
+                                if (isAttached && containerView != null) {
+                                    try {
+                                        windowManager.updateViewLayout(containerView, layoutParams);
+                                    } catch (Exception ignored) {
+                                    }
                                 }
                                 return true;
                             case MotionEvent.ACTION_UP:

@@ -6,6 +6,8 @@ import { createAccessToken, hashToken, newRefreshToken, verifyAccessToken } from
 import { generateUsernameCandidate } from "../src/modules/usernames";
 import { canAward, isValidDayKey, isoWeekStart, levelForPoints, POINT_ACTIONS, pointAward } from "../src/modules/points-service";
 import { assertSafeText } from "../src/modules/moderation";
+import { canTransitionChatStatus } from "../src/modules/chat";
+import { normalizeLookupEmail } from "../src/modules/gratitude";
 
 describe("authentication primitives", () => {
   it("hashes passwords and issues verifiable short-lived JWT access tokens", async () => {
@@ -118,5 +120,21 @@ describe("under-18 safety text moderation", () => {
     expect(() => assertSafeText("check bit.ly/xyz")).toThrow();
     expect(() => assertSafeText("visit linktr.ee/someone")).toThrow();
     expect(() => assertSafeText("send nudes")).toThrow();
+  });
+});
+
+describe("permission-gated chat transitions", () => {
+  it("allows only the recipient to accept or decline pending requests and either member to revoke", () => {
+    expect(canTransitionChatStatus("pending", "alice", "alice", "accept")).toBe(false);
+    expect(canTransitionChatStatus("pending", "alice", "alice", "decline")).toBe(false);
+    expect(canTransitionChatStatus("pending", "bob", "alice", "accept")).toBe(true);
+    expect(canTransitionChatStatus("pending", "bob", "alice", "decline")).toBe(true);
+    expect(canTransitionChatStatus("accepted", "bob", "alice", "accept")).toBe(false);
+    expect(canTransitionChatStatus("accepted", "alice", "alice", "revoke")).toBe(true);
+    expect(canTransitionChatStatus("declined", "alice", "alice", "revoke")).toBe(false);
+  });
+
+  it("normalizes exact email lookups consistently", () => {
+    expect(normalizeLookupEmail("  Alice@Example.COM ")).toBe("alice@example.com");
   });
 });

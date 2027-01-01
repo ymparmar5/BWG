@@ -94,6 +94,7 @@ public class AmbientNoisePlayer {
                     AudioFormat.CHANNEL_OUT_MONO,
                     AudioFormat.ENCODING_PCM_16BIT
             );
+            if (minBuf <= 0) return;
             int bufBytes = Math.max(minBuf, BUFFER_SAMPLES * 2);
 
             AudioAttributes attrs = new AudioAttributes.Builder()

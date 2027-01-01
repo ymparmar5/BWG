@@ -150,38 +150,59 @@ gratitudeRouter.post("/:id/react", bearerAuth, asyncRoute(async (req, res) => {
   res.json({ reacted: result });
 }));
 
-export const usersRouter = Router();
-usersRouter.get("/:username/profile", asyncRoute(async (req, res) => {
-  const username = pathParam(req.params.username, "username").replace(/^@/, "").toLowerCase();
-  const user = await prisma.user.findUnique({
-    where: { username },
-    select: {
-      username: true,
-      points: true,
-      streak: true,
-      gratitudeWins: {
-        where: { isPublic: true },
-        orderBy: { createdAt: "desc" },
-        take: 30,
-        select: { id: true, message: true, category: true, isPublic: true, reactionsCount: true, createdAt: true }
-      }
-    }
-  });
-  if (!user) throw new HttpError(404, "Profile not found");
+export function normalizeLookupEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+async function buildPublicProfilePayload(user: {
+  id: string;
+  username: string | null;
+  points: number;
+  streak: number;
+  allowDms: boolean;
+  publicGoals: Array<{
+    clientGoalId: string;
+    title: string;
+    scheduleLabel: string;
+    targetDays: number;
+    completedCount: number;
+    streak: number;
+  }>;
+  gratitudeWins: Array<{
+    id: string;
+    message: string;
+    category: string;
+    reactionsCount: number;
+    createdAt: Date;
+  }>;
+}) {
   const { LEVELS, levelForPoints } = await import("./points-service");
   const level = LEVELS.filter((item) => user.points >= item.points).length;
+  const higherCount = await prisma.user.count({
+    where: { showOnLeaderboard: true, points: { gt: user.points } }
+  });
   const badges = [
     ...(user.points >= 100 ? ["First 100 points"] : []),
     ...(user.streak >= 7 ? ["7-day streak"] : []),
     ...(user.points >= 1000 ? ["Focused learner"] : [])
   ];
-  res.json({
-    username: `@${user.username}`,
+  return {
+    username: user.username ? `@${user.username}` : "Focus Member",
     level,
     title: levelForPoints(user.points),
     points: user.points,
     streak: user.streak,
+    rank: higherCount + 1,
+    allowDms: user.allowDms,
     badges,
+    goals: user.publicGoals.map((g) => ({
+      id: g.clientGoalId,
+      title: g.title,
+      scheduleLabel: g.scheduleLabel,
+      targetDays: g.targetDays,
+      completedCount: g.completedCount,
+      streak: g.streak
+    })),
     gratitudeWins: user.gratitudeWins.map((win) => ({
       id: win.id,
       message: win.message,
@@ -190,5 +211,55 @@ usersRouter.get("/:username/profile", asyncRoute(async (req, res) => {
       reactionsCount: win.reactionsCount,
       createdAt: win.createdAt.getTime()
     }))
+  };
+}
+
+const publicProfileSelect = {
+  id: true,
+  username: true,
+  points: true,
+  streak: true,
+  allowDms: true,
+  allowEmailLookup: true,
+  publicGoals: {
+    where: { isPublic: true },
+    orderBy: { createdAt: "desc" as const },
+    take: 30,
+    select: { clientGoalId: true, title: true, scheduleLabel: true, targetDays: true, completedCount: true, streak: true }
+  },
+  gratitudeWins: {
+    where: { isPublic: true },
+    orderBy: { createdAt: "desc" as const },
+    take: 30,
+    select: { id: true, message: true, category: true, isPublic: true, reactionsCount: true, createdAt: true }
+  }
+};
+
+export const usersRouter = Router();
+
+// Exact-match email lookup (requires sign-in, respects allowEmailLookup, never returns raw email)
+usersRouter.get("/lookup", bearerAuth, asyncRoute(async (req, res) => {
+  const viewerId = requireUser(req);
+  const rawEmail = z.string().email().max(254).parse(req.query.email);
+  const user = await prisma.user.findUnique({
+    where: { email: normalizeLookupEmail(rawEmail) },
+    select: publicProfileSelect
   });
+  if (!user || (!user.allowEmailLookup && user.id !== viewerId)) {
+    throw new HttpError(404, "No visible profile found for that email");
+  }
+  if (user.id !== viewerId) {
+    await assertNotBlocked(viewerId, user.id);
+  }
+  res.json(await buildPublicProfilePayload(user));
+}));
+
+usersRouter.get("/:username/profile", asyncRoute(async (req, res) => {
+  const username = pathParam(req.params.username, "username").replace(/^@/, "").toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { username },
+    select: publicProfileSelect
+  });
+  if (!user) throw new HttpError(404, "Profile not found");
+  res.json(await buildPublicProfilePayload(user));
 }));

@@ -14,15 +14,43 @@ const messageSchema = z.object({
   text: z.string().trim().min(1).max(1000)
 });
 
+export type ChatStatus = "pending" | "accepted" | "declined";
+
+export function canTransitionChatStatus(
+  current: string,
+  actorId: string,
+  requestedById: string | null,
+  action: "accept" | "decline" | "revoke"
+): boolean {
+  if (action === "revoke") {
+    return current === "accepted" || current === "pending";
+  }
+  if (current !== "pending") return false;
+  if (requestedById && requestedById === actorId) return false;
+  return action === "accept" || action === "decline";
+}
+
 async function getOtherMember(conversationId: string, userId: string) {
   const members = await prisma.conversationMember.findMany({
     where: { conversationId },
-    select: { userId: true, user: { select: { username: true, allowDms: true } } }
+    select: {
+      userId: true,
+      conversation: { select: { status: true, requestedById: true, introNote: true } },
+      user: { select: { username: true, allowDms: true } }
+    }
   });
   if (members.length !== 2 || !members.some((member) => member.userId === userId)) {
     throw new HttpError(403, "Conversation unavailable");
   }
   return members.find((member) => member.userId !== userId)!;
+}
+
+async function assertAcceptedConversation(conversationId: string, userId: string) {
+  const peer = await getOtherMember(conversationId, userId);
+  if (peer.conversation.status !== "accepted") {
+    throw new HttpError(403, "Chat permission has not been accepted yet");
+  }
+  return peer;
 }
 
 export function createChatRouter(io: Server): Router {
@@ -59,6 +87,9 @@ export function createChatRouter(io: Server): Router {
       return {
         id: membership.conversationId,
         username: peer?.user.username ? `@${peer.user.username}` : "",
+        status: membership.conversation.status,
+        requestedByMe: membership.conversation.requestedById === userId,
+        introNote: membership.conversation.introNote ?? null,
         lastMessage: lastMessage ? { text: lastMessage.text, createdAt: lastMessage.createdAt.getTime() } : null,
         unreadCount
       };
@@ -68,16 +99,20 @@ export function createChatRouter(io: Server): Router {
 
   router.post("/conversations", asyncRoute(async (req, res) => {
     const userId = requireUser(req);
-    const { username } = z.object({ username: z.string().regex(/^@?[a-z]+_[a-z]+_\d{4}$/i) }).parse(req.body);
+    const { username, introNote } = z.object({
+      username: z.string().regex(/^@?[a-z]+_[a-z]+_\d{4}$/i),
+      introNote: z.string().trim().max(200).optional()
+    }).parse(req.body);
+    if (introNote) assertSafeText(introNote);
     const peer = await prisma.user.findUnique({
       where: { username: username.replace(/^@/, "").toLowerCase() },
-      select: { id: true, allowDms: true }
+      select: { id: true, allowDms: true, username: true }
     });
     if (!peer || peer.id === userId) throw new HttpError(404, "User not found");
-    if (!peer.allowDms) throw new HttpError(403, "This user is not accepting direct messages");
+    if (!peer.allowDms) throw new HttpError(403, "This user is not accepting direct message requests");
     await assertNotBlocked(userId, peer.id);
     const lockKey = [userId, peer.id].sort().join(":");
-    const conversation = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
       const existing = await tx.conversation.findFirst({
         where: {
@@ -86,28 +121,84 @@ export function createChatRouter(io: Server): Router {
             { members: { some: { userId: peer.id } } }
           ]
         },
-        select: { id: true, members: { select: { userId: true } } }
+        select: { id: true, status: true, requestedById: true, members: { select: { userId: true } } }
       });
-      if (existing?.members.length === 2) return existing;
-      return tx.conversation.create({
-        data: { members: { create: [{ userId }, { userId: peer.id }] } },
-        select: { id: true, members: { select: { userId: true } } }
+      if (existing?.members.length === 2) {
+        if (existing.status === "declined") {
+          throw new HttpError(403, "Chat request was declined");
+        }
+        return { conversation: existing, created: false };
+      }
+      const created = await tx.conversation.create({
+        data: {
+          status: "pending",
+          requestedById: userId,
+          introNote: introNote ?? null,
+          members: { create: [{ userId }, { userId: peer.id }] }
+        },
+        select: { id: true, status: true, requestedById: true }
       });
+      return { conversation: created, created: true };
     });
-    io.in(`user:${userId}`).socketsJoin(`conversation:${conversation.id}`);
-    io.in(`user:${peer.id}`).socketsJoin(`conversation:${conversation.id}`);
-    res.status(200).json({ id: conversation.id });
+    io.in(`user:${userId}`).socketsJoin(`conversation:${result.conversation.id}`);
+    io.in(`user:${peer.id}`).socketsJoin(`conversation:${result.conversation.id}`);
+    if (result.created) {
+      io.to(`user:${peer.id}`).emit("chat:request", { conversationId: result.conversation.id, introNote: introNote ?? null });
+    }
+    res.status(result.created ? 201 : 200).json({ id: result.conversation.id, status: result.conversation.status });
+  }));
+
+  router.post("/conversations/:id/accept", asyncRoute(async (req, res) => {
+    const userId = requireUser(req);
+    const conversationId = pathParam(req.params.id, "conversation id");
+    const peer = await getOtherMember(conversationId, userId);
+    if (!canTransitionChatStatus(peer.conversation.status, userId, peer.conversation.requestedById, "accept")) {
+      throw new HttpError(403, "Only the recipient can accept a pending chat request");
+    }
+    await assertNotBlocked(userId, peer.userId);
+    await prisma.conversation.update({
+      where: { id: conversationId },
+      data: { status: "accepted", updatedAt: new Date() }
+    });
+    io.to(`conversation:${conversationId}`).emit("chat:accepted", { conversationId });
+    res.json({ id: conversationId, status: "accepted" });
+  }));
+
+  router.post("/conversations/:id/decline", asyncRoute(async (req, res) => {
+    const userId = requireUser(req);
+    const conversationId = pathParam(req.params.id, "conversation id");
+    const peer = await getOtherMember(conversationId, userId);
+    if (!canTransitionChatStatus(peer.conversation.status, userId, peer.conversation.requestedById, "decline")) {
+      throw new HttpError(403, "Only the recipient can decline a pending chat request");
+    }
+    await prisma.conversation.update({
+      where: { id: conversationId },
+      data: { status: "declined", updatedAt: new Date() }
+    });
+    io.to(`conversation:${conversationId}`).emit("chat:declined", { conversationId });
+    res.json({ id: conversationId, status: "declined" });
+  }));
+
+  router.delete("/conversations/:id/permission", asyncRoute(async (req, res) => {
+    const userId = requireUser(req);
+    const conversationId = pathParam(req.params.id, "conversation id");
+    const peer = await getOtherMember(conversationId, userId);
+    if (!canTransitionChatStatus(peer.conversation.status, userId, peer.conversation.requestedById, "revoke")) {
+      throw new HttpError(400, "Chat permission is already closed");
+    }
+    await prisma.conversation.update({
+      where: { id: conversationId },
+      data: { status: "declined", updatedAt: new Date() }
+    });
+    io.to(`conversation:${conversationId}`).emit("chat:declined", { conversationId });
+    res.status(204).end();
   }));
 
   router.get("/conversations/:id/messages", asyncRoute(async (req, res) => {
     const userId = requireUser(req);
     const conversationId = pathParam(req.params.id, "conversation id");
-    await getOtherMember(conversationId, userId);
-    const peerMember = await prisma.conversationMember.findFirst({
-      where: { conversationId, userId: { not: userId } },
-      select: { userId: true }
-    });
-    if (peerMember) await assertNotBlocked(userId, peerMember.userId);
+    const peer = await assertAcceptedConversation(conversationId, userId);
+    await assertNotBlocked(userId, peer.userId);
     const limit = pageLimit(req.query.limit, 50, 100);
     const cursorId = typeof req.query.cursor === "string" ? req.query.cursor : undefined;
     if (req.query.cursor !== undefined && !cursorId) throw new HttpError(400, "Invalid message cursor");
@@ -205,7 +296,7 @@ export function registerChatSockets(io: Server): void {
         recentSends.set(socket.userId, [...timestamps, now]);
         const input = messageSchema.parse(payload);
         assertSafeText(input.text);
-        const peer = await getOtherMember(input.conversationId, socket.userId);
+        const peer = await assertAcceptedConversation(input.conversationId, socket.userId);
         if (!peer.user.allowDms) throw new HttpError(403, "This user is not accepting direct messages");
         const peerMember = await prisma.conversationMember.findFirst({
           where: { conversationId: input.conversationId, userId: { not: socket.userId } },
@@ -256,7 +347,7 @@ export function registerChatSockets(io: Server): void {
     socket.on("chat:typing", (payload: unknown) => {
       void (async () => {
         const input = z.object({ conversationId: z.string().uuid(), typing: z.boolean() }).parse(payload);
-        const peer = await getOtherMember(input.conversationId, socket.userId);
+        const peer = await assertAcceptedConversation(input.conversationId, socket.userId);
         if (!peer.user.allowDms) return;
         const peerMember = await prisma.conversationMember.findFirst({
           where: { conversationId: input.conversationId, userId: { not: socket.userId } },

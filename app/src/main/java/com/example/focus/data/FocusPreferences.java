@@ -13,6 +13,7 @@ import com.example.focus.engine.SubscriptionEngine;
 import com.example.focus.engine.RuleModel;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.BlockProfile;
+import com.example.focus.model.ChatConversation;
 import com.example.focus.model.GratitudeWinItem;
 import com.example.focus.model.HabitItem;
 import com.example.focus.model.JournalNoteItem;
@@ -84,6 +85,13 @@ public class FocusPreferences {
     private static final String KEY_GESTURE_PKG_PREFIX = "gesture_pkg_";
     private static final String KEY_MEETING_REMINDERS = "meeting_reminders_json";
     private static final String KEY_HABITS_JSON = "habits_items_json";
+    private static final String KEY_CHAT_ALLOW_REQUESTS = "chat_allow_requests";
+    private static final String KEY_CHAT_CONVERSATIONS = "chat_conversations_json";
+    private static final String KEY_CHAT_BLOCKED_USERS = "chat_blocked_users_set";
+    private static final String KEY_COMMUNITY_EMAIL = "community_user_email";
+    private static final String KEY_COMMUNITY_EMAIL_LOOKUP = "community_allow_email_lookup";
+    private static final String KEY_COMMUNITY_LEADERBOARD = "community_show_leaderboard";
+    private static final String KEY_COMMUNITY_HIDDEN_GOALS = "community_hidden_goal_ids";
 
     private static final String KEY_DND_ENABLED = "dnd_automation_enabled";
     private static final String KEY_DND_START_H = "dnd_start_hour";
@@ -223,6 +231,8 @@ public class FocusPreferences {
     private final SharedPreferences prefs;
     private final JournalAndNotesStore journalAndNotesStore;
     private final HabitsPrefsStore habitsPrefsStore;
+    private final ChatPrefsStore chatPrefsStore;
+    private final CommunityPrefsStore communityPrefsStore;
     private final WhatsAppPrefsStore whatsAppPrefsStore;
     private final PointsPrefsStore pointsPrefsStore;
     private final String ownPackageName;
@@ -235,6 +245,11 @@ public class FocusPreferences {
         this.journalAndNotesStore = new JournalAndNotesStore(
                 this.prefs, KEY_JOURNAL_NOTES, KEY_GRATITUDE_WINS, KEY_MEETING_REMINDERS);
         this.habitsPrefsStore = new HabitsPrefsStore(this.prefs, KEY_HABITS_JSON);
+        this.chatPrefsStore = new ChatPrefsStore(
+                this.prefs, KEY_CHAT_ALLOW_REQUESTS, KEY_CHAT_CONVERSATIONS, KEY_CHAT_BLOCKED_USERS);
+        this.communityPrefsStore = new CommunityPrefsStore(
+                this.prefs, KEY_COMMUNITY_EMAIL, KEY_COMMUNITY_EMAIL_LOOKUP,
+                KEY_COMMUNITY_LEADERBOARD, KEY_COMMUNITY_HIDDEN_GOALS);
         this.whatsAppPrefsStore = new WhatsAppPrefsStore(
                 this.prefs, KEY_WA_REPLY_CONFIG, KEY_WA_RECENT_SENDERS, KEY_WA_REPLY_LOGS);
         this.pointsPrefsStore = new PointsPrefsStore(
@@ -2150,6 +2165,76 @@ public class FocusPreferences {
 
     public void deleteHabit(String id) {
         habitsPrefsStore.deleteHabit(id);
+    }
+
+    // --- PERMISSION-GATED CHAT (OPT-IN, OFF BY DEFAULT) ---
+    public boolean isAllowChatRequests() {
+        return chatPrefsStore.isAllowChatRequests();
+    }
+
+    public void setAllowChatRequests(boolean allow) {
+        chatPrefsStore.setAllowChatRequests(allow);
+    }
+
+    public Set<String> getBlockedChatUsers() {
+        return chatPrefsStore.getBlockedChatUsers();
+    }
+
+    public void blockChatUser(String handle) {
+        chatPrefsStore.blockChatUser(handle);
+    }
+
+    public void unblockChatUser(String handle) {
+        chatPrefsStore.unblockChatUser(handle);
+    }
+
+    public List<ChatConversation> getChatConversations() {
+        return chatPrefsStore.getConversations();
+    }
+
+    public ChatConversation findChatConversation(String id) {
+        return chatPrefsStore.findConversation(id);
+    }
+
+    public void upsertChatConversation(ChatConversation conv) {
+        chatPrefsStore.upsertConversation(conv);
+    }
+
+    public void deleteChatConversation(String id) {
+        chatPrefsStore.deleteConversation(id);
+    }
+
+    // --- COMMUNITY PROFILE, EMAIL LOOKUP & PUBLIC GOALS ---
+    public String getCommunityEmail() {
+        return communityPrefsStore.getUserEmail();
+    }
+
+    public void setCommunityEmail(String email) {
+        communityPrefsStore.setUserEmail(email);
+    }
+
+    public boolean isAllowEmailLookup() {
+        return communityPrefsStore.isAllowEmailLookup();
+    }
+
+    public void setAllowEmailLookup(boolean allow) {
+        communityPrefsStore.setAllowEmailLookup(allow);
+    }
+
+    public boolean isShowOnLeaderboard() {
+        return communityPrefsStore.isShowOnLeaderboard();
+    }
+
+    public void setShowOnLeaderboard(boolean show) {
+        communityPrefsStore.setShowOnLeaderboard(show);
+    }
+
+    public Set<String> getHiddenPublicGoalIds() {
+        return communityPrefsStore.getHiddenPublicGoalIds();
+    }
+
+    public void setGoalPublic(String goalId, boolean isPublic) {
+        communityPrefsStore.setGoalPublic(goalId, isPublic);
     }
 }
 

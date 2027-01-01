@@ -32,6 +32,7 @@ import com.example.focus.engine.HabitTrackerEngine;
 import com.example.focus.engine.PointsEngine;
 import com.example.focus.engine.SubscriptionEngine;
 import com.example.focus.engine.UsageTrackerEngine;
+import com.example.focus.model.ChatConversation;
 import com.example.focus.model.HabitItem;
 import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.service.FocusAccessibilityService;
@@ -246,6 +247,19 @@ public class MenuActivity extends AppCompatActivity {
                         intent.putExtra(MindMethodsActivity.EXTRA_INITIAL_TAB, MindMethodsActivity.TAB_METHODS);
                         startActivity(intent);
                     }, false);
+
+            addSectionLabel("COMMUNITY");
+            addRow(R.drawable.ic_bw_trophy, "Profiles & Top Scorers",
+                    "Goals · Email lookup",
+                    () -> startActivity(new Intent(this, CommunityProfileActivity.class)), true);
+            int incomingReqs = 0;
+            for (ChatConversation c : prefs.getChatConversations()) {
+                if (c.isIncomingPending()) incomingReqs++;
+            }
+            addRow(R.drawable.ic_message, "Messages (Permission Only)",
+                    incomingReqs > 0 ? incomingReqs + " pending"
+                            : (prefs.isAllowChatRequests() ? "Open" : "Off"),
+                    () -> startActivity(new Intent(this, ChatActivity.class)), false);
 
         } else if (activeTab == TAB_BLOCK) {
             addSectionLabel("APPS & SITES");

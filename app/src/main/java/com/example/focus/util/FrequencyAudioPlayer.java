@@ -105,6 +105,7 @@ public class FrequencyAudioPlayer {
                     AudioFormat.CHANNEL_OUT_STEREO,
                     AudioFormat.ENCODING_PCM_16BIT
             );
+            if (minBuf <= 0) return;
             int bufBytes = Math.max(minBuf, FRAMES_PER_BUFFER * 4);
 
             AudioAttributes attrs = new AudioAttributes.Builder()

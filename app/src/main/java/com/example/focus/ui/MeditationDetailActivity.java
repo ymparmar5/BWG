@@ -19,6 +19,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 
@@ -73,7 +74,7 @@ public class MeditationDetailActivity extends AppCompatActivity {
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            if (!isRunning) return;
+            if (!isRunning || isFinishing() || isDestroyed()) return;
             long elapsed = getCurrentElapsedMs();
             long target = selectedMinutes * 60_000L;
             if (elapsed >= target) {
@@ -216,7 +217,7 @@ public class MeditationDetailActivity extends AppCompatActivity {
             TextView tv = new TextView(this);
             tv.setText(mins + "m");
             tv.setBackgroundResource(R.drawable.bg_flat_segment_item);
-            tv.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            tv.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             tv.setGravity(Gravity.CENTER);
             tv.setMinHeight(dimenPx(R.dimen.chip_min_height));
             tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
@@ -253,7 +254,7 @@ public class MeditationDetailActivity extends AppCompatActivity {
         TextView btnNoise = new TextView(this);
         btnNoise.setText("Off");
         btnNoise.setBackgroundResource(R.drawable.bg_chip_glass);
-        btnNoise.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+        btnNoise.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
         btnNoise.setPadding(dp(12), dp(7), dp(12), dp(7));
         btnNoise.setOnClickListener(v -> {
             noiseMode = (noiseMode + 1) % 3;

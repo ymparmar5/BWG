@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Main tabbed view: Chats · Requests · New -->
+    <LinearLayout
+        android:id="@+id/layout_chat_list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Opt-in user permission switch (OFF by default) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/page_padding_h"
+            android:paddingTop="@dimen/space_sm"
+            android:paddingEnd="@dimen/page_padding_h">
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/sw_chat_allow_requests"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/row_min_height"
+                android:text="Allow chat requests from others"
+                android:textAppearance="@style/TextAppearance.Focus.Body" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="@dimen/space_xs"
+                android:text="OFF by default. No one can message you unless you accept their request."
+                android:textAppearance="@style/TextAppearance.Focus.BodySecondary"
+                android:textSize="@dimen/text_caption" />
+        </LinearLayout>
+
+        <View
+            style="@style/Widget.Focus.Divider"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/divider_thickness" />
+
+        <!-- 3 flat tabs -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/page_padding_h"
+            android:paddingTop="@dimen/space_sm"
+            android:paddingEnd="@dimen/page_padding_h"
+            android:paddingBottom="@dimen/space_xs">
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    style="@style/Widget.Focus.Segment"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/tab_chat_active"
+                        style="@style/Widget.Focus.SegmentItem"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:text="Chats" />
+
+                    <TextView
+                        android:id="@+id/tab_chat_requests"
+                        style="@style/Widget.Focus.SegmentItem"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:text="Requests" />
+
+                    <TextView
+                        android:id="@+id/tab_chat_new"
+                        style="@style/Widget.Focus.SegmentItem"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingStart="@dimen/space_sm"
+                        android:paddingEnd="@dimen/space_sm"
+                        android:text="New" />
+                </LinearLayout>
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/page_padding_h"
+                android:paddingTop="@dimen/space_sm"
+                android:paddingEnd="@dimen/page_padding_h"
+                android:paddingBottom="@dimen/space_xl">
+
+                <LinearLayout
+                    android:id="@+id/container_chat_body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xl"
+                    android:text="Local mode — connect the Focus backend server URL and auth tokens to send messages across devices. Links and unsafe text are blocked automatically."
+                    android:textAppearance="@style/TextAppearance.Focus.BodySecondary"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- Accepted conversation thread view -->
+    <LinearLayout
+        android:id="@+id/layout_chat_thread"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/page_padding_h"
+            android:paddingTop="@dimen/space_xs"
+            android:paddingEnd="@dimen/page_padding_h"
+            android:paddingBottom="@dimen/space_xs">
+
+            <TextView
+                android:id="@+id/tv_thread_peer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@string/focus_font_medium"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="@dimen/text_body" />
+
+            <TextView
+                android:id="@+id/btn_thread_revoke"
+                style="@style/Widget.Focus.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Revoke" />
+
+            <TextView
+                android:id="@+id/btn_thread_block"
+                style="@style/Widget.Focus.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_xs"
+                android:text="Block" />
+        </LinearLayout>
+
+        <View
+            style="@style/Widget.Focus.Divider"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/divider_thickness" />
+
+        <ScrollView
+            android:id="@+id/scroll_thread_messages"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/container_thread_messages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/page_padding_h" />
+        </ScrollView>
+
+        <View
+            style="@style/Widget.Focus.Divider"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/divider_thickness" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/page_padding_h"
+            android:paddingTop="@dimen/space_xs"
+            android:paddingEnd="@dimen/page_padding_h"
+            android:paddingBottom="@dimen/space_sm">
+
+            <EditText
+                android:id="@+id/edit_thread_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Write a message (no links)"
+                android:maxLength="1000"
+                android:maxLines="3" />
+
+            <Button
+                android:id="@+id/btn_thread_send"
+                style="@style/Widget.Focus.Button.Primary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_xs"
+                android:text="Send" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

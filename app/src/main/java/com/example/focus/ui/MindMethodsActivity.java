@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 
 import com.example.focus.R;
@@ -142,7 +143,7 @@ public class MindMethodsActivity extends AppCompatActivity {
             TextView chip = new TextView(this);
             chip.setText(goal);
             chip.setBackgroundResource(R.drawable.bg_chip_glass);
-            chip.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            chip.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             chip.setGravity(Gravity.CENTER);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
             chip.setPadding(dp(12), dp(7), dp(12), dp(7));
@@ -413,7 +414,7 @@ public class MindMethodsActivity extends AppCompatActivity {
             TextView openBtn = new TextView(this);
             openBtn.setText(m.actionLabel);
             openBtn.setBackgroundResource(R.drawable.bg_chip_glass);
-            openBtn.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            openBtn.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             openBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
             openBtn.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
             openBtn.setOnClickListener(v -> launchTarget(m.actionTarget));

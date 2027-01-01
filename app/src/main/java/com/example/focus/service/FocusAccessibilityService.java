@@ -16,7 +16,10 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
+
 import com.example.focus.data.DashboardStore;
+import com.example.focus.util.AppLogger;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.AppSessionEngine;
 import com.example.focus.engine.PomodoroEngine;
@@ -89,11 +92,40 @@ public class FocusAccessibilityService extends AccessibilityService {
         continuousSessionStartTime = SystemClock.elapsedRealtime();
 
         screenReceiver = new ScreenStateReceiver();
+        registerScreenReceiverSafe();
+    }
+
+    private void registerScreenReceiverSafe() {
+        try {
+            ContextCompat.registerReceiver(this, screenReceiver, buildScreenFilter(), ContextCompat.RECEIVER_NOT_EXPORTED);
+        } catch (Exception e) {
+            AppLogger.warn(TAG, "Failed to register screen receiver", e);
+        }
+    }
+
+    private IntentFilter buildScreenFilter() {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_ON);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_USER_PRESENT);
-        registerReceiver(screenReceiver, filter);
+        return filter;
+    }
+
+    private static void safeRecycle(AccessibilityNodeInfo node) {
+        if (node == null) return;
+        if (Build.VERSION.SDK_INT >= 34) return;
+        try {
+            node.recycle();
+        } catch (IllegalStateException ignored) {
+        }
+    }
+
+    private void safeStartActivity(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            AppLogger.warn(TAG, "Failed to start activity", e);
+        }
     }
 
     @Override
@@ -217,7 +249,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                             );
                         }
                     } finally {
-                        adultRoot.recycle();
+                        safeRecycle(adultRoot);
                     }
                 }
             }
@@ -435,7 +467,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                         }
                     }
                 } finally {
-                    root.recycle();
+                    safeRecycle(root);
                 }
             }
         }
@@ -472,7 +504,7 @@ public class FocusAccessibilityService extends AccessibilityService {
             try {
                 handleShortContentBlocked(packageName, classHit.matchedPattern, now, rootForNav, true);
             } finally {
-                if (rootForNav != null) rootForNav.recycle();
+                safeRecycle(rootForNav);
             }
             return;
         }
@@ -521,7 +553,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                 }
             }
         } finally {
-            root.recycle();
+            safeRecycle(root);
         }
     }
 
@@ -619,7 +651,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
                         | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
         );
-        startActivity(intercept);
+        safeStartActivity(intercept);
 
         mainHandler.post(() -> Toast.makeText(getApplicationContext(), "Blocked by Focus Mode", Toast.LENGTH_SHORT).show());
     }
@@ -738,7 +770,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP
                             | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
             );
-            startActivity(intercept);
+            safeStartActivity(intercept);
         }
     }
 
@@ -755,7 +787,7 @@ public class FocusAccessibilityService extends AccessibilityService {
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
                         | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
         );
-        startActivity(mindful);
+        safeStartActivity(mindful);
     }
 
     public boolean expandNotificationShade() {

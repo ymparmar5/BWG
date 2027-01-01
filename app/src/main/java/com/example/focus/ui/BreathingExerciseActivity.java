@@ -18,6 +18,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 
@@ -91,7 +92,7 @@ public class BreathingExerciseActivity extends AppCompatActivity {
     private final Runnable frameLoop = new Runnable() {
         @Override
         public void run() {
-            if (!isRunning) return;
+            if (!isRunning || isFinishing() || isDestroyed() || waveView == null) return;
             long totalMs = getCurrentElapsedMs();
             long targetMs = selectedMinutes * 60_000L;
             if (totalMs >= targetMs) {
@@ -191,7 +192,7 @@ public class BreathingExerciseActivity extends AppCompatActivity {
             TextView chip = new TextView(this);
             chip.setText(goal);
             chip.setBackgroundResource(R.drawable.bg_chip_glass);
-            chip.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            chip.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             chip.setGravity(Gravity.CENTER);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
             int padH = dp(12);
@@ -227,7 +228,7 @@ public class BreathingExerciseActivity extends AppCompatActivity {
             TextView chip = new TextView(this);
             chip.setText(p.name);
             chip.setBackgroundResource(R.drawable.bg_chip_glass);
-            chip.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            chip.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             chip.setGravity(Gravity.CENTER);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
             chip.setPadding(dp(12), dp(7), dp(12), dp(7));
@@ -256,7 +257,7 @@ public class BreathingExerciseActivity extends AppCompatActivity {
             TextView tv = new TextView(this);
             tv.setText(mins + "m");
             tv.setBackgroundResource(R.drawable.bg_flat_segment_item);
-            tv.setTextColor(ContextCompat.getColorStateList(this, R.color.focus_chip_text));
+            tv.setTextColor(AppCompatResources.getColorStateList(this, R.color.focus_chip_text));
             tv.setGravity(Gravity.CENTER);
             tv.setMinHeight(getResources().getDimensionPixelSize(R.dimen.chip_min_height));
             tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_chip));
@@ -308,6 +309,7 @@ public class BreathingExerciseActivity extends AppCompatActivity {
         if (!isRunning) return;
         accumulatedElapsedMs = getCurrentElapsedMs();
         isRunning = false;
+        if (waveView != null) waveView.removeCallbacks(frameLoop);
         btnToggle.setText("Resume");
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (tts != null) tts.stop();
@@ -319,6 +321,7 @@ public class BreathingExerciseActivity extends AppCompatActivity {
     private void resetSession() {
         isRunning = false;
         completedThisRun = false;
+        if (waveView != null) waveView.removeCallbacks(frameLoop);
         accumulatedElapsedMs = 0L;
         lastCycleIndex = -1;
         lastPhaseIndex = -1;
@@ -422,6 +425,7 @@ public class BreathingExerciseActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (waveView != null) waveView.removeCallbacks(frameLoop);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         AmbientNoisePlayer.getInstance().stop();
         if (tts != null) {

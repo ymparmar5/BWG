@@ -1,5 +1,6 @@
 # Focus Release ProGuard / R8 Rules
 # Keep Android entry points and custom XML views referenced by name.
+-keep public class * extends android.app.Application
 -keep public class * extends android.app.Activity
 -keep public class * extends android.app.Service
 -keep public class * extends android.content.BroadcastReceiver

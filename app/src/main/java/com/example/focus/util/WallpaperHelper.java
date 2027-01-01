@@ -273,10 +273,10 @@ public final class WallpaperHelper {
             Bitmap mid = Bitmap.createScaledBitmap(source, Math.max(48, source.getWidth() / 6), Math.max(48, source.getHeight() / 6), true);
             Bitmap tiny = Bitmap.createScaledBitmap(mid, smallW, smallH, true);
             Bitmap smooth = Bitmap.createScaledBitmap(tiny, smallW * 3, smallH * 3, true);
-            if (mid != source) mid.recycle();
-            if (tiny != smooth) tiny.recycle();
+            if (mid != source && mid != tiny && mid != smooth) mid.recycle();
+            if (tiny != source && tiny != smooth) tiny.recycle();
             return smooth;
-        } catch (Exception e) {
+        } catch (OutOfMemoryError | RuntimeException e) {
             return source;
         }
     }

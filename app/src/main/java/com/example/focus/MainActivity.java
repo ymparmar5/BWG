@@ -42,6 +42,7 @@ import android.window.OnBackInvokedCallback;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -68,6 +69,7 @@ import com.example.focus.ui.HomeCustomizationActivity;
 import com.example.focus.ui.JournalNotesActivity;
 import com.example.focus.ui.MeetingRemindersActivity;
 import com.example.focus.ui.MenuActivity;
+import com.example.focus.ui.PermissionGateActivity;
 import com.example.focus.ui.view.Brain3DView;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.ui.AppControlsActivity;
@@ -78,6 +80,7 @@ import com.example.focus.ui.MindfulDelayActivity;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.GestureConfig;
 import com.example.focus.util.NotificationHelper;
+import com.example.focus.util.PermissionGateHelper;
 import com.example.focus.util.ThemeHelper;
 import com.example.focus.util.WallpaperHelper;
 
@@ -131,6 +134,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!PermissionGateHelper.areAllRequiredGranted(this)) {
+            Intent gate = new Intent(this, PermissionGateActivity.class);
+            gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(gate);
+            finish();
+            return;
+        }
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         setContentView(R.layout.activity_main);
 
@@ -153,7 +163,7 @@ public class MainActivity extends AppCompatActivity {
         pFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
         pFilter.addAction(Intent.ACTION_PACKAGE_REPLACED);
         pFilter.addDataScheme("package");
-        registerReceiver(packageReceiver, pFilter);
+        ContextCompat.registerReceiver(this, packageReceiver, pFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
@@ -169,6 +179,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!PermissionGateHelper.areAllRequiredGranted(this)) {
+            Intent gate = new Intent(this, PermissionGateActivity.class);
+            gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(gate);
+            finish();
+            return;
+        }
         // Pause any running timed session (time only counts in foreground on screen),
         // and clear any unlimited pass-through approval once back on Home.
         AppSessionEngine.AppSession cur = prefs.getActiveAppSession();
