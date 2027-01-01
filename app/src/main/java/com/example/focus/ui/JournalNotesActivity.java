@@ -18,6 +18,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -41,7 +43,26 @@ public class JournalNotesActivity extends AppCompatActivity {
     public static final String EXTRA_INITIAL_TAB = "initial_tab"; // 0 = Journal, 1 = Notes
     public static final String EXTRA_DRAFT_TITLE = "draft_title";
     public static final String EXTRA_DRAFT_BODY = "draft_body";
-    private static final int REQ_EXPORT_BACKUP = 6101;
+
+    private FocusPreferences prefs;
+
+    private final ActivityResultLauncher<Intent> exportBackupLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() == RESULT_OK && data != null && data.getData() != null) {
+                    Uri uri = data.getData();
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        String json = FocusBackupEngine.exportToJson(prefs, System.currentTimeMillis());
+                        if (os != null) {
+                            os.write(json.getBytes(StandardCharsets.UTF_8));
+                            os.flush();
+                        }
+                        Toast.makeText(this, "Backup exported successfully", Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
 
     private static final String[] JOURNAL_PROMPTS = {
             "What matters most today?",
@@ -55,7 +76,6 @@ public class JournalNotesActivity extends AppCompatActivity {
 
     private static final String[] MOODS = {"Focused", "Calm", "Grateful", "Tired", "Stressed", "Reflective"};
 
-    private FocusPreferences prefs;
     private boolean isDarkMode;
     private int colorBg;
     private int colorCard;
@@ -174,27 +194,9 @@ public class JournalNotesActivity extends AppCompatActivity {
         intent.setType("application/json");
         intent.putExtra(Intent.EXTRA_TITLE, "focus-backup-" + date + ".json");
         try {
-            startActivityForResult(intent, REQ_EXPORT_BACKUP);
+            exportBackupLauncher.launch(intent);
         } catch (Exception e) {
             Toast.makeText(this, "No file picker available", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_EXPORT_BACKUP && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            Uri uri = data.getData();
-            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                String json = FocusBackupEngine.exportToJson(prefs, System.currentTimeMillis());
-                if (os != null) {
-                    os.write(json.getBytes(StandardCharsets.UTF_8));
-                    os.flush();
-                }
-                Toast.makeText(this, "Backup exported successfully", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
         }
     }
 

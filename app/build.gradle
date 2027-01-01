@@ -2,6 +2,17 @@ plugins {
     id 'com.android.application'
 }
 
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file("keystore.properties")
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def releaseStorePath = System.getenv("FOCUS_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
+def releaseStorePass = System.getenv("FOCUS_KEYSTORE_PASSWORD") ?: keystoreProps.getProperty("storePassword")
+def releaseKeyAlias = System.getenv("FOCUS_KEY_ALIAS") ?: keystoreProps.getProperty("keyAlias")
+def releaseKeyPass = System.getenv("FOCUS_KEY_PASSWORD") ?: keystoreProps.getProperty("keyPassword")
+def hasReleaseSigning = releaseStorePath && releaseStorePass && releaseKeyAlias && releaseKeyPass && rootProject.file(releaseStorePath).exists()
+
 android {
     namespace 'com.example.focus'
     compileSdk 34
@@ -16,21 +27,30 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures {
+        viewBinding true
+    }
+
     signingConfigs {
-        release {
-            storeFile file("../focus-release.keystore")
-            storePassword "focus123"
-            keyAlias "focus"
-            keyPassword "focus123"
-            v1SigningEnabled true
-            v2SigningEnabled true
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(releaseStorePath)
+                storePassword releaseStorePass
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPass
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
         }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
-            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
@@ -46,7 +66,7 @@ android {
 
     lint {
         abortOnError false
-        checkReleaseBuilds false
+        checkReleaseBuilds true
     }
 
     testOptions {
@@ -62,4 +82,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.mockito:mockito-core:5.11.0'
     testImplementation 'org.json:json:20231013'
+
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
 }

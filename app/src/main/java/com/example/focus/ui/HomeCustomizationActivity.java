@@ -12,6 +12,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -21,19 +23,37 @@ import androidx.core.content.ContextCompat;
 import com.example.focus.R;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.service.FocusAccessibilityService;
+import com.example.focus.util.AppExecutors;
 import com.example.focus.util.ThemeHelper;
 import com.example.focus.util.WallpaperHelper;
-
-import java.util.concurrent.Executors;
 
 /**
  * Wallpaper, glass appearance, layout, clock, and mantra settings in clean glass compartments.
  */
 public class HomeCustomizationActivity extends AppCompatActivity {
 
-    private static final int REQ_PICK_WALLPAPER = 7301;
-
     private FocusPreferences prefs;
+
+    private final ActivityResultLauncher<Intent> pickWallpaperLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() == RESULT_OK && data != null && data.getData() != null) {
+                    Uri uri = data.getData();
+                    AppExecutors.io(() -> {
+                        boolean ok = WallpaperHelper.saveCustomWallpaperFromUri(this, uri);
+                        runOnUiThread(() -> {
+                            if (ok) {
+                                WallpaperHelper.applyToActivity(this, prefs, true);
+                                renderChips();
+                                Toast.makeText(this, "Wallpaper updated", Toast.LENGTH_SHORT).show();
+                            } else {
+                                Toast.makeText(this, "Could not load image", Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    });
+                }
+            });
+
     private boolean isDarkMode;
     private int colorPrimary;
 
@@ -175,29 +195,9 @@ public class HomeCustomizationActivity extends AppCompatActivity {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("image/*");
         try {
-            startActivityForResult(intent, REQ_PICK_WALLPAPER);
+            pickWallpaperLauncher.launch(intent);
         } catch (Exception e) {
             Toast.makeText(this, "No image picker found", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PICK_WALLPAPER && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            Uri uri = data.getData();
-            Executors.newSingleThreadExecutor().execute(() -> {
-                boolean ok = WallpaperHelper.saveCustomWallpaperFromUri(this, uri);
-                runOnUiThread(() -> {
-                    if (ok) {
-                        WallpaperHelper.applyToActivity(this, prefs, true);
-                        renderChips();
-                        Toast.makeText(this, "Wallpaper updated", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(this, "Could not load image", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            });
         }
     }
 

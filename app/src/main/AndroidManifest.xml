@@ -146,6 +146,37 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.HabitTrackerActivity"
+            android:exported="false"
+            android:label="Habits &amp; Goals"
+            android:theme="@style/Theme.FocusLauncher"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.MindMethodsActivity"
+            android:exported="false"
+            android:label="Mind &amp; Science"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.MeditationDetailActivity"
+            android:exported="false"
+            android:label="Meditation Guide"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.BreathingExerciseActivity"
+            android:exported="false"
+            android:label="Guided Breathing"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
+            android:name=".ui.SoundsActivity"
+            android:exported="false"
+            android:label="Frequencies &amp; Sounds"
+            android:theme="@style/Theme.FocusLauncher" />
+
+        <activity
             android:name=".ui.BlockedSitesActivity"
             android:exported="false"
             android:label="Blocked Sites"
@@ -226,6 +257,15 @@
             <intent-filter>
                 <action android:name="com.example.focus.ACTION_MEETING_ALERT" />
                 <action android:name="com.example.focus.ACTION_MEETING_DONE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".receiver.HabitReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.focus.ACTION_HABIT_ALERT" />
+                <action android:name="com.example.focus.ACTION_HABIT_DONE" />
             </intent-filter>
         </receiver>
 

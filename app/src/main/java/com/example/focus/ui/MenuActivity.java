@@ -28,9 +28,11 @@ import com.example.focus.automation.AutomationManager;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.engine.DailyReflectionEngine;
 import com.example.focus.engine.FocusPresetEngine;
+import com.example.focus.engine.HabitTrackerEngine;
 import com.example.focus.engine.PointsEngine;
 import com.example.focus.engine.SubscriptionEngine;
 import com.example.focus.engine.UsageTrackerEngine;
+import com.example.focus.model.HabitItem;
 import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.service.FocusAccessibilityService;
 import com.example.focus.util.NotificationHelper;
@@ -190,6 +192,18 @@ public class MenuActivity extends AppCompatActivity {
             addRow(R.drawable.ic_bw_tasks, "Tasks & Timer",
                     prefs.getTodoList().size() + " items",
                     () -> openTasksTab(0), true);
+            String todayKey = HabitTrackerEngine.dayKey(System.currentTimeMillis());
+            int habitDue = 0;
+            int habitDone = 0;
+            for (HabitItem h : prefs.getHabits()) {
+                if (HabitTrackerEngine.isScheduledOn(h, todayKey)) {
+                    habitDue++;
+                    if (h.isCompletedOn(todayKey)) habitDone++;
+                }
+            }
+            addRow(R.drawable.ic_bw_check, "Habits & Goals",
+                    habitDue > 0 ? habitDone + "/" + habitDue + " today" : "",
+                    () -> startActivity(new Intent(this, HabitTrackerActivity.class)), true);
             addRow(R.drawable.ic_bw_matrix, "Priorities",
                     "Q1 – Q4",
                     () -> openTasksTab(1), true);
@@ -210,6 +224,28 @@ public class MenuActivity extends AppCompatActivity {
             addRow(R.drawable.ic_bw_journal, "Evening Reflection",
                     "Write",
                     this::openReflectionJournal, false);
+
+            addSectionLabel("CALM & SCIENTIFIC METHODS");
+            addRow(R.drawable.ic_bw_moon, "Meditation Guides",
+                    "Trataka · Kundalini · 7",
+                    () -> {
+                        Intent intent = new Intent(this, MindMethodsActivity.class);
+                        intent.putExtra(MindMethodsActivity.EXTRA_INITIAL_TAB, MindMethodsActivity.TAB_MEDITATION);
+                        startActivity(intent);
+                    }, true);
+            addRow(R.drawable.ic_hourglass, "Guided Breathing",
+                    "Voice & wave",
+                    () -> startActivity(new Intent(this, BreathingExerciseActivity.class)), true);
+            addRow(R.drawable.ic_bw_moon, "Frequencies & Sounds",
+                    "40 Hz · 6 Hz · 432 Hz",
+                    () -> startActivity(new Intent(this, SoundsActivity.class)), true);
+            addRow(R.drawable.ic_bw_dashboard, "Scientific Methods",
+                    "10 tools",
+                    () -> {
+                        Intent intent = new Intent(this, MindMethodsActivity.class);
+                        intent.putExtra(MindMethodsActivity.EXTRA_INITIAL_TAB, MindMethodsActivity.TAB_METHODS);
+                        startActivity(intent);
+                    }, false);
 
         } else if (activeTab == TAB_BLOCK) {
             addSectionLabel("APPS & SITES");
@@ -263,6 +299,13 @@ public class MenuActivity extends AppCompatActivity {
             addRow(R.drawable.ic_bar_chart, "Weekly Report",
                     "7 days",
                     () -> startActivity(new Intent(this, WeeklyReportActivity.class)), true);
+            addRow(R.drawable.ic_bw_check, "Habit Report",
+                    prefs.getHabits().size() > 0 ? prefs.getHabits().size() + " tracked" : "Start",
+                    () -> {
+                        Intent intent = new Intent(this, HabitTrackerActivity.class);
+                        intent.putExtra(HabitTrackerActivity.EXTRA_INITIAL_TAB, HabitTrackerActivity.TAB_REPORT);
+                        startActivity(intent);
+                    }, true);
             PointsEngine.LevelInfo lvl = PointsEngine.getLevelInfo(prefs.getTotalPoints());
             addRow(R.drawable.ic_bw_trophy, "Points & Wins",
                     "Level " + lvl.level + " · " + lvl.totalPoints,

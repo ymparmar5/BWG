@@ -21,13 +21,13 @@ import com.example.focus.engine.DashboardDataProvider;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.AppUsageStat;
 import com.example.focus.model.DashboardData;
+import com.example.focus.util.AppExecutors;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.Executors;
 
 public class WeeklyReportActivity extends AppCompatActivity {
 
@@ -83,7 +83,7 @@ public class WeeklyReportActivity extends AppCompatActivity {
         tvTotalUsage.setText(UsageTrackerEngine.formatDuration(todayDeviceSeconds));
         tvDailyAverage.setText(UsageTrackerEngine.formatDuration(todayDeviceSeconds));
 
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.io(() -> {
             DashboardData weekData = DashboardDataProvider.loadDashboardDataForRange(WeeklyReportActivity.this, 7);
             long weekTotalSec = weekData.getTotalMobileMs() / 1000L;
             List<DashboardData.DailyUsage> days = weekData.getPeriodDays();

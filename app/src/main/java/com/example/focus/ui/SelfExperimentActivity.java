@@ -26,6 +26,7 @@ import com.example.focus.engine.SelfExperimentEngine.ExperimentTemplate;
 import com.example.focus.engine.UsageTrackerEngine;
 import com.example.focus.model.DashboardData;
 import com.example.focus.model.DashboardData.DailyUsage;
+import com.example.focus.util.AppExecutors;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.ThemeHelper;
 
@@ -33,7 +34,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.Executors;
 
 /**
  * 7-Day Self-Experiment Mode: test one habit for 7 days and compare Before vs. During numbers.
@@ -116,7 +116,7 @@ public class SelfExperimentActivity extends AppCompatActivity {
 
             // Refine screen-time & unlocks with real multi-day averages off UI thread
             final ActiveExperiment expRef = active;
-            Executors.newSingleThreadExecutor().execute(() -> {
+            AppExecutors.io(() -> {
                 DashboardData data7 = DashboardDataProvider.loadDashboardDataForRange(SelfExperimentActivity.this, 7);
                 List<DailyUsage> days = data7.getPeriodDays();
                 long sumUnprodMs = 0L;
@@ -195,7 +195,7 @@ public class SelfExperimentActivity extends AppCompatActivity {
 
     private void startExperiment(ExperimentTemplate tpl) {
         Toast.makeText(this, "Collecting baseline…", Toast.LENGTH_SHORT).show();
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.io(() -> {
             long now = System.currentTimeMillis();
             DashboardData data7 = DashboardDataProvider.loadDashboardDataForRange(SelfExperimentActivity.this, 7);
             List<DailyUsage> days = data7.getPeriodDays();

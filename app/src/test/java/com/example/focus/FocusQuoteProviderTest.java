@@ -15,13 +15,15 @@ public class FocusQuoteProviderTest {
     @Test
     public void testAllQuotesHaveRequiredFields() {
         List<FocusQuote> quotes = FocusQuoteProvider.getAllQuotes();
-        Assert.assertTrue("Should contain a rich curated set of quotes", quotes.size() >= 20);
+        Assert.assertEquals("Should contain about 1,000 quotes", 1000, quotes.size());
 
         Set<String> authors = new HashSet<>();
         Set<String> categories = new HashSet<>();
+        Set<String> quoteTexts = new HashSet<>();
         for (FocusQuote q : quotes) {
             Assert.assertNotNull(q.getText());
             Assert.assertFalse(q.getText().trim().isEmpty());
+            quoteTexts.add(q.getText());
             Assert.assertNotNull(q.getAuthor());
             Assert.assertFalse(q.getAuthor().trim().isEmpty());
             Assert.assertNotNull(q.getRole());
@@ -31,6 +33,7 @@ public class FocusQuoteProviderTest {
             authors.add(q.getAuthor());
             categories.add(q.getCategory());
         }
+        Assert.assertEquals("Quote text should be unique", quotes.size(), quoteTexts.size());
         Assert.assertTrue(categories.contains(FocusQuote.CATEGORY_PROCRASTINATION));
         Assert.assertTrue(categories.contains(FocusQuote.CATEGORY_TIME));
         Assert.assertTrue(categories.contains(FocusQuote.CATEGORY_FOCUS));

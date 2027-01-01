@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -67,6 +68,12 @@ public class MindfulDelayActivity extends AppCompatActivity {
         ThemeHelper.applyTheme(this, isDarkMode);
 
         setContentView(R.layout.activity_mindful_delay);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                cancelAndExit();
+            }
+        });
 
         targetPackage = getIntent().getStringExtra(EXTRA_PACKAGE);
         targetLabel = getIntent().getStringExtra(EXTRA_LABEL);
@@ -342,11 +349,6 @@ public class MindfulDelayActivity extends AppCompatActivity {
             startActivity(home);
         }
         finish();
-    }
-
-    @Override
-    public void onBackPressed() {
-        cancelAndExit();
     }
 
     @Override

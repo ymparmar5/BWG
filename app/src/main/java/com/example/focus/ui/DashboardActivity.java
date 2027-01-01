@@ -29,6 +29,7 @@ import com.example.focus.model.DashboardData.DailyUsage;
 import com.example.focus.model.DashboardData.TaskDailySummary;
 import com.example.focus.ui.view.MonochromeBarChartView;
 import com.example.focus.ui.view.MonochromePieChartView;
+import com.example.focus.util.AppExecutors;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.ThemeHelper;
 
@@ -37,8 +38,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class DashboardActivity extends AppCompatActivity {
 
@@ -50,7 +49,6 @@ public class DashboardActivity extends AppCompatActivity {
     private int colorBg;
     private int colorBarIdle;
 
-    private ExecutorService executor;
     private int activeRangeDays = 1; // 1, 7, 15, or 30
     private DashboardData currentData;
 
@@ -106,7 +104,6 @@ public class DashboardActivity extends AppCompatActivity {
         colorDivider = isDarkMode ? 0xFF2E2E2E : 0xFFDCDCDC;
         colorBarIdle = isDarkMode ? 0xFF2B2B2B : 0xFFD8D8D8;
 
-        executor = Executors.newSingleThreadExecutor();
         initViews();
         styleRangeTabs();
     }
@@ -120,9 +117,6 @@ public class DashboardActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (executor != null) {
-            executor.shutdownNow();
-        }
     }
 
     private int dp(int value) {
@@ -268,7 +262,7 @@ public class DashboardActivity extends AppCompatActivity {
     private void loadData() {
         final int requested = activeRangeDays;
         tvLoading.setVisibility(View.VISIBLE);
-        executor.execute(() -> {
+        AppExecutors.io(() -> {
             DashboardData data = DashboardDataProvider.loadDashboardDataForRange(DashboardActivity.this, requested);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || requested != activeRangeDays) return;

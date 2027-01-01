@@ -3,6 +3,7 @@ package com.example.focus.engine;
 import com.example.focus.data.FocusPreferences;
 import com.example.focus.model.BlockProfile;
 import com.example.focus.model.GratitudeWinItem;
+import com.example.focus.model.HabitItem;
 import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.TodoItem;
 
@@ -33,6 +34,7 @@ public class FocusBackupEngine {
         public final List<TodoItem> todos = new ArrayList<>();
         public final List<BlockProfile> blockProfiles = new ArrayList<>();
         public final List<GratitudeWinItem> gratitudeWins = new ArrayList<>();
+        public final List<HabitItem> habits = new ArrayList<>();
         public final List<String> customBlockedDomains = new ArrayList<>();
         public final List<String> whitelistedApps = new ArrayList<>();
         public final List<String> blockedApps = new ArrayList<>();
@@ -96,6 +98,12 @@ public class FocusBackupEngine {
             winsArr.put(win.toJsonObject());
         }
         root.put("gratitudeWins", winsArr);
+
+        JSONArray habitsArr = new JSONArray();
+        for (HabitItem habit : prefs.getHabits()) {
+            habitsArr.put(habit.toJsonObject());
+        }
+        root.put("habits", habitsArr);
 
         root.put("whitelistedApps", new JSONArray(prefs.getProductiveApps()));
         root.put("blockedApps", new JSONArray(prefs.getBlockedApps()));
@@ -194,6 +202,14 @@ public class FocusBackupEngine {
             }
         }
 
+        JSONArray habitsArr = root.optJSONArray("habits");
+        if (habitsArr != null) {
+            for (int i = 0; i < habitsArr.length(); i++) {
+                JSONObject obj = habitsArr.optJSONObject(i);
+                if (obj != null) data.habits.add(HabitItem.fromJsonObject(obj));
+            }
+        }
+
         readStringList(root.optJSONArray("whitelistedApps"), data.whitelistedApps);
         readStringList(root.optJSONArray("blockedApps"), data.blockedApps);
         readStringList(root.optJSONArray("hiddenApps"), data.hiddenApps);
@@ -260,6 +276,31 @@ public class FocusBackupEngine {
                 for (GratitudeWinItem cur : prefs.getGratitudeWins()) merged.put(cur.getId(), cur);
                 for (GratitudeWinItem incoming : data.gratitudeWins) merged.put(incoming.getId(), incoming);
                 prefs.saveGratitudeWins(new ArrayList<>(merged.values()));
+            }
+
+            // Habits & recurring goals
+            if (replaceExisting) {
+                prefs.saveHabits(data.habits);
+            } else if (!data.habits.isEmpty()) {
+                Map<String, HabitItem> merged = new LinkedHashMap<>();
+                for (HabitItem cur : prefs.getHabits()) merged.put(cur.getId(), cur);
+                for (HabitItem incoming : data.habits) {
+                    HabitItem prev = merged.get(incoming.getId());
+                    if (prev == null) {
+                        merged.put(incoming.getId(), incoming);
+                    } else {
+                        for (String d : prev.getCompletedDates()) {
+                            incoming.setCompletedOn(d, true);
+                        }
+                        for (Map.Entry<String, String> e : prev.getDailyNotes().entrySet()) {
+                            if (incoming.getDailyNote(e.getKey()).isEmpty()) {
+                                incoming.setDailyNote(e.getKey(), e.getValue());
+                            }
+                        }
+                        merged.put(incoming.getId(), incoming);
+                    }
+                }
+                prefs.saveHabits(new ArrayList<>(merged.values()));
             }
 
             // Home settings

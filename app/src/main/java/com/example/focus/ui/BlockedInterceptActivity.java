@@ -19,6 +19,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.focus.MainActivity;
@@ -80,6 +81,15 @@ public class BlockedInterceptActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_blocked_intercept);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isTimeExpired) {
+                    AppSessionEngine.clearSession(prefs);
+                }
+                returnHome();
+            }
+        });
         bindIntent(getIntent());
     }
 
@@ -472,13 +482,5 @@ public class BlockedInterceptActivity extends AppCompatActivity {
     protected void onDestroy() {
         stopUnlockCountdown();
         super.onDestroy();
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (isTimeExpired) {
-            AppSessionEngine.clearSession(prefs);
-        }
-        returnHome();
     }
 }

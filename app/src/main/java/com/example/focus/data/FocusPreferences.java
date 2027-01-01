@@ -14,6 +14,7 @@ import com.example.focus.engine.RuleModel;
 import com.example.focus.engine.ScheduleBlock;
 import com.example.focus.model.BlockProfile;
 import com.example.focus.model.GratitudeWinItem;
+import com.example.focus.model.HabitItem;
 import com.example.focus.model.JournalNoteItem;
 import com.example.focus.model.MeetingReminderItem;
 import com.example.focus.model.NotificationDigestItem;
@@ -82,6 +83,7 @@ public class FocusPreferences {
     private static final String KEY_GESTURE_ACTION_PREFIX = "gesture_action_";
     private static final String KEY_GESTURE_PKG_PREFIX = "gesture_pkg_";
     private static final String KEY_MEETING_REMINDERS = "meeting_reminders_json";
+    private static final String KEY_HABITS_JSON = "habits_items_json";
 
     private static final String KEY_DND_ENABLED = "dnd_automation_enabled";
     private static final String KEY_DND_START_H = "dnd_start_hour";
@@ -217,9 +219,12 @@ public class FocusPreferences {
     private Set<String> cachedBlockedApps = null;
     private Set<String> cachedNotifBlocked = null;
     private Set<String> cachedNotifAllowed = null;
-    private static volatile WhatsAppReplyConfig cachedWaReplyConfig = null;
 
     private final SharedPreferences prefs;
+    private final JournalAndNotesStore journalAndNotesStore;
+    private final HabitsPrefsStore habitsPrefsStore;
+    private final WhatsAppPrefsStore whatsAppPrefsStore;
+    private final PointsPrefsStore pointsPrefsStore;
     private final String ownPackageName;
     private static volatile AppSessionEngine.AppSession cachedActiveSession = null;
     private static volatile boolean activeSessionLoaded = false;
@@ -227,6 +232,15 @@ public class FocusPreferences {
     public FocusPreferences(Context context) {
         Context appCtx = context.getApplicationContext();
         this.prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.journalAndNotesStore = new JournalAndNotesStore(
+                this.prefs, KEY_JOURNAL_NOTES, KEY_GRATITUDE_WINS, KEY_MEETING_REMINDERS);
+        this.habitsPrefsStore = new HabitsPrefsStore(this.prefs, KEY_HABITS_JSON);
+        this.whatsAppPrefsStore = new WhatsAppPrefsStore(
+                this.prefs, KEY_WA_REPLY_CONFIG, KEY_WA_RECENT_SENDERS, KEY_WA_REPLY_LOGS);
+        this.pointsPrefsStore = new PointsPrefsStore(
+                this.prefs, KEY_POINTS_TOTAL, KEY_POINTS_DAILY_KEY, KEY_POINTS_DAILY_TOTAL,
+                KEY_POINTS_DAILY_COUNTS, KEY_POINTS_WEEK_KEY, KEY_POINTS_WEEK_TOTAL,
+                KEY_URGES_CANCELED_TOTAL);
         this.ownPackageName = appCtx.getPackageName();
         ensureDefaultRules();
         // One-time migration: WhatsApp Status blocking is off by default
@@ -1699,105 +1713,32 @@ public class FocusPreferences {
     }
 
     // --- WHATSAPP AUTO-REPLIER (MCQ & PREDEFINED MESSAGES) ---
-    public synchronized WhatsAppReplyConfig getWhatsAppReplyConfig() {
-        if (cachedWaReplyConfig != null) {
-            return cachedWaReplyConfig;
-        }
-        String raw = prefs.getString(KEY_WA_REPLY_CONFIG, "");
-        if (TextUtils.isEmpty(raw)) {
-            cachedWaReplyConfig = new WhatsAppReplyConfig();
-            return cachedWaReplyConfig;
-        }
-        try {
-            cachedWaReplyConfig = WhatsAppReplyConfig.fromJsonObject(new JSONObject(raw));
-        } catch (JSONException e) {
-            cachedWaReplyConfig = new WhatsAppReplyConfig();
-        }
-        return cachedWaReplyConfig;
+    public WhatsAppReplyConfig getWhatsAppReplyConfig() {
+        return whatsAppPrefsStore.getConfig();
     }
 
-    public synchronized void saveWhatsAppReplyConfig(WhatsAppReplyConfig config) {
-        if (config == null) {
-            config = new WhatsAppReplyConfig();
-        }
-        cachedWaReplyConfig = config;
-        try {
-            prefs.edit().putString(KEY_WA_REPLY_CONFIG, config.toJsonObject().toString()).apply();
-        } catch (JSONException ignored) {}
+    public void saveWhatsAppReplyConfig(WhatsAppReplyConfig config) {
+        whatsAppPrefsStore.saveConfig(config);
     }
 
-    public synchronized List<String> getRecentWhatsAppSenders() {
-        List<String> list = new ArrayList<>();
-        String raw = prefs.getString(KEY_WA_RECENT_SENDERS, "[]");
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                String s = arr.optString(i, "").trim();
-                if (!s.isEmpty()) list.add(s);
-            }
-        } catch (JSONException ignored) {}
-        return list;
+    public List<String> getRecentWhatsAppSenders() {
+        return whatsAppPrefsStore.getRecentSenders();
     }
 
-    public synchronized void addRecentWhatsAppSender(String sender) {
-        if (sender == null) return;
-        String clean = sender.trim();
-        if (clean.isEmpty()) return;
-
-        List<String> list = getRecentWhatsAppSenders();
-        // Move to front if already present (avoid unnecessary writes if already at index 0)
-        if (!list.isEmpty() && list.get(0).equalsIgnoreCase(clean)) {
-            return;
-        }
-        for (int i = list.size() - 1; i >= 0; i--) {
-            if (list.get(i).equalsIgnoreCase(clean)) {
-                list.remove(i);
-            }
-        }
-        list.add(0, clean);
-        while (list.size() > 30) {
-            list.remove(list.size() - 1);
-        }
-        JSONArray arr = new JSONArray();
-        for (String s : list) {
-            arr.put(s);
-        }
-        prefs.edit().putString(KEY_WA_RECENT_SENDERS, arr.toString()).apply();
+    public void addRecentWhatsAppSender(String sender) {
+        whatsAppPrefsStore.addRecentSender(sender);
     }
 
-    public synchronized List<WhatsAppReplyLogItem> getWhatsAppReplyLogs() {
-        List<WhatsAppReplyLogItem> list = new ArrayList<>();
-        String raw = prefs.getString(KEY_WA_REPLY_LOGS, "[]");
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject obj = arr.optJSONObject(i);
-                if (obj != null) {
-                    list.add(WhatsAppReplyLogItem.fromJsonObject(obj));
-                }
-            }
-        } catch (JSONException ignored) {}
-        return list;
+    public List<WhatsAppReplyLogItem> getWhatsAppReplyLogs() {
+        return whatsAppPrefsStore.getReplyLogs();
     }
 
-    public synchronized void addWhatsAppReplyLog(WhatsAppReplyLogItem item) {
-        if (item == null) return;
-        List<WhatsAppReplyLogItem> list = getWhatsAppReplyLogs();
-        list.add(0, item);
-        while (list.size() > 20) {
-            list.remove(list.size() - 1);
-        }
-        JSONArray arr = new JSONArray();
-        for (WhatsAppReplyLogItem log : list) {
-            try {
-                arr.put(log.toJsonObject());
-            } catch (JSONException ignored) {}
-        }
-        prefs.edit().putString(KEY_WA_REPLY_LOGS, arr.toString()).apply();
+    public void addWhatsAppReplyLog(WhatsAppReplyLogItem item) {
+        whatsAppPrefsStore.addReplyLog(item);
     }
 
-    public synchronized void clearWhatsAppReplyLogs() {
-        prefs.edit().putString(KEY_WA_REPLY_LOGS, "[]").apply();
+    public void clearWhatsAppReplyLogs() {
+        whatsAppPrefsStore.clearReplyLogs();
     }
 
     // --- POMODORO DURATIONS, STRICT MODE & PERSISTED TIMER STATE ---
@@ -1934,61 +1875,20 @@ public class FocusPreferences {
     }
 
     // --- JOURNAL & NOTES ---
-    public synchronized List<JournalNoteItem> getJournalNotes() {
-        List<JournalNoteItem> list = new ArrayList<>();
-        String raw = prefs.getString(KEY_JOURNAL_NOTES, "[]");
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject obj = arr.optJSONObject(i);
-                if (obj != null) {
-                    list.add(JournalNoteItem.fromJsonObject(obj));
-                }
-            }
-        } catch (JSONException ignored) {}
-        return list;
+    public List<JournalNoteItem> getJournalNotes() {
+        return journalAndNotesStore.getJournalNotes();
     }
 
-    public synchronized void saveJournalNotes(List<JournalNoteItem> list) {
-        JSONArray arr = new JSONArray();
-        if (list != null) {
-            for (JournalNoteItem item : list) {
-                try {
-                    arr.put(item.toJsonObject());
-                } catch (JSONException ignored) {}
-            }
-        }
-        prefs.edit().putString(KEY_JOURNAL_NOTES, arr.toString()).apply();
+    public void saveJournalNotes(List<JournalNoteItem> list) {
+        journalAndNotesStore.saveJournalNotes(list);
     }
 
-    public synchronized void upsertJournalNote(JournalNoteItem item) {
-        if (item == null) return;
-        List<JournalNoteItem> list = getJournalNotes();
-        boolean replaced = false;
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).getId().equals(item.getId())) {
-                list.set(i, item);
-                replaced = true;
-                break;
-            }
-        }
-        if (!replaced) {
-            list.add(0, item);
-        }
-        saveJournalNotes(list);
+    public void upsertJournalNote(JournalNoteItem item) {
+        journalAndNotesStore.upsertJournalNote(item);
     }
 
-    public synchronized void deleteJournalNote(String id) {
-        if (TextUtils.isEmpty(id)) return;
-        List<JournalNoteItem> list = getJournalNotes();
-        Iterator<JournalNoteItem> it = list.iterator();
-        while (it.hasNext()) {
-            if (it.next().getId().equals(id)) {
-                it.remove();
-                break;
-            }
-        }
-        saveJournalNotes(list);
+    public void deleteJournalNote(String id) {
+        journalAndNotesStore.deleteJournalNote(id);
     }
 
     // --- HOME SCREEN CUSTOMIZATION ---
@@ -2158,200 +2058,98 @@ public class FocusPreferences {
 
     // --- FOCUS POINTS LEDGER (READY FOR PHASE 2 COMMUNITY LEADERBOARD) ---
     public int getTotalPoints() {
-        return Math.max(0, prefs.getInt(KEY_POINTS_TOTAL, 0));
+        return pointsPrefsStore.getTotalPoints();
     }
 
     public int getTodayPoints(String todayKey) {
-        if (todayKey == null) return 0;
-        String saved = prefs.getString(KEY_POINTS_DAILY_KEY, "");
-        return todayKey.equals(saved) ? Math.max(0, prefs.getInt(KEY_POINTS_DAILY_TOTAL, 0)) : 0;
+        return pointsPrefsStore.getTodayPoints(todayKey);
     }
 
     public int getWeeklyPoints(String weekKey) {
-        if (weekKey == null) return 0;
-        String saved = prefs.getString(KEY_POINTS_WEEK_KEY, "");
-        return weekKey.equals(saved) ? Math.max(0, prefs.getInt(KEY_POINTS_WEEK_TOTAL, 0)) : 0;
+        return pointsPrefsStore.getWeeklyPoints(weekKey);
     }
 
     public int getDailyActionCount(String todayKey, String actionKey) {
-        if (todayKey == null || actionKey == null) return 0;
-        String saved = prefs.getString(KEY_POINTS_DAILY_KEY, "");
-        if (!todayKey.equals(saved)) return 0;
-        try {
-            JSONObject obj = new JSONObject(prefs.getString(KEY_POINTS_DAILY_COUNTS, "{}"));
-            return obj.optInt(actionKey, 0);
-        } catch (JSONException e) {
-            return 0;
-        }
+        return pointsPrefsStore.getDailyActionCount(todayKey, actionKey);
     }
 
-    public synchronized void recordPointsAward(String todayKey, String weekKey, String actionKey, int points) {
-        if (points <= 0) return;
-
-        int total = getTotalPoints() + points;
-        int dayTotal = getTodayPoints(todayKey) + points;
-        int weekTotal = getWeeklyPoints(weekKey) + points;
-
-        JSONObject counts;
-        String savedDay = prefs.getString(KEY_POINTS_DAILY_KEY, "");
-        if (todayKey.equals(savedDay)) {
-            try {
-                counts = new JSONObject(prefs.getString(KEY_POINTS_DAILY_COUNTS, "{}"));
-            } catch (JSONException e) {
-                counts = new JSONObject();
-            }
-        } else {
-            counts = new JSONObject();
-        }
-        try {
-            counts.put(actionKey, counts.optInt(actionKey, 0) + 1);
-        } catch (JSONException ignored) {}
-
-        prefs.edit()
-                .putInt(KEY_POINTS_TOTAL, total)
-                .putString(KEY_POINTS_DAILY_KEY, todayKey)
-                .putInt(KEY_POINTS_DAILY_TOTAL, dayTotal)
-                .putString(KEY_POINTS_DAILY_COUNTS, counts.toString())
-                .putString(KEY_POINTS_WEEK_KEY, weekKey)
-                .putInt(KEY_POINTS_WEEK_TOTAL, weekTotal)
-                .apply();
+    public void recordPointsAward(String todayKey, String weekKey, String actionKey, int points) {
+        pointsPrefsStore.recordPointsAward(todayKey, weekKey, actionKey, points);
     }
 
     public int getTotalUrgesCanceled() {
-        return Math.max(0, prefs.getInt(KEY_URGES_CANCELED_TOTAL, 0));
+        return pointsPrefsStore.getTotalUrgesCanceled();
     }
 
-    public synchronized void incrementTotalUrgesCanceled() {
-        prefs.edit().putInt(KEY_URGES_CANCELED_TOTAL, getTotalUrgesCanceled() + 1).apply();
+    public void incrementTotalUrgesCanceled() {
+        pointsPrefsStore.incrementTotalUrgesCanceled();
     }
 
     // --- GRATITUDE & LIFE WINS (PHASE 1 LOCAL, PHASE 2 PUBLIC PROFILE READY) ---
-    public synchronized List<GratitudeWinItem> getGratitudeWins() {
-        List<GratitudeWinItem> list = new ArrayList<>();
-        String raw = prefs.getString(KEY_GRATITUDE_WINS, "[]");
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject obj = arr.optJSONObject(i);
-                if (obj != null) {
-                    list.add(GratitudeWinItem.fromJsonObject(obj));
-                }
-            }
-        } catch (JSONException ignored) {}
-        return list;
+    public List<GratitudeWinItem> getGratitudeWins() {
+        return journalAndNotesStore.getGratitudeWins();
     }
 
-    public synchronized void saveGratitudeWins(List<GratitudeWinItem> list) {
-        JSONArray arr = new JSONArray();
-        if (list != null) {
-            for (GratitudeWinItem item : list) {
-                try {
-                    arr.put(item.toJsonObject());
-                } catch (JSONException ignored) {}
-            }
-        }
-        prefs.edit().putString(KEY_GRATITUDE_WINS, arr.toString()).apply();
+    public void saveGratitudeWins(List<GratitudeWinItem> list) {
+        journalAndNotesStore.saveGratitudeWins(list);
     }
 
-    public synchronized void upsertGratitudeWin(GratitudeWinItem item) {
-        if (item == null) return;
-        List<GratitudeWinItem> list = getGratitudeWins();
-        boolean replaced = false;
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).getId().equals(item.getId())) {
-                list.set(i, item);
-                replaced = true;
-                break;
-            }
-        }
-        if (!replaced) {
-            list.add(0, item);
-        }
-        saveGratitudeWins(list);
+    public void upsertGratitudeWin(GratitudeWinItem item) {
+        journalAndNotesStore.upsertGratitudeWin(item);
     }
 
-    public synchronized void deleteGratitudeWin(String id) {
-        if (TextUtils.isEmpty(id)) return;
-        List<GratitudeWinItem> list = getGratitudeWins();
-        Iterator<GratitudeWinItem> it = list.iterator();
-        while (it.hasNext()) {
-            if (it.next().getId().equals(id)) {
-                it.remove();
-                break;
-            }
-        }
-        saveGratitudeWins(list);
+    public void deleteGratitudeWin(String id) {
+        journalAndNotesStore.deleteGratitudeWin(id);
     }
 
     // --- MEETING REMINDERS ---
-    public synchronized List<MeetingReminderItem> getMeetingReminders() {
-        List<MeetingReminderItem> list = new ArrayList<>();
-        String raw = prefs.getString(KEY_MEETING_REMINDERS, "[]");
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject obj = arr.optJSONObject(i);
-                if (obj != null) {
-                    list.add(MeetingReminderItem.fromJsonObject(obj));
-                }
-            }
-        } catch (JSONException ignored) {}
-        return list;
+    public List<MeetingReminderItem> getMeetingReminders() {
+        return journalAndNotesStore.getMeetingReminders();
     }
 
-    public synchronized void saveMeetingReminders(List<MeetingReminderItem> list) {
-        JSONArray arr = new JSONArray();
-        if (list != null) {
-            for (MeetingReminderItem item : list) {
-                try {
-                    arr.put(item.toJsonObject());
-                } catch (JSONException ignored) {}
-            }
-        }
-        prefs.edit().putString(KEY_MEETING_REMINDERS, arr.toString()).apply();
+    public void saveMeetingReminders(List<MeetingReminderItem> list) {
+        journalAndNotesStore.saveMeetingReminders(list);
     }
 
-    public synchronized void upsertMeetingReminder(MeetingReminderItem item) {
-        if (item == null) return;
-        List<MeetingReminderItem> list = getMeetingReminders();
-        boolean replaced = false;
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).getId().equals(item.getId())) {
-                list.set(i, item);
-                replaced = true;
-                break;
-            }
-        }
-        if (!replaced) {
-            list.add(item);
-        }
-        java.util.Collections.sort(list, (a, b) -> Long.compare(a.getMeetingTimeMs(), b.getMeetingTimeMs()));
-        saveMeetingReminders(list);
+    public void upsertMeetingReminder(MeetingReminderItem item) {
+        journalAndNotesStore.upsertMeetingReminder(item);
     }
 
-    public synchronized void setMeetingCompleted(String id, boolean completed) {
-        if (TextUtils.isEmpty(id)) return;
-        List<MeetingReminderItem> list = getMeetingReminders();
-        for (MeetingReminderItem item : list) {
-            if (id.equals(item.getId())) {
-                item.setCompleted(completed);
-                break;
-            }
-        }
-        saveMeetingReminders(list);
+    public void setMeetingCompleted(String id, boolean completed) {
+        journalAndNotesStore.setMeetingCompleted(id, completed);
     }
 
-    public synchronized void deleteMeetingReminder(String id) {
-        if (TextUtils.isEmpty(id)) return;
-        List<MeetingReminderItem> list = getMeetingReminders();
-        Iterator<MeetingReminderItem> it = list.iterator();
-        while (it.hasNext()) {
-            if (id.equals(it.next().getId())) {
-                it.remove();
-                break;
-            }
-        }
-        saveMeetingReminders(list);
+    public void deleteMeetingReminder(String id) {
+        journalAndNotesStore.deleteMeetingReminder(id);
+    }
+
+    // --- HABITS & RECURRING GOALS ---
+    public List<HabitItem> getHabits() {
+        return habitsPrefsStore.getHabits();
+    }
+
+    public void saveHabits(List<HabitItem> list) {
+        habitsPrefsStore.saveHabits(list);
+    }
+
+    public void upsertHabit(HabitItem item) {
+        habitsPrefsStore.upsertHabit(item);
+    }
+
+    public HabitItem findHabit(String id) {
+        return habitsPrefsStore.findHabit(id);
+    }
+
+    public boolean setHabitCompleted(String id, String dateKey, boolean completed) {
+        return habitsPrefsStore.setHabitCompleted(id, dateKey, completed);
+    }
+
+    public void setHabitDailyNote(String id, String dateKey, String note) {
+        habitsPrefsStore.setHabitDailyNote(id, dateKey, note);
+    }
+
+    public void deleteHabit(String id) {
+        habitsPrefsStore.deleteHabit(id);
     }
 }
 

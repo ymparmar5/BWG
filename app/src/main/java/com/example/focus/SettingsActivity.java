@@ -28,6 +28,8 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 
@@ -57,6 +59,7 @@ import com.example.focus.ui.MeetingRemindersActivity;
 import com.example.focus.ui.NotificationBlockActivity;
 import com.example.focus.ui.WeeklyReportActivity;
 import com.example.focus.ui.WhatsAppAutoReplyActivity;
+import com.example.focus.util.AppExecutors;
 import com.example.focus.util.AppHelper;
 import com.example.focus.util.NotificationHelper;
 import com.example.focus.util.PrivateDnsHelper;
@@ -77,7 +80,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Executors;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -91,11 +93,68 @@ public class SettingsActivity extends AppCompatActivity {
     public static final String SECTION_BACKUP = "backup";
     public static final String SECTION_ADVANCED = "advanced";
 
-    private static final int REQ_EXPORT_BACKUP = 6201;
-    private static final int REQ_IMPORT_BACKUP = 6202;
-    private static final int REQ_IMPORT_RULE_PACK = 6203;
-
     private FocusPreferences prefs;
+
+    private final ActivityResultLauncher<Intent> exportBackupLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() != RESULT_OK || data == null || data.getData() == null) return;
+                Uri uri = data.getData();
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    String json = FocusBackupEngine.exportToJson(prefs, System.currentTimeMillis());
+                    if (os != null) {
+                        os.write(json.getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+                    }
+                    Toast.makeText(this, "Backup exported successfully", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> importBackupLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() != RESULT_OK || data == null || data.getData() == null) return;
+                Uri uri = data.getData();
+                try {
+                    String json = readTextFromUri(uri);
+                    new AlertDialog.Builder(this, getDialogTheme())
+                            .setTitle("Import Backup")
+                            .setMessage("Merge with existing entries or replace Journal/Notes/Tasks/Profiles?\n(18+ safety blocks are always additive.)")
+                            .setPositiveButton("Merge", (d, w) -> {
+                                FocusBackupEngine.ImportResult res = FocusBackupEngine.applyBackup(prefs, json, false);
+                                Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                                if (res.success) recreate();
+                            })
+                            .setNeutralButton("Replace", (d, w) -> {
+                                FocusBackupEngine.ImportResult res = FocusBackupEngine.applyBackup(prefs, json, true);
+                                Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                                if (res.success) recreate();
+                            })
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Could not read backup: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> importRulePackLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() != RESULT_OK || data == null || data.getData() == null) return;
+                Uri uri = data.getData();
+                try {
+                    String json = readTextFromUri(uri);
+                    BlocklistUpdateEngine.UpdateResult res =
+                            BlocklistUpdateEngine.applyRulePackJson(prefs, json, prefs.getBlocklistPinnedSha256());
+                    updateBlocklistPackStatus();
+                    Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Could not read rule pack: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+
     private boolean isDarkMode;
     private int colorBg;
     private int colorCard;
@@ -337,7 +396,7 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(SettingsActivity.this, BlockedSitesActivity.class)));
         statusBlocklistPack = findViewById(R.id.status_blocklist_pack);
         findViewById(R.id.btn_update_blocklist_https).setOnClickListener(v -> showRulePackHttpsDialog());
-        findViewById(R.id.btn_import_rule_pack).setOnClickListener(v -> openJsonDocument(REQ_IMPORT_RULE_PACK));
+        findViewById(R.id.btn_import_rule_pack).setOnClickListener(v -> openJsonDocument(importRulePackLauncher));
         updatePrivateDnsStatus();
         updateBlocklistPackStatus();
 
@@ -421,7 +480,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         // 9. Backup & Restore
         findViewById(R.id.btn_export_backup).setOnClickListener(v -> launchExportBackup());
-        findViewById(R.id.btn_import_backup).setOnClickListener(v -> openJsonDocument(REQ_IMPORT_BACKUP));
+        findViewById(R.id.btn_import_backup).setOnClickListener(v -> openJsonDocument(importBackupLauncher));
 
         // 6. Usage Limits & Schedules
         findViewById(R.id.btn_manage_limits).setOnClickListener(v ->
@@ -888,7 +947,7 @@ public class SettingsActivity extends AppCompatActivity {
                         return;
                     }
                     Toast.makeText(this, "Checking for rule updates...", Toast.LENGTH_SHORT).show();
-                    Executors.newSingleThreadExecutor().execute(() -> {
+                    AppExecutors.io(() -> {
                         try {
                             String json = BlocklistUpdateEngine.fetchHttpsText(url);
                             BlocklistUpdateEngine.UpdateResult res =
@@ -914,19 +973,19 @@ public class SettingsActivity extends AppCompatActivity {
         intent.setType("application/json");
         intent.putExtra(Intent.EXTRA_TITLE, "focus-backup-" + date + ".json");
         try {
-            startActivityForResult(intent, REQ_EXPORT_BACKUP);
+            exportBackupLauncher.launch(intent);
         } catch (Exception e) {
             Toast.makeText(this, "No file picker available", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void openJsonDocument(int reqCode) {
+    private void openJsonDocument(ActivityResultLauncher<Intent> launcher) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain"});
         try {
-            startActivityForResult(intent, reqCode);
+            launcher.launch(intent);
         } catch (Exception e) {
             Toast.makeText(this, "No file picker available", Toast.LENGTH_SHORT).show();
         }
@@ -942,57 +1001,6 @@ public class SettingsActivity extends AppCompatActivity {
             }
         }
         return sb.toString();
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        Uri uri = data.getData();
-
-        if (requestCode == REQ_EXPORT_BACKUP) {
-            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                String json = FocusBackupEngine.exportToJson(prefs, System.currentTimeMillis());
-                if (os != null) {
-                    os.write(json.getBytes(StandardCharsets.UTF_8));
-                    os.flush();
-                }
-                Toast.makeText(this, "Backup exported successfully", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
-        } else if (requestCode == REQ_IMPORT_BACKUP) {
-            try {
-                String json = readTextFromUri(uri);
-                new AlertDialog.Builder(this, getDialogTheme())
-                        .setTitle("Import Backup")
-                        .setMessage("Merge with existing entries or replace Journal/Notes/Tasks/Profiles?\n(18+ safety blocks are always additive.)")
-                        .setPositiveButton("Merge", (d, w) -> {
-                            FocusBackupEngine.ImportResult res = FocusBackupEngine.applyBackup(prefs, json, false);
-                            Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
-                            if (res.success) recreate();
-                        })
-                        .setNeutralButton("Replace", (d, w) -> {
-                            FocusBackupEngine.ImportResult res = FocusBackupEngine.applyBackup(prefs, json, true);
-                            Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
-                            if (res.success) recreate();
-                        })
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Could not read backup: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
-        } else if (requestCode == REQ_IMPORT_RULE_PACK) {
-            try {
-                String json = readTextFromUri(uri);
-                BlocklistUpdateEngine.UpdateResult res =
-                        BlocklistUpdateEngine.applyRulePackJson(prefs, json, prefs.getBlocklistPinnedSha256());
-                updateBlocklistPackStatus();
-                Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Could not read rule pack: " + e.getMessage(), Toast.LENGTH_LONG).show();
-            }
-        }
     }
 
     private void updatePermissionStatuses() {

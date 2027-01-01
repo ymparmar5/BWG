@@ -25,6 +25,14 @@ public class PointsEngine {
     public static final String ACTION_GRATITUDE = "gratitude";
     public static final String ACTION_SHARP_MIND = "sharp_mind";
     public static final String ACTION_LOW_SCREEN = "low_screen";
+    public static final String ACTION_HABIT = "habit_done";
+    public static final String ACTION_MINDFUL_SESSION = "mindful_session";
+
+    public static final int PTS_HABIT = 10;
+    public static final int CAP_HABIT = 8;
+
+    public static final int PTS_MINDFUL_SESSION = 5;
+    public static final int CAP_MINDFUL_SESSION = 6;
 
     public static final int PTS_TASK = 10;
     public static final int CAP_TASK = 8;
@@ -173,6 +181,14 @@ public class PointsEngine {
 
     public static int awardGratitudeWin(FocusPreferences prefs) {
         return awardAction(prefs, ACTION_GRATITUDE, PTS_GRATITUDE, CAP_GRATITUDE);
+    }
+
+    public static int awardHabitCompleted(FocusPreferences prefs) {
+        return awardAction(prefs, ACTION_HABIT, PTS_HABIT, CAP_HABIT);
+    }
+
+    public static int awardMindfulSession(FocusPreferences prefs) {
+        return awardAction(prefs, ACTION_MINDFUL_SESSION, PTS_MINDFUL_SESSION, CAP_MINDFUL_SESSION);
     }
 
     public static int evaluateDailyBonuses(FocusPreferences prefs, int clipsWatchedToday, long screenTimeSecondsToday, boolean hasUsageAccess) {
